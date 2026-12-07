@@ -1,0 +1,26 @@
+# Siłka – mapa powiązań danych
+
+Dla każdej danej: gdzie się ją wpisuje, co przelicza, gdzie musi się pojawić i jakim testem to sprawdzamy.
+
+1. Przed zmianą kodu sprawdź mapę, po zmianie ją zaktualizuj.
+2. Nowa dana to nowy wiersz i nowy test.
+3. W pełnym teście (E9) każdy wiersz ma test, który przechodzi.
+
+Testy liczą wartości oczekiwane samodzielnie i nie odczytują ich z ekranu, który sprawdzają.
+Plan zasila ekran treningu bezpośrednio (cele serii i przerwy), a eksport zbiera serie i ważenia.
+
+| # | Dana (gdzie wpisujesz) | Co przelicza | Gdzie musi się pojawić | Test |
+| --- | --- | --- | --- | --- |
+| 1 | Seria: kg, powtórzenia, RIR (trening na żywo) | Historię ćwiczenia, rekord, objętość tygodnia, podsumowanie sesji | Trening (następna seria), Historia, wykres, Pulpit tygodnia, eksport | Zapis 3 serii, potem wartości sprawdzone w 5 miejscach |
+| 2 | Wszystkie serie w górnej granicy zakresu | Propozycję +skok według ćwiczenia | Cel w następnej sesji tego ćwiczenia | Granice: 10/10/9 = bez zmian, 10/10/10 = +skok |
+| 3 | Spadek ciężaru w ćwiczeniu głównym | Sygnał Strażnika (2 ćwiczenia, 2 tygodnie z rzędu) | Pulpit tygodnia, ekran Strażnika | Dane z 3 tygodni: sygnał pojawia się dokładnie w 2. tygodniu |
+| 4 | Ważenie (ekran Waga) | Średnia tygodniowa (min. 3 pomiary), tempo kg/tydz., sygnał powyżej 0,7 kg/tydz. | Waga, Pulpit, Strażnik | Średnie liczone ręcznie w teście vs aplikacja |
+| 5 | Pierwsze 14 dni fazy | Porównanie średnich tygodnia 1 i 2, wiersz tabeli korekty | Strażnik po 14. dniu | 4 przypadki: 0,8 / 0,5 / 0,3 / 0,1 kg |
+| 6 | Pozycja planu: serie, zakres, RIR, przerwa | Cele serii, czas timera, limit 7 × 3 | Trening na żywo, timer, edytor planu | Zmiana przerwy zmienia timer w następnej serii; 8. ćwiczenie = ostrzeżenie |
+| 7 | Superseria (A5 + A6, B5 + B6) | Kolejność serii i moment startu timera | Trening na żywo | Kolejność A5 s1 → A6 s1 → przerwa |
+| 8 | Zamiennik ćwiczenia | Osobną historię i cel z historii zamiennika | Trening, Historia | Zamiana A1 na hack squat nie miesza historii suwnicy |
+| 9 | Seria rozgrzewkowa | Nic: nie liczy się do objętości ani rekordów | Tylko lista serii | Rozgrzewka nie zmienia sum |
+| 10 | Data treningu A i B | Ostrzeżenie, gdy B wypada wcześniej niż 48 h po A | Pulpit | Daty 24 h, 48 h, 72 h |
+| 11 | Start fazy | Tydzień fazy, deload co 6–8 tygodni, koniec po 8–12 tygodniach | Pulpit, Strażnik | Daty graniczne |
+| 12 | Edycja lub usunięcie serii po fakcie | Wszystko z wierszy 1–5 od nowa | Wszystkie ekrany powyżej | Edycja serii sprzed 2 tygodni zmienia sygnał |
+| 13 | Eksport i import | Pełną kopię serii, ważeń i planu | Plik w aplikacji Pliki | Eksport → usunięcie danych → import → te same sumy |

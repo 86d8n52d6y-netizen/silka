@@ -1,0 +1,35 @@
+# Siłka – zasady pracy dla Claude Code
+
+## Projekt
+
+- „Siłka” (nazwa robocza) to aplikacja webowa (PWA) z ikoną na ekranie początkowym iPhone'a do prowadzenia treningów FBW A i B.
+- Jeden użytkownik, który nie jest programistą: Claude buduje, użytkownik testuje i zatwierdza. Odpowiadaj po polsku.
+- Dane tylko na telefonie (IndexedDB); bez konta, serwera i chmury. Koszt 0 zł.
+- Specyfikacja: `PLAN.md` (tylko lokalnie). Postęp: `POSTEP.md`. Mapa powiązań danych: `MAPA_POWIAZAN.md`.
+- Osobny projekt: nie dotykaj repozytoriów ani folderów Gabinetu i Budżetu. Wyjątek: `TESTING.md` Gabinetu wolno przeczytać.
+
+## Zasady pracy (obowiązują w każdej sesji)
+
+1. Na starcie sprawdź `node -v`, `npm -v` i wersję iOS na iPhonie i zapisz je w `POSTEP.md`, jeśli się zmieniły.
+2. Każde pytanie do użytkownika zadawaj jako wybór z opcji (AskUserQuestion), z rekomendowaną opcją na pierwszym miejscu.
+3. Przed zmianą kodu sprawdź `MAPA_POWIAZAN.md`, po zmianie ją zaktualizuj.
+4. Po każdym kroku odhacz zadanie w `POSTEP.md`; po każdym etapie uruchom wszystkie testy.
+5. Ponytail: najmniejsza zmiana, która w pełni działa; funkcje przeglądarki zamiast bibliotek; zależności tylko z tabeli „Technologia i testy” w `PLAN.md`; bez funkcji, o które użytkownik nie prosił.
+6. Design przez skill impeccable; zrzuty z Playwright w wymiarach iPhone'a (tryb jasny, ciemny, duży tekst), a ostateczna ocena na prawdziwym iPhonie.
+7. Plan treningowy: maks. 7 ćwiczeń × 3 serie; liczby wyłącznie z `Plan_FBW_2x_REDUKCJA.pdf` i tabel w `PLAN.md`; każda zmiana planu tylko za zgodą użytkownika.
+8. Domyślna metoda testowania: Playwright jak w Gabinecie (`TESTING.md`), projekty Chrome i iPhone (WebKit), fikcyjne dane testowe.
+9. Repo jest publiczne: żadnych danych osobowych, ciężarów, wag, kluczy ani haseł w kodzie, dokumentach i danych testowych. `PLAN.md` i PDF nigdy nie trafiają do gita.
+10. Płatne konta, narzędzia i zakupy tylko po wyraźnej zgodzie użytkownika.
+
+## Git
+
+- Każdy etap na osobnej gałęzi (np. `e1-srodowisko`), commit po każdym kroku, opis po polsku.
+- Scalenie do `main` dopiero po akceptacji. Push na `main` publikuje aplikację.
+- Nigdy `git push --force` na `main`, nigdy usuwanie historii.
+
+## Koniec etapu
+
+1. Uruchom wszystkie testy.
+2. Zaktualizuj `POSTEP.md` i `MAPA_POWIAZAN.md`.
+3. Raport w tabeli: co zrobione, jak to sprawdzić na iPhonie, wyniki testów, co dalej.
+4. Zatrzymaj się i zapytaj z opcjami o akceptację. Następny etap nie startuje bez zgody.
