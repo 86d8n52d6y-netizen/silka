@@ -1,0 +1,9 @@
+/* Roboczy wygląd do E3 */
+:root {
+  color-scheme: light dark;
+  font: 17px/1.4 system-ui, -apple-system, sans-serif;
+}
+body {
+  margin: 0;
+  padding: max(24px, env(safe-area-inset-top)) 24px 24px;
+}
