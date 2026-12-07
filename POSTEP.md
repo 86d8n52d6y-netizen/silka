@@ -7,12 +7,12 @@
   - [x] Plan ćwiczeń zaktualizowany do 7 × 3
   - [x] Mapa powiązań danych
   - [x] Akceptacja zakresu
-- [ ] E1 Środowisko: Vite, repo, GitHub Pages, ikona na iPhonie
+- [x] E1 Środowisko: Vite, repo, GitHub Pages, ikona na iPhonie
   - [x] Vite + React + TypeScript, PWA (offline, auto-aktualizacja), robocza ikona
   - [x] Testy: Vitest 1/1, Playwright 4/4 (Chrome + iPhone/WebKit, axe)
   - [x] Publiczne repo `silka`, GitHub Actions, testy na GitHubie zielone
-  - [ ] Scalenie do `main` i adres GitHub Pages działa
-  - [ ] Ikona na iPhonie: pełny ekran, działa w trybie samolotowym
+  - [x] Scalenie do `main` i adres GitHub Pages działa
+  - [x] Ikona na iPhonie: pełny ekran, działa w trybie samolotowym, przechowywanie trwałe
 - [ ] E2 Dane planu z PDF
 - [ ] E3 Design: 5 kierunków, wybór, `DESIGN.md`
 - [ ] E4 Logika i testy Vitest
@@ -40,3 +40,4 @@
 | --- | --- | --- |
 | 2026-12-07 | E0 | Zakres zaakceptowany, zgoda na publiczne repo `silka`, folder startowy |
 | 2026-12-07 | E1 | Szkielet PWA, testy, repo `silka`, Actions → Pages (commit e958c37) |
+| 2026-12-07 | E1 | Sprawdzone na iPhonie: ikona, pełny ekran, offline, przechowywanie trwałe. Etap zaakceptowany |
