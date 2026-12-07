@@ -8,6 +8,11 @@
 - Specyfikacja: `PLAN.md` (tylko lokalnie). Postęp: `POSTEP.md`. Mapa powiązań danych: `MAPA_POWIAZAN.md`.
 - Osobny projekt: nie dotykaj repozytoriów ani folderów Gabinetu i Budżetu. Wyjątek: `TESTING.md` Gabinetu wolno przeczytać.
 
+## Start sesji
+
+- Gdzie jesteśmy: drzewko w `POSTEP.md`. Następny etap startuje dopiero po zgodzie użytkownika.
+- Użytkownik zwykle zleca pracę z iPhone'a i nie siedzi przy Macu: nie proś o kliknięcia na Macu. Wynik pokazuj tak, żeby dało się go sprawdzić na telefonie: link do PR przed scaleniem, aplikacja z ikony po scaleniu.
+
 ## Zasady pracy (obowiązują w każdej sesji)
 
 1. Na starcie sprawdź `node -v`, `npm -v` i wersję iOS na iPhonie i zapisz je w `POSTEP.md`, jeśli się zmieniły.
