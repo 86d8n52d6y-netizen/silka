@@ -30,6 +30,8 @@ export default function App() {
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('silka-motyw') === 'zolty' ? 'zolty' : 'granat'))
   const saving = useRef(Promise.resolve())
   const pager = useRef<HTMLElement>(null)
+  const current = useRef(0) // zakładka, na której mamy być
+  const swiping = useRef(false) // czy ostatni dotyk przesuwał palcem
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -79,6 +81,7 @@ export default function App() {
   }
   const active = data?.workouts.find((w) => !w.end)
   const show = (index: number) => {
+    current.current = index
     pager.current?.scrollTo({ left: index * pager.current.clientWidth })
     setTab(index)
   }
@@ -119,9 +122,17 @@ export default function App() {
       <main
         className="pager"
         ref={pager}
+        onTouchStart={() => (swiping.current = false)}
+        onTouchMove={() => (swiping.current = true)}
+        onWheel={() => (swiping.current = true)}
         onScroll={(e) => {
-          const index = Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth)
-          if (index !== tab) setTab(index)
+          const el = e.currentTarget
+          const index = Math.round(el.scrollLeft / el.clientWidth)
+          if (index === current.current) return
+          // zmienia tylko palec: przeglądarka potrafi sama przesunąć pasek, gdy pokazuje przycisk w trakcie zmian na ekranie
+          if (!swiping.current) return el.scrollTo({ left: current.current * el.clientWidth })
+          current.current = index
+          setTab(index)
         }}
       >
         {TABS.map((name, i) => (

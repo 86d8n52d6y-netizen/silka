@@ -492,8 +492,16 @@ test('edytor planu: kolejność, superseria i własne ćwiczenie działają w tr
 test('zakładki na górze: dotknięcie i przesunięcie palcem przełączają ekrany', async ({ page }) => {
   await expect(page.getByRole('tab')).toHaveText(['Trening', 'Historia', 'Waga', 'Redukcja', 'Plan', 'Ustawienia'])
   const title = panel(page).getByRole('heading', { level: 1 })
-  // przesunięcie palcem to przewinięcie o szerokość ekranu
-  await page.locator('.pager').evaluate((el) => el.scrollTo({ left: el.clientWidth }))
+  const pager = page.locator('.pager')
+  // samo przewinięcie bez palca (np. przeglądarka pokazująca przycisk) nie może zmienić zakładki
+  await pager.evaluate((el) => el.scrollTo({ left: el.clientWidth }))
+  await expect.poll(() => pager.evaluate((el) => el.scrollLeft)).toBe(0)
+  await expect(page.getByRole('tab', { name: 'Trening' })).toHaveAttribute('aria-selected', 'true')
+  // przesunięcie palcem: dotyk, ruch, przewinięcie o szerokość ekranu
+  const finger = [{ identifier: 0, clientX: 300, clientY: 400 }]
+  await pager.dispatchEvent('touchstart', { touches: finger, changedTouches: finger, targetTouches: finger })
+  await pager.dispatchEvent('touchmove', { touches: finger, changedTouches: finger, targetTouches: finger })
+  await pager.evaluate((el) => el.scrollTo({ left: el.clientWidth }))
   await expect(page.getByRole('tab', { name: 'Historia' })).toHaveAttribute('aria-selected', 'true')
   await expect(title).toHaveText('Historia')
   await open(page, 'Ustawienia')
