@@ -13,11 +13,11 @@
   - [x] Publiczne repo `silka`, GitHub Actions, testy na GitHubie zielone
   - [x] Scalenie do `main` i adres GitHub Pages działa
   - [x] Ikona na iPhonie: pełny ekran, działa w trybie samolotowym, przechowywanie trwałe
-- [ ] E2 Dane planu z PDF
+- [x] E2 Dane planu z PDF
   - [x] Decyzje: skoki jak w PDF (dokładne w E6), cały sprzęt jest, redukcja i masa jako funkcje do włączenia (bez daty startu)
   - [x] Ćwiczenia, plany A, B i awaryjny, skoki, wskazówki i zamienniki w `src/plan.ts`
   - [x] Test zgodności z tabelami (Vitest 6/6), plan na ekranie (Playwright 6/6)
-  - [ ] Sprawdzenie listy ćwiczeń na iPhonie i akceptacja
+  - [x] Akceptacja i scalenie do `main` (uzupełnienia: B1 = RDL, przerwy awaryjnego z A/B, skoki zamienników)
 - [ ] E3 Design: 5 kierunków, wybór, `DESIGN.md`
 - [ ] E4 Logika i testy Vitest
 - [ ] E5 Trening na żywo z timerem
@@ -46,3 +46,4 @@
 | 2026-12-07 | E1 | Szkielet PWA, testy, repo `silka`, Actions → Pages (commit e958c37) |
 | 2026-12-07 | E1 | Sprawdzone na iPhonie: ikona, pełny ekran, offline, przechowywanie trwałe. Etap zaakceptowany |
 | 2026-12-08 | E2 | Dane planu A, B i awaryjnego z PDF, test zgodności, plan widoczny w aplikacji |
+| 2026-12-08 | E2 | Etap zaakceptowany, PR #2 scalony |
