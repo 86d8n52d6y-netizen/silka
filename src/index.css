@@ -65,6 +65,10 @@ progress::-moz-progress-bar { background: var(--hi); }
 .ring .target { font-size: min(3.5rem, 14vw); }
 .ring .target.time { font-size: min(5rem, 20vw); }
 .disc { position: absolute; inset: 9%; border-radius: 50%; }
+.advice { margin-top: .75rem; }
+.advice [role="group"] { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .5rem; }
+.advice button { min-height: 44px; padding: .4rem .5rem; border-radius: 3rem; border: 1px solid var(--accent); background: none; font-weight: 600; }
+.advice button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 .verdict { margin-top: .75rem; font-weight: 600; text-align: center; }
 .swap, .note, .kgfield { display: block; margin-top: .5rem; font-weight: 600; }
 .hero .kgfield input { font-size: 2.5rem; font-weight: 800; color: var(--hi); margin: .25rem 0; }

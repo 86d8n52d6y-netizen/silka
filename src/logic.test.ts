@@ -127,6 +127,20 @@ describe('6. i 7. przebieg treningu', () => {
   })
 })
 
+test('2. podpowiedź: zostaw albo dołóż', () => {
+  expect(L.advice([], item('A1'), 'suwnica')).toBeUndefined()
+  expect(L.advice(sets(1, 'suwnica', 100, 8, 8, 7), item('A1'), 'suwnica'))
+    .toEqual({ progressed: false, keep: { kg: 100, reps: 9 }, up: { kg: 105, reps: 6 }, hi: 10 })
+  expect(L.advice(sets(1, 'suwnica', 100, 10, 10, 10), item('A1'), 'suwnica'))
+    .toEqual({ progressed: true, keep: { kg: 100, reps: 10 }, up: { kg: 105, reps: 6 }, hi: 10 })
+  expect(L.advice(sets(1, 'ab-wheel', 0, 12, 12, 12), item('A6'), 'ab-wheel')?.up).toBeUndefined()
+})
+
+test('po dołożeniu ciężaru w 1. serii kolejne trzymają dzisiejsze powtórzenia', () => {
+  const log = [...sets(1, 'suwnica', 100, 8, 8, 7), ...sets(8, 'suwnica', 105, 6)]
+  expect(L.nextTarget(log, 't8', item('A1'), 'suwnica', 2)).toMatchObject({ kg: 105, reps: 6 })
+})
+
 test('8. zamiennik ma własną historię i cel', () => {
   const log = [...sets(1, 'suwnica', 100, 10, 10, 10), ...sets(8, 'hack-squat', 60, 7, 7, 7)]
   expect(L.history(log, 'suwnica')).toHaveLength(1)

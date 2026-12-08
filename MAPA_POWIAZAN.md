@@ -17,7 +17,7 @@ Przyjęte w E4: skok = najmniejszy z zakresu PDF (dokładny w E6); „spadek” 
 | # | Dana (gdzie wpisujesz) | Co przelicza | Gdzie musi się pojawić | Test |
 | --- | --- | --- | --- | --- |
 | 1 | Seria: kg, powtórzenia, RIR (trening na żywo) | Historię ćwiczenia, rekord, objętość tygodnia, podsumowanie sesji | Trening (następna seria), Historia, wykres, Pulpit tygodnia, eksport | Zapis 3 serii, potem wartości sprawdzone w 5 miejscach |
-| 2 | Wszystkie serie w górnej granicy zakresu | Propozycję +skok według ćwiczenia | Cel w następnej sesji tego ćwiczenia | Granice: 10/10/9 = bez zmian, 10/10/10 = +skok |
+| 2 | Wszystkie serie w górnej granicy zakresu | Propozycję +skok według ćwiczenia; wybór „zostaw / dołóż” | Cel i podpowiedź przed 1. serią w następnej sesji tego ćwiczenia | Granice: 10/10/9 = bez zmian, 10/10/10 = +skok |
 | 3 | Spadek ciężaru w ćwiczeniu głównym | Sygnał Strażnika (2 ćwiczenia, 2 tygodnie z rzędu) | Pulpit tygodnia, ekran Strażnika | Dane z 3 tygodni: sygnał pojawia się dokładnie w 2. tygodniu |
 | 4 | Ważenie (ekran Waga) | Średnia tygodniowa (min. 3 pomiary), tempo kg/tydz., sygnał powyżej 0,7 kg/tydz. | Waga, Pulpit, Strażnik | Średnie liczone ręcznie w teście vs aplikacja |
 | 5 | Pierwsze 14 dni fazy | Porównanie średnich tygodnia 1 i 2, wiersz tabeli korekty | Strażnik po 14. dniu | 4 przypadki: 0,8 / 0,5 / 0,3 / 0,1 kg |

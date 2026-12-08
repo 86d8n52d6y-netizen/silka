@@ -25,6 +25,13 @@ const savedSets = (page: Page) =>
       request.onsuccess = () => resolve(request.result)
     }
   }))
+const savedDraft = (page: Page) =>
+  page.evaluate(() => new Promise<string | undefined>((resolve) => {
+    indexedDB.open('silka').onsuccess = (open) => {
+      const request = (open.target as IDBOpenDBRequest).result.transaction('workouts').objectStore('workouts').getAll()
+      request.onsuccess = () => resolve(request.result.find((w) => !w.end)?.draft?.kg)
+    }
+  }))
 const doSet = async (page: Page) => {
   await tap(page, 'Zaczynam serię')
   await tap(page, 'Seria zrobiona')
@@ -127,6 +134,31 @@ test('wpisane liczby zapisują się same i przetrwają zamknięcie aplikacji', a
   await doSet(page)
   await expect(page.getByText('1 z 21 serii')).toBeVisible()
   expect((await savedSets(page)).map((s) => [s.kg, s.reps])).toEqual([[82.5, 7]])
+})
+
+test('następnym razem pamięta wynik i podpowiada: zostaw albo dołóż', async ({ page }) => {
+  await tap(page, 'Zacznij Trening A')
+  await kgField(page).fill('100')
+  await tap(page, 'Inny wynik')
+  for (let i = 0; i < 4; i++) await button(page, 'Powtórzenia +1').click() // 6 → 10
+  for (let set = 0; set < 3; set++) {
+    await doSet(page)
+    await tap(page, 'Pomiń przerwę')
+  }
+  await tap(page, 'Zakończ trening')
+  await tap(page, 'Tapnij jeszcze raz, aby zakończyć')
+
+  await tap(page, 'Zacznij Trening A')
+  await expect(page.getByText('Ostatnio: 100×10, 100×10, 100×10')).toBeVisible()
+  await expect(page.getByText('Wszystkie serie po 10: pora dołożyć ciężar.')).toBeVisible()
+  await expect(button(page, 'Dołóż: 105 kg')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.target')).toHaveText('105kg× 6')
+  await checkScreen(page)
+  await tap(page, 'Zostaw 100 kg')
+  await expect(page.locator('.target')).toHaveText('100kg× 10')
+  await expect.poll(() => savedDraft(page)).toBe('100') // zapis w bazie, dopiero potem „zamknięcie”
+  await page.reload()
+  await expect(button(page, 'Zostaw 100 kg')).toHaveAttribute('aria-pressed', 'true')
 })
 
 test('zamiennik, rozgrzewka, „Inny wynik” i cofnięcie serii', async ({ page }) => {
