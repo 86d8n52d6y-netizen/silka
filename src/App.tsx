@@ -10,8 +10,8 @@ import Weight from './Weight'
 import Workout from './Workout'
 
 export type Theme = 'granat' | 'zolty'
-export type ScreenName = 'start' | 'historia' | 'waga' | 'faza' | 'kopia' | 'plan'
-const screens = { historia: History, waga: Weight, faza: Guard, kopia: Settings, plan: PlanEditor }
+const TABS = ['Trening', 'Historia', 'Waga', 'Redukcja', 'Plan', 'Ustawienia']
+const SCREENS = [undefined, History, Weight, Guard, PlanEditor]
 
 export function ThemeSwitch({ theme, onPick }: { theme: Theme; onPick: (t: Theme) => void }) {
   return (
@@ -26,9 +26,10 @@ export function ThemeSwitch({ theme, onPick }: { theme: Theme; onPick: (t: Theme
 export default function App() {
   const [data, setData] = useState<Data>()
   const [error, setError] = useState('')
-  const [screen, setScreen] = useState<ScreenName>('start')
+  const [tab, setTab] = useState(0)
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('silka-motyw') === 'zolty' ? 'zolty' : 'granat'))
   const saving = useRef(Promise.resolve())
+  const pager = useRef<HTMLElement>(null)
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme
@@ -38,6 +39,18 @@ export default function App() {
   useEffect(() => {
     load().then(setData, () => setError('Nie udało się odczytać danych. Zamknij aplikację i otwórz ponownie.'))
   }, [])
+
+  // przy dużym tekście pasek zakładek się przewija: wybrana ma być widoczna także po przesunięciu palcem
+  useEffect(() => {
+    document.getElementById(`tab-${tab}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [tab])
+
+  // po obrocie telefonu przesuwany pasek musi zostać na wybranej zakładce
+  useEffect(() => {
+    const align = () => pager.current?.scrollTo({ left: tab * pager.current.clientWidth })
+    addEventListener('resize', align)
+    return () => removeEventListener('resize', align)
+  }, [tab])
 
   // Zapisy idą po kolei; ekran zmienia się dopiero, gdy dane są już w telefonie.
   // shortcut: po każdym zapisie czyta całą bazę, zmienić, gdy lata treningów spowolnią ekran.
@@ -59,18 +72,59 @@ export default function App() {
     applyPlans(data.settings.plans)
   }
   const active = data?.workouts.find((w) => !w.end)
-  const go = (name: ScreenName) => { scrollTo(0, 0); setScreen(name) }
-  const Other = screen === 'start' ? undefined : screens[screen]
-  const themeSwitch = <ThemeSwitch theme={theme} onPick={setTheme} />
+  const show = (index: number) => {
+    pager.current?.scrollTo({ left: index * pager.current.clientWidth })
+    setTab(index)
+  }
+
+  const content = (index: number) => {
+    if (!data) return null
+    if (index === 0) {
+      return active
+        ? <Workout key={active.id} workout={active} data={data} run={run} visible={tab === 0} />
+        : <Home data={data} run={run} visible={tab === 0} />
+    }
+    if (index === 5) return <Settings data={data} run={run} themeSwitch={<ThemeSwitch theme={theme} onPick={setTheme} />} />
+    // zmiana planu w środku treningu pomieszałaby serie
+    if (index === 4 && active) return <><h1>Edytuj plan</h1><p>Plan zmienisz po zakończeniu treningu.</p></>
+    const Other = SCREENS[index]!
+    return <Other data={data} run={run} />
+  }
 
   return (
     <>
+      <nav
+        className="tabs glass"
+        role="tablist"
+        aria-label="Zakładki"
+        onKeyDown={(e) => {
+          const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+          const next = tab + by
+          if (!by || next < 0 || next >= TABS.length) return
+          show(next)
+          document.getElementById(`tab-${next}`)?.focus()
+        }}
+      >
+        {TABS.map((name, i) => (
+          <button key={name} id={`tab-${i}`} role="tab" aria-selected={tab === i} aria-controls={`panel-${i}`} tabIndex={tab === i ? 0 : -1} onClick={() => show(i)}>{name}</button>
+        ))}
+      </nav>
       {error && <p className="error" role="alert">{error}</p>}
-      {data && (active
-        ? <Workout key={active.id} workout={active} data={data} run={run} themeSwitch={themeSwitch} />
-        : Other
-          ? <Other data={data} run={run} themeSwitch={themeSwitch} onBack={() => go('start')} />
-          : <Home data={data} run={run} themeSwitch={themeSwitch} go={go} />)}
+      <main
+        className="pager"
+        ref={pager}
+        onScroll={(e) => {
+          const index = Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth)
+          if (index !== tab) setTab(index)
+        }}
+      >
+        {TABS.map((name, i) => (
+          // trening zostaje zawsze (timer, błysk, ekran nie gaśnie); reszta tylko obok widocznej
+          <div key={name} className="page" id={`panel-${i}`} role="tabpanel" aria-labelledby={`tab-${i}`} inert={tab !== i}>
+            {(i === 0 || Math.abs(i - tab) <= 1) && content(i)}
+          </div>
+        ))}
+      </main>
     </>
   )
 }

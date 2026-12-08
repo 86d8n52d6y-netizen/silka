@@ -13,10 +13,15 @@ const tap = async (page: Page, name: string) => {
   await page.clock.runFor(700) // blokada podwójnego tapnięcia
 }
 const main = (page: Page) => page.locator('.dock .main')
+const panel = (page: Page) => page.locator('.page:not([inert])') // ekran wybranej zakładki
+const open = async (page: Page, name: string) => {
+  await page.getByRole('tab', { name, exact: true }).click()
+  await page.clock.runFor(700)
+}
 const kgField = (page: Page) => page.getByLabel('Ciężar w kg')
 const checkScreen = async (page: Page) => {
   expect((await new AxeBuilder({ page }).disableRules(['region']).analyze()).violations).toEqual([])
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  expect(await panel(page).evaluate((el) => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 }
 const savedSets = (page: Page) =>
   page.evaluate(() => new Promise<{ exercise: string; kg: number; reps: number; warmup?: boolean }[]>((resolve) => {
@@ -45,8 +50,10 @@ test('start: Trening A, plan do wglądu, oba motywy, wybór zostaje', async ({ p
     await expect(page.getByRole('region', { name, exact: true }).getByRole('listitem')).toHaveCount(count)
   }
   await checkScreen(page)
+  await open(page, 'Ustawienia')
   await button(page, 'Żółty').click()
   await page.reload()
+  await open(page, 'Ustawienia')
   await expect(button(page, 'Żółty')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 0, 0)')
   await checkScreen(page)
@@ -92,7 +99,7 @@ test('cały Trening A: 21 serii, superseria bez przerwy między parą, następny
   const log: string[] = []
   for (let i = 0; i < 21; i++) {
     await expect(main(page)).toHaveText('Zaczynam serię')
-    const name = await page.getByRole('heading', { level: 1 }).innerText()
+    const name = await panel(page).getByRole('heading', { level: 1 }).innerText()
     if (await kgField(page).count()) await kgField(page).fill('50')
     await doSet(page)
     await expect(main(page)).not.toHaveText('Seria zrobiona')
@@ -108,7 +115,7 @@ test('cały Trening A: 21 serii, superseria bez przerwy między parą, następny
   await expect(page.getByText('Zapisane serie: 21, ćwiczenia: 7.')).toBeVisible()
   await checkScreen(page)
   await tap(page, 'Zakończ trening')
-  await expect(page.getByText('Dziś pora na')).toBeVisible()
+  await expect(panel(page).getByText('Dziś pora na')).toBeVisible()
   await expect(main(page)).toHaveText('Zacznij Trening B')
 
   await tap(page, 'Zacznij Trening A')
@@ -263,8 +270,8 @@ const twoWorkouts = (page: Page) => seed(page,
 
 test('historia: wykres, rekord, poprawka i usunięcie przeliczają wszystko', async ({ page }) => {
   await twoWorkouts(page)
-  await tap(page, 'Historia i wykresy')
-  const caption = page.locator('figcaption b')
+  await open(page, 'Historia')
+  const caption = panel(page).locator('figcaption b')
   await expect(caption).toHaveText('105 kg × 7, 8 lutego')
   await expect(page.getByText('Rekord: 105 kg × 7, 8 lutego')).toBeVisible()
   await page.getByRole('button', { name: '100 kg × 8, 1 lutego' }).click()
@@ -278,7 +285,7 @@ test('historia: wykres, rekord, poprawka i usunięcie przeliczają wszystko', as
   await page.addStyleTag({ content: 'html{font:150% system-ui !important}' })
   await checkScreen(page)
 
-  await page.getByRole('button', { name: 'Usuń', exact: true }).first().click()
+  await panel(page).getByRole('button', { name: 'Usuń', exact: true }).first().click()
   await page.getByRole('button', { name: 'Na pewno?' }).click()
   await expect(page.getByText('8 lutego · Trening A · serie: 1')).toBeVisible()
 
@@ -289,7 +296,7 @@ test('historia: wykres, rekord, poprawka i usunięcie przeliczają wszystko', as
   await expect.poll(async () => (await savedSets(page)).map((s) => s.kg)).toEqual([100])
   await expect(page.getByText('Rekord: 100 kg × 8, 1 lutego')).toBeVisible()
   await page.clock.runFor(700)
-  await tap(page, 'Wróć')
+  await open(page, 'Trening')
   await tap(page, 'Zacznij Trening A') // po usunięciu cel liczy się z tego, co zostało
   await expect(page.getByText('Ostatnio: 100×8')).toBeVisible()
 })
@@ -313,7 +320,7 @@ test('starsza baza na telefonie rozszerza się bez utraty danych', async ({ page
 })
 
 test('waga: średnia tygodniowa, tempo i usuwanie', async ({ page }) => {
-  await tap(page, 'Waga')
+  await open(page, 'Waga')
   await checkScreen(page)
   await tap(page, 'Zapisz wagę')
   await expect(page.getByRole('alert')).toHaveText('Wpisz wagę w kg.')
@@ -323,12 +330,12 @@ test('waga: średnia tygodniowa, tempo i usuwanie', async ({ page }) => {
     await page.getByLabel('Dzień', { exact: true }).fill(date)
     await tap(page, 'Zapisz wagę')
   }
-  await expect(page.locator('figcaption b')).toHaveText('79,5 kg, tydzień od 8 lutego')
+  await expect(panel(page).locator('figcaption b')).toHaveText('79,5 kg, tydzień od 8 lutego')
   await expect(page.getByText('Tempo: −0,5 kg na tydzień.')).toBeVisible()
   await checkScreen(page)
   await page.addStyleTag({ content: 'html{font:150% system-ui !important}' })
   await checkScreen(page)
-  await page.getByRole('button', { name: 'Usuń', exact: true }).first().click()
+  await panel(page).getByRole('button', { name: 'Usuń', exact: true }).first().click()
   await button(page, 'Na pewno?').click()
   await expect(page.getByText('Tempo:')).toBeHidden() // tydzień z 2 pomiarami nie ma średniej
 })
@@ -340,17 +347,17 @@ test('redukcja: włączana ręcznie, sygnał spadku ciężaru na starcie i na ek
     { workout: `w${i}`, item: 'B1', number: 1, exercise: 'rdl', kg: rdl, reps: 8, time: at(d) + 1 },
   ])
   await seed(page, [15, 22, 29].map((d, i) => ({ id: `w${i}`, plan: 'B', start: at(d), end: at(d) + 1, swaps: {} })), sets)
-  await expect(page.getByText(/dodaj 200–300 kcal/)).toBeHidden() // faza wyłączona
-  await tap(page, 'Redukcja i masa')
+  await expect(panel(page).getByText(/dodaj 200–300 kcal/)).toBeHidden() // faza wyłączona
+  await open(page, 'Redukcja')
   await page.getByLabel('Faza').selectOption('redukcja')
   await page.getByLabel('Start fazy').fill('2027-01-18')
   await expect(page.getByText('Tydzień 7')).toBeVisible()
-  await expect(page.getByText(/dodaj 200–300 kcal/)).toBeVisible()
+  await expect(panel(page).getByText(/dodaj 200–300 kcal/)).toBeVisible()
   await checkScreen(page)
   await tap(page, 'Zrobiłem deload w tym tygodniu')
   await expect(page.getByText(/Deload .*jeszcze nie/)).toBeVisible()
-  await tap(page, 'Wróć')
-  await expect(page.getByText(/dodaj 200–300 kcal/)).toBeVisible()
+  await open(page, 'Trening')
+  await expect(panel(page).getByText(/dodaj 200–300 kcal/)).toBeVisible()
   await expect(page.getByText(/nie było kopii danych/)).toBeVisible()
 })
 
@@ -358,15 +365,15 @@ test('kopia: zapis → skasowanie danych → przywrócenie daje to samo; zły pl
   await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: undefined })) // w teście pobieramy plik
   await twoWorkouts(page)
   const before = await savedSets(page)
-  await tap(page, 'Kopia i skoki')
+  await open(page, 'Ustawienia')
   await checkScreen(page)
   const download = page.waitForEvent('download')
   await tap(page, 'Zapisz kopię')
   const path = await (await download).path()
   await expect(page.getByText('Ostatnia kopia: 1 marca.')).toBeVisible()
 
-  await tap(page, 'Wróć')
-  await tap(page, 'Historia i wykresy')
+  await open(page, 'Trening')
+  await open(page, 'Historia')
   for (const name of ['8 lutego', '1 lutego']) {
     await page.getByText(new RegExp(`^${name} · Trening A`)).click()
     await page.getByRole('group').filter({ hasText: name }).getByRole('button', { name: 'Usuń ten trening' }).click()
@@ -374,8 +381,8 @@ test('kopia: zapis → skasowanie danych → przywrócenie daje to samo; zły pl
     await expect(page.getByText(new RegExp(`^${name} · Trening A`))).toBeHidden()
   }
   expect(await savedSets(page)).toHaveLength(0)
-  await tap(page, 'Wróć')
-  await tap(page, 'Kopia i skoki')
+  await open(page, 'Trening')
+  await open(page, 'Ustawienia')
 
   await page.getByLabel('Przywróć z pliku kopii').setInputFiles({ name: 'zly.json', mimeType: 'application/json', buffer: Buffer.from('{"app":"silka"}') })
   await expect(page.getByRole('status')).toHaveText('To nie jest poprawna kopia Siłki.')
@@ -389,16 +396,16 @@ test('kopia: zapis → skasowanie danych → przywrócenie daje to samo; zły pl
 
 test('własny skok zmienia propozycję „Dołóż”', async ({ page }) => {
   await twoWorkouts(page)
-  await tap(page, 'Kopia i skoki')
-  await page.getByLabel('Wypychanie nóg na suwnicy').fill('2,5')
+  await open(page, 'Ustawienia')
+  await panel(page).getByLabel('Wypychanie nóg na suwnicy').fill('2,5')
   await page.clock.runFor(700)
-  await tap(page, 'Wróć')
+  await open(page, 'Trening')
   await tap(page, 'Zacznij Trening A')
   await expect(button(page, 'Dołóż: 107,5 kg')).toBeVisible()
 })
 
 test('edytor planu: serie i przerwa działają w treningu, limit 7 ćwiczeń, powrót do PDF', async ({ page }) => {
-  await tap(page, 'Edytuj plan')
+  await open(page, 'Plan')
   await expect(page.getByText('Masz 7 ćwiczeń, to limit.')).toBeVisible()
   await checkScreen(page)
   const a1 = page.getByRole('region', { name: 'A1 Wypychanie nóg na suwnicy' })
@@ -432,7 +439,7 @@ test('edytor planu: serie i przerwa działają w treningu, limit 7 ćwiczeń, po
   await tap(page, 'Zakończ trening')
   await tap(page, 'Tapnij jeszcze raz, aby zakończyć')
 
-  await tap(page, 'Edytuj plan')
+  await open(page, 'Plan')
   await tap(page, 'Przywróć plan z PDF')
   await tap(page, 'Tapnij jeszcze raz: przywróć')
   await expect(page.getByRole('region', { name: 'A6 Ab wheel rollout' })).toBeVisible()
@@ -441,7 +448,7 @@ test('edytor planu: serie i przerwa działają w treningu, limit 7 ćwiczeń, po
 })
 
 test('edytor planu: kolejność, superseria i własne ćwiczenie działają w treningu i historii', async ({ page }) => {
-  await tap(page, 'Edytuj plan')
+  await open(page, 'Plan')
   const region = (name: string) => page.getByRole('region', { name })
   // uginanie ramion z miejsca 7 na sam początek
   await region('A7 Uginanie ramion na ławce skośnej').locator('summary').click()
@@ -471,13 +478,45 @@ test('edytor planu: kolejność, superseria i własne ćwiczenie działają w tr
 
   await page.reload()
   await tap(page, 'Zacznij Trening A')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Uginanie ramion na ławce skośnej')
+  await expect(panel(page).getByRole('heading', { level: 1 })).toHaveText('Uginanie ramion na ławce skośnej')
   await kgField(page).fill('10')
   await doSet(page) // superseria: od razu drugie ćwiczenie, bez przerwy
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wypychanie nóg na suwnicy')
+  await expect(panel(page).getByRole('heading', { level: 1 })).toHaveText('Wypychanie nóg na suwnicy')
   await expect(main(page)).toHaveText('Zaczynam serię')
   await tap(page, 'Zakończ trening')
   await tap(page, 'Tapnij jeszcze raz, aby zakończyć')
-  await tap(page, 'Edytuj plan')
+  await open(page, 'Plan')
   await expect(region('A1 Uginanie ramion na ławce skośnej')).toBeVisible()
+})
+
+test('zakładki na górze: dotknięcie i przesunięcie palcem przełączają ekrany', async ({ page }) => {
+  await expect(page.getByRole('tab')).toHaveText(['Trening', 'Historia', 'Waga', 'Redukcja', 'Plan', 'Ustawienia'])
+  const title = panel(page).getByRole('heading', { level: 1 })
+  // przesunięcie palcem to przewinięcie o szerokość ekranu
+  await page.locator('.pager').evaluate((el) => el.scrollTo({ left: el.clientWidth }))
+  await expect(page.getByRole('tab', { name: 'Historia' })).toHaveAttribute('aria-selected', 'true')
+  await expect(title).toHaveText('Historia')
+  await open(page, 'Ustawienia')
+  await expect(title).toHaveText('Ustawienia')
+  expect(await page.locator('.pager').evaluate((el) => Math.round(el.scrollLeft / el.clientWidth))).toBe(5)
+  await expect(main(page)).toHaveCount(0) // przycisk treningu nie wisi nad innymi ekranami
+  await checkScreen(page)
+  await page.addStyleTag({ content: 'html{font:150% system-ui !important}' })
+  await checkScreen(page)
+})
+
+test('w trakcie treningu: inne zakładki działają, przerwa liczy dalej, planu nie da się zmienić', async ({ page }) => {
+  await tap(page, 'Zacznij Trening A')
+  await kgField(page).fill('100')
+  await doSet(page)
+  await open(page, 'Plan')
+  await expect(panel(page).getByText('Plan zmienisz po zakończeniu treningu.')).toBeVisible()
+  await open(page, 'Historia')
+  await expect(panel(page).getByRole('button', { name: 'Usuń ten trening' })).toHaveCount(0)
+  await open(page, 'Ustawienia')
+  await page.clock.runFor(181_000)
+  await expect(page.getByText('Przerwa skończona')).toBeVisible()
+  await open(page, 'Trening')
+  await expect(main(page)).toHaveText('Zaczynam serię')
+  await expect(page.getByText('1 z 21 serii')).toBeVisible()
 })

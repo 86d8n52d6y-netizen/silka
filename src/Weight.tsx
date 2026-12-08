@@ -1,17 +1,17 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import Chart from './Chart'
 import { deleteWeighing, saveWeighing, type Data } from './db'
 import { dayText, isoDate, kgText, parseKg } from './format'
 import { weeklyAverages, weekOf, weightRate } from './logic'
 import { ConfirmButton, Screen } from './ui'
 
-type Props = { data: Data; run: (write: () => Promise<void>) => void; themeSwitch: ReactNode; onBack: () => void }
+type Props = { data: Data; run: (write: () => Promise<void>) => void }
 
 const DAY = 86_400_000
 const weekStart = (week: number) => (week * 7 - 3) * DAY // odwrotność weekOf: poniedziałek tygodnia
 const one = (kg: number) => kgText(Math.round(kg * 10) / 10)
 
-export default function Weight({ data, run, themeSwitch, onBack }: Props) {
+export default function Weight({ data, run }: Props) {
   const [now] = useState(() => Date.now())
   const today = isoDate(now)
   const [date, setDate] = useState(today)
@@ -30,7 +30,7 @@ export default function Weight({ data, run, themeSwitch, onBack }: Props) {
   }
 
   return (
-    <Screen title="Waga" themeSwitch={themeSwitch} onBack={onBack}>
+    <Screen title="Waga">
       <form className="tile" aria-label="Nowe ważenie" onSubmit={(e) => { e.preventDefault(); save() }}>
         <label className="swap">Waga w kg<input inputMode="decimal" autoComplete="off" value={kg} onChange={(e) => setKg(e.target.value)} /></label>
         <label className="swap">Dzień<input type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} /></label>

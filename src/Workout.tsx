@@ -12,9 +12,9 @@ const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2,
 // wspólne dla wszystkich serii: dwa szybkie tapnięcia nie mogą przeskoczyć dwóch stanów
 let lastTap = 0
 
-type Props = { workout: WorkoutData; data: Data; run: (write: () => Promise<void>) => void; themeSwitch: ReactNode }
+type Props = { workout: WorkoutData; data: Data; run: (write: () => Promise<void>) => void; visible: boolean }
 
-export default function Workout({ workout, data, run, themeSwitch }: Props) {
+export default function Workout({ workout, data, run, visible }: Props) {
   const plan = plans.find((p) => p.id === workout.plan)!
   const steps = workoutSteps(plan)
   const mine = data.sets.filter((s) => s.workout === workout.id).sort((a, b) => a.time - b.time)
@@ -71,11 +71,8 @@ export default function Workout({ workout, data, run, themeSwitch }: Props) {
   const done = steps.filter((s) => doneKeys.has(`${s.item.code}.${s.set}`)).length
 
   const header = (code?: string) => (
-    <header className="bar glass">
-      <div className="barrow">
-        {themeSwitch}
-        <p className="top">{plan.id === 'awaryjny' ? 'Awaryjny' : plan.name}{code && ` · ${code}`}</p>
-      </div>
+    <header className="status">
+      <p className="top">{plan.id === 'awaryjny' ? 'Awaryjny' : plan.name}{code && ` · ${code}`}</p>
       <div className="progress">
         <progress max={steps.length} value={done} aria-label="Postęp treningu" />
         <span><b>{done}</b> z {steps.length} serii</span>
@@ -102,7 +99,7 @@ export default function Workout({ workout, data, run, themeSwitch }: Props) {
     const rows = [...new Set(mine.filter((s) => !s.warmup).map((s) => s.exercise))]
     return (
       <>
-        <main>
+        <div>
           {header()}
           <h1>Trening skończony</h1>
           <p>Zapisane serie: {summary.sets}, ćwiczenia: {summary.exercises}.</p>
@@ -113,8 +110,8 @@ export default function Workout({ workout, data, run, themeSwitch }: Props) {
           </ul>
           {note}
           <div className="choices"><button onClick={undo}>Cofnij ostatnią serię</button></div>
-        </main>
-        <div className="dock glass"><button className="main" onClick={end}>Zakończ trening</button></div>
+        </div>
+        {visible && <div className="dock glass"><button className="main" onClick={end}>Zakończ trening</button></div>}
       </>
     )
   }
@@ -126,7 +123,7 @@ export default function Workout({ workout, data, run, themeSwitch }: Props) {
     <>
       <Step
         key={`${step.item.code}.${step.set}.${exercise}`}
-        {...{ workout, data, run, now, step, exercise }}
+        {...{ workout, data, run, now, step, exercise, visible }}
         isLast={done === steps.length - 1}
         header={header(step.item.code)}
       >
@@ -153,10 +150,11 @@ type StepProps = {
   isLast: boolean
   header: ReactNode
   children: ReactNode
+  visible: boolean
 }
 
 /** Jedna seria: gotowość → seria → przerwa przed następną. Wpisane odstępstwa żyją do końca tej serii. */
-function Step({ workout, data, run, now, step, exercise, isLast, header, children }: StepProps) {
+function Step({ workout, data, run, now, step, exercise, isLast, header, children, visible }: StepProps) {
   const { item, set: number } = step
   const e = exercises[exercise]
   const target = nextTarget(data.sets, workout.id, item, exercise, number)
@@ -228,7 +226,7 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
 
   return (
     <>
-      <main className={resting ? 'rest' : working ? 'work' : ''}>
+      <div>
         {header}
         <h1>{e.name}</h1>
         {item.superset && <p className="muted">Superseria z {item.superset}: bez przerwy między ćwiczeniami.</p>}
@@ -290,8 +288,8 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
         )}
         {e.tip && <details className="tip"><summary>Wskazówka</summary>{e.tip}</details>}
         {children}
-      </main>
-      <div className={`dock glass ${resting ? 'rest' : ''}`}>
+      </div>
+      {visible && <div className={`dock glass ${resting ? 'rest' : ''}`}>
         {problem && <p className="warn" role="alert">{problem}</p>}
         {editing && !resting && (
           <div className="edit" id="edit">
@@ -311,7 +309,7 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
           <span>{resting ? 'Pomiń przerwę' : working ? (warmup ? 'Rozgrzewka zrobiona' : 'Seria zrobiona') : 'Zaczynam serię'}</span>
         </button>
         {!resting && <button className="alt" aria-expanded={editing} aria-controls="edit" onClick={() => setEditing(!editing)}>Inny wynik</button>}
-      </div>
+      </div>}
     </>
   )
 }

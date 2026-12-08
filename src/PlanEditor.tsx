@@ -1,10 +1,10 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { updateSettings, type Data } from './db'
 import { kgText } from './format'
 import { exercises, LIMIT, link, move, MUSCLES, newItem, pdfPlans, plans, renumber, resize, unlink, without, type Exercise, type Muscle, type Plan, type PlanItem } from './plan'
 import { ConfirmButton, Screen } from './ui'
 
-type Props = { data: Data; run: (write: () => Promise<void>) => void; themeSwitch: ReactNode; onBack: () => void }
+type Props = { data: Data; run: (write: () => Promise<void>) => void }
 type Save = (next: (items: PlanItem[]) => PlanItem[]) => void
 
 const REST = [45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300]
@@ -24,7 +24,7 @@ function Pick({ label, value, options, onPick, show = String }: { label: string;
   )
 }
 
-export default function PlanEditor({ data, run, themeSwitch, onBack }: Props) {
+export default function PlanEditor({ data, run }: Props) {
   const [id, setId] = useState<Plan['id']>('A')
   const [adding, setAdding] = useState('')
   const items = plans.find((p) => p.id === id)!.items
@@ -39,7 +39,7 @@ export default function PlanEditor({ data, run, themeSwitch, onBack }: Props) {
   const full = items.length >= LIMIT.exercises
 
   return (
-    <Screen title="Edytuj plan" themeSwitch={themeSwitch} onBack={onBack}>
+    <Screen title="Edytuj plan">
       <section className="tile" aria-label="Wybór treningu">
         <label className="swap">
           Który trening
