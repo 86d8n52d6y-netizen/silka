@@ -1,0 +1,159 @@
+// Wartości oczekiwane policzone ręcznie. Numery to wiersze MAPA_POWIAZAN.md. Ciężary zmyślone.
+import { describe, expect, test } from 'vitest'
+import * as L from './logic'
+import { plans } from './plan'
+
+const [A, B] = plans
+const item = (code: string) => [...A.items, ...B.items].find((i) => i.code === code)!
+// 2027-03-01 to poniedziałek
+const at = (day: number, hour = 18) => new Date(2027, 2, day, hour).getTime()
+const sets = (day: number, exercise: string, kg: number, ...reps: number[]): L.SetLog[] =>
+  reps.map((r, i) => ({ workout: `t${day}`, exercise, kg, reps: r, time: at(day) + i }))
+const weigh = (day: number, ...kg: number[]): L.Weighing[] => kg.map((k, i) => ({ date: `2027-03-${String(day + i).padStart(2, '0')}`, kg: k }))
+
+describe('1. seria: historia, rekord, objętość, podsumowanie', () => {
+  const log = [...sets(1, 'suwnica', 100, 8, 8, 7), ...sets(8, 'suwnica', 105, 6), ...sets(8, 'hantle-skos', 20, 9)]
+  test('historia i rekord', () => {
+    expect(L.history(log, 'suwnica').map((t) => t.length)).toEqual([3, 1])
+    expect(L.record(log, 'suwnica')).toMatchObject({ kg: 105, reps: 6 })
+  })
+  test('objętość i podsumowanie tylko z tego tygodnia i treningu', () => {
+    expect(L.weeklyVolume(log, at(10))).toEqual({ czworogłowe: 1, pośladki: 0.5, klatka: 1, 'bark przedni': 0.5, triceps: 0.5 })
+    expect(L.sessionSummary(log, 't8')).toEqual({ sets: 2, exercises: 2 })
+  })
+  test('pełny tydzień A + B daje sumy z tabeli 7 × 3 w planie', () => {
+    const week = [A, B].flatMap((p, d) => p.items.flatMap((i) => sets(1 + d * 3, i.exercise, 10, 8, 8, 8)))
+    expect(L.weeklyVolume(week, at(5))).toEqual({
+      klatka: 6, najszerszy: 4.5, 'górne plecy': 4.5, 'bark boczny': 6, 'bark przedni': 3, 'bark tylny': 3,
+      biceps: 6, triceps: 6, czworogłowe: 6, dwugłowe: 6, pośladki: 3, core: 9,
+    })
+  })
+})
+
+describe('2. podwójna progresja', () => {
+  const goal = (log: L.SetLog[], code = 'A1') => L.targets(log, item(code)).sets.map((s) => `${s.kg}×${s.reps}`)
+  test('bez historii: dolna granica, ciężar do wpisania', () => {
+    expect(goal([])).toEqual(['undefined×6', 'undefined×6', 'undefined×6'])
+  })
+  test('8, 8, 7 → cel 9, 9, 8', () => {
+    expect(goal(sets(1, 'suwnica', 100, 8, 8, 7))).toEqual(['100×9', '100×9', '100×8'])
+  })
+  test('10, 10, 9 = ten sam ciężar; 10, 10, 10 = +skok i dolna granica', () => {
+    expect(goal(sets(1, 'suwnica', 100, 10, 10, 9))).toEqual(['100×10', '100×10', '100×10'])
+    expect(goal(sets(1, 'suwnica', 100, 10, 10, 10))).toEqual(['105×6', '105×6', '105×6'])
+  })
+  test('dwie serie to za mało na skok', () => {
+    expect(L.targets(sets(1, 'suwnica', 100, 10, 10), item('A1')).progressed).toBe(false)
+  })
+  test('ab wheel: progresja zakresem, bez dokładania kg', () => {
+    expect(L.targets(sets(1, 'ab-wheel', 0, 12, 12, 12), item('A6'))).toMatchObject({ progressed: true, sets: [{ kg: 0, reps: 6 }, { kg: 0, reps: 6 }, { kg: 0, reps: 6 }] })
+  })
+  test('ocena serii: utrzymanie to sukces, regresja to spadek ciężaru', () => {
+    const prev = { kg: 100, reps: 8 }
+    expect([[100, 8], [100, 9], [105, 6], [100, 7], [95, 10]].map(([kg, reps]) => L.compare(prev, { kg, reps })))
+      .toEqual(['utrzymane', 'lepiej', 'lepiej', 'mniej powtórzeń', 'spadek'])
+  })
+})
+
+describe('3. i 12. spadek ciężaru w ćwiczeniach głównych', () => {
+  // tydzień 1: poziom wyjściowy, tydzień 2 i 3: niżej
+  const log = [
+    ...sets(1, 'suwnica', 100, 8), ...sets(4, 'rdl', 80, 8),
+    ...sets(8, 'suwnica', 95, 8), ...sets(11, 'rdl', 75, 8),
+    ...sets(15, 'suwnica', 95, 8), ...sets(18, 'rdl', 75, 8),
+  ]
+  test('sygnał pojawia się dokładnie w 2. tygodniu spadku', () => {
+    expect(L.strengthSignal(log.slice(0, 4), at(12))).toBe(false)
+    expect(L.strengthSignal(log, at(19))).toBe(true)
+    expect(L.strengthSignal(log, at(22))).toBe(true) // poniedziałek przed treningiem: sygnał nie znika
+    expect(L.strengthSignal(log, at(30))).toBe(false) // dane przestarzałe
+  })
+  test('jedno ćwiczenie to za mało', () => {
+    expect(L.strengthSignal(log.filter((s) => s.exercise === 'suwnica'), at(19))).toBe(false)
+  })
+  test('edycja serii sprzed 2 tygodni zmienia sygnał', () => {
+    const edited = log.map((s) => (s.exercise === 'rdl' && s.workout === 't11' ? { ...s, kg: 80 } : s))
+    expect(L.strengthSignal(edited, at(19))).toBe(false)
+  })
+})
+
+describe('4. ważenia', () => {
+  test('średnia od 3 pomiarów i tempo', () => {
+    const w = [...weigh(1, 80.2, 80, 79.8), ...weigh(8, 79.6, 79.5, 79.4)]
+    expect([...L.weeklyAverages(w).values()]).toEqual([80, 79.5])
+    expect(L.weightRate(w)).toBe(0.5)
+    expect(L.weeklyAverages(weigh(1, 80, 80)).size).toBe(0)
+  })
+  test('sygnał dopiero po 2 tygodniach powyżej 0,7 kg; równe 0,7 nie ostrzega', () => {
+    const fast = [...weigh(1, 80, 80, 80), ...weigh(8, 79.2, 79.2, 79.2), ...weigh(15, 78.4, 78.4, 78.4)]
+    expect(L.weightSignal(fast.slice(0, 6), at(14))).toBe(false)
+    expect(L.weightSignal(fast, at(18))).toBe(true)
+    const edge = [...weigh(1, 80, 80, 80), ...weigh(8, 79.3, 79.3, 79.3), ...weigh(15, 78.6, 78.6, 78.6)]
+    expect(L.weightSignal(edge, at(18))).toBe(false)
+  })
+})
+
+describe('5. protokół 14 dni', () => {
+  const after = (second: number) => L.protocol14([...weigh(1, 80, 80, 80), ...weigh(8, second, second, second)], '2027-03-01', at(15))
+  test('4 przypadki z tabeli PDF i luka 0,6–0,7', () => {
+    expect(after(79.2)).toMatchObject({ loss: 0.8, action: 'Dodaj 250 kcal (węglowodany)' })
+    expect(after(79.5)).toMatchObject({ loss: 0.5, action: 'Nic nie zmieniaj' })
+    expect(after(79.35)).toMatchObject({ loss: 0.65, action: 'Nic nie zmieniaj' })
+    expect(after(79.7)?.meaning).toBe('Deficyt lekko za mały')
+    expect(after(79.9)?.meaning).toBe('Deficyt zbyt mały lub błąd pomiaru podaży')
+  })
+  test('przed 14. dniem nic; za mało pomiarów to komunikat', () => {
+    expect(L.protocol14(weigh(1, 80, 80, 80), '2027-03-01', at(14))).toBeUndefined()
+    expect(L.protocol14(weigh(1, 80, 80, 80), '2027-03-01', at(15))?.meaning).toBe('Za mało pomiarów')
+  })
+})
+
+describe('6. i 7. przebieg treningu', () => {
+  const steps = L.workoutSteps(A)
+  const label = (s: (typeof steps)[number]) => `${s.item.code}.${s.set} ${s.rest}`
+  test('21 serii, timer od dolnej granicy przerwy', () => {
+    expect(steps).toHaveLength(21)
+    expect(label(steps[3])).toBe('A2.1 150') // 2,5–3 min
+  })
+  test('superseria: A5, od razu A6, potem 90 s', () => {
+    expect(steps.slice(12, 18).map(label)).toEqual(['A5.1 0', 'A6.1 90', 'A5.2 0', 'A6.2 90', 'A5.3 0', 'A6.3 90'])
+  })
+  test('zmiana przerwy w planie zmienia timer; 8. ćwiczenie lub 4. seria = ostrzeżenie', () => {
+    const changed = { ...A, items: [{ ...A.items[0], rest: [120, 120] as [number, number] }] }
+    expect(L.workoutSteps(changed)[0].rest).toBe(120)
+    expect(L.overLimit(A.items)).toBe(false)
+    expect(L.overLimit([...A.items, B.items[0]])).toBe(true)
+    expect(L.overLimit([{ ...A.items[0], rir: ['1', '1', '1', '1'] }])).toBe(true)
+  })
+})
+
+test('8. zamiennik ma własną historię i cel', () => {
+  const log = [...sets(1, 'suwnica', 100, 10, 10, 10), ...sets(8, 'hack-squat', 60, 7, 7, 7)]
+  expect(L.history(log, 'suwnica')).toHaveLength(1)
+  expect(L.targets(log, item('A1'), 'hack-squat').sets[0]).toMatchObject({ kg: 60, reps: 8 })
+  expect(L.targets(log, item('A1')).sets[0]).toMatchObject({ kg: 105, reps: 6 })
+})
+
+test('9. rozgrzewka nie liczy się do sum, rekordów ani celów', () => {
+  const log = sets(1, 'suwnica', 100, 8, 8, 7)
+  const warm: L.SetLog = { workout: 't1', exercise: 'suwnica', kg: 200, reps: 20, time: at(1) - 1, warmup: true }
+  expect(L.record([warm, ...log], 'suwnica')?.kg).toBe(100)
+  expect(L.sessionSummary([warm, ...log], 't1').sets).toBe(3)
+  expect(L.weeklyVolume([warm, ...log], at(2))).toEqual(L.weeklyVolume(log, at(2)))
+  expect(L.targets([warm, ...log], item('A1'))).toEqual(L.targets(log, item('A1')))
+})
+
+test('10. B wcześniej niż 48 h po A', () => {
+  expect([24, 48, 72].map((h) => L.tooSoonAfterA(at(1), at(1) + h * 3_600_000))).toEqual([true, false, false])
+})
+
+test('11. kalendarz fazy: daty graniczne', () => {
+  const day = (n: number) => L.phaseStatus('2027-03-01', at(n))
+  expect(day(0)).toBeUndefined()
+  expect(day(1)).toEqual({ week: 1, deload: 'jeszcze nie', end: 'trwa' })
+  expect(day(36)).toEqual({ week: 6, deload: 'czas na deload', end: 'trwa' })
+  expect(day(50)).toEqual({ week: 8, deload: 'czas na deload', end: 'można kończyć' })
+  expect(day(57)).toEqual({ week: 9, deload: 'zaległy', end: 'można kończyć' })
+  expect(day(85)).toEqual({ week: 13, deload: 'zaległy', end: 'koniec fazy' })
+  expect(L.phaseStatus('2027-03-01', at(57), '2027-04-12')?.deload).toBe('jeszcze nie')
+})

@@ -9,6 +9,11 @@ Dla każdej danej: gdzie się ją wpisuje, co przelicza, gdzie musi się pojawi�
 Testy liczą wartości oczekiwane samodzielnie i nie odczytują ich z ekranu, który sprawdzają.
 Plan zasila ekran treningu bezpośrednio (cele serii i przerwy), a eksport zbiera serie i ważenia.
 
+Obliczenia wierszy 1–12 są w `src/logic.ts`, a ich testy w `src/logic.test.ts` (E4). Sprawdzenie na ekranach dojdzie w E5–E6, wiersz 13 w E6.
+
+Decyzje użytkownika (2026-12-08): cel serii = o 1 powtórzenie więcej niż ostatnio; superseria ma jedną przerwę 90–120 s po parze; timer liczy od dolnej granicy przerwy; po 14 dniach spadek 0,6–0,7 kg/tydz. = nic nie zmieniaj.
+Przyjęte w E4: skok = najmniejszy z zakresu PDF (dokładny w E6); „spadek” = ciężar niższy niż przed spadkiem przez 2 tygodnie z rzędu; pośrednia praca core z podciągania i RDL (daje ok. 9 serii z tabeli planu).
+
 | # | Dana (gdzie wpisujesz) | Co przelicza | Gdzie musi się pojawić | Test |
 | --- | --- | --- | --- | --- |
 | 1 | Seria: kg, powtórzenia, RIR (trening na żywo) | Historię ćwiczenia, rekord, objętość tygodnia, podsumowanie sesji | Trening (następna seria), Historia, wykres, Pulpit tygodnia, eksport | Zapis 3 serii, potem wartości sprawdzone w 5 miejscach |

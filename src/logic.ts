@@ -1,0 +1,170 @@
+// Obliczenia z zasad PDF. Nic tu nie jest zapisywane: wszystko liczy się z serii i ważeń przy każdym użyciu.
+import { exercises, LIMIT, type Muscle, type Plan, type PlanItem } from './plan'
+
+export type SetLog = { workout: string; exercise: string; kg: number; reps: number; time: number; warmup?: boolean }
+export type Weighing = { date: string; kg: number } // date: 'rrrr-mm-dd'
+
+// ---- daty: numer dnia kalendarzowego, żeby zmiana czasu nie przesuwała tygodni ----
+const DAY = 86_400_000
+const dayOf = (t: number) => { const d = new Date(t); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / DAY }
+const dayOfDate = (date: string) => Date.parse(date) / DAY
+export const weekOf = (day: number) => Math.floor((day + 3) / 7) // tydzień od poniedziałku (1.01.1970 to czwartek)
+const round = (x: number) => Math.round(x * 100) / 100
+const average = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
+
+// ---- historia ----
+const working = (sets: SetLog[]) => sets.filter((s) => !s.warmup).sort((a, b) => a.time - b.time)
+
+/** Treningi z danym ćwiczeniem, od najstarszego. Zamiennik ma inne id, więc własną historię. */
+export function history(sets: SetLog[], exercise: string): SetLog[][] {
+  const byWorkout = new Map<string, SetLog[]>()
+  for (const s of working(sets)) if (s.exercise === exercise) byWorkout.set(s.workout, [...(byWorkout.get(s.workout) ?? []), s])
+  return [...byWorkout.values()]
+}
+
+/** Najcięższa seria; przy remisie ta z większą liczbą powtórzeń. */
+export function record(sets: SetLog[], exercise: string): SetLog | undefined {
+  return working(sets).filter((s) => s.exercise === exercise).sort((a, b) => b.kg - a.kg || b.reps - a.reps)[0]
+}
+
+export function sessionSummary(sets: SetLog[], workout: string) {
+  const done = working(sets).filter((s) => s.workout === workout)
+  return { sets: done.length, exercises: new Set(done.map((s) => s.exercise)).size }
+}
+
+/** Serie efektywne na grupę w tygodniu: bezpośrednie + 0,5 × pośrednie. */
+export function weeklyVolume(sets: SetLog[], now: number): Partial<Record<Muscle, number>> {
+  const out: Partial<Record<Muscle, number>> = {}
+  for (const s of working(sets)) {
+    if (weekOf(dayOf(s.time)) !== weekOf(dayOf(now))) continue
+    const e = exercises[s.exercise]
+    for (const m of e.direct) out[m] = (out[m] ?? 0) + 1
+    for (const m of e.indirect ?? []) out[m] = (out[m] ?? 0) + 0.5
+  }
+  return out
+}
+
+// ---- cele i podwójna progresja ----
+/**
+ * Cele na następny trening. Wszystkie serie w górnej granicy → +skok i dolna granica.
+ * W przeciwnym razie ten sam ciężar i o 1 powtórzenie więcej niż ostatnio (decyzja użytkownika).
+ */
+export function targets(sets: SetLog[], item: PlanItem, exercise = item.exercise) {
+  const [lo, hi] = item.reps
+  const last = history(sets, exercise).at(-1)
+  if (!last) return { progressed: false, sets: item.rir.map((rir) => ({ kg: undefined as number | undefined, reps: lo, rir })) }
+  const top = Math.max(...last.map((s) => s.kg))
+  const progressed = last.filter((s) => s.kg === top && s.reps >= hi).length >= item.rir.length
+  return {
+    progressed,
+    sets: item.rir.map((rir, i) => {
+      const prev = last[i] ?? last[last.length - 1]
+      return progressed
+        ? { kg: top + (exercises[exercise].stepKg ?? 0) as number | undefined, reps: lo, rir }
+        : { kg: prev.kg as number | undefined, reps: Math.min(prev.reps + 1, hi), rir }
+    }),
+  }
+}
+
+/** Ocena serii względem tej samej serii ostatnio. Regresja to dopiero spadek ciężaru. */
+export function compare(prev: { kg: number; reps: number }, cur: { kg: number; reps: number }) {
+  if (cur.kg !== prev.kg) return cur.kg > prev.kg ? 'lepiej' : 'spadek'
+  if (cur.reps === prev.reps) return 'utrzymane'
+  return cur.reps > prev.reps ? 'lepiej' : 'mniej powtórzeń'
+}
+
+// ---- przebieg treningu ----
+/** Kolejność serii i przerwa po każdej (sekundy, dolna granica). Superseria: pierwsze, drugie, przerwa po parze. */
+export function workoutSteps(plan: Plan): { item: PlanItem; set: number; rest: number }[] {
+  return plan.items.flatMap((item) => {
+    const partner = plan.items.find((i) => i.code === item.superset)
+    if (!partner) return item.rir.map((_, n) => ({ item, set: n + 1, rest: item.rest[0] }))
+    if (plan.items.indexOf(partner) < plan.items.indexOf(item)) return [] // dodane razem z pierwszym z pary
+    return item.rir.flatMap((_, n) => [{ item, set: n + 1, rest: 0 }, { item: partner, set: n + 1, rest: partner.rest[0] }])
+  })
+}
+
+export const overLimit = (items: PlanItem[]) => items.length > LIMIT.exercises || items.some((i) => i.rir.length > LIMIT.sets)
+
+/** Czy trening B zaczyna się wcześniej niż 48 h po A. */
+export const tooSoonAfterA = (lastAStart: number, bStart: number) => bStart - lastAStart < 48 * 3_600_000
+
+// ---- Strażnik redukcji ----
+/** Wartości z 3 kolejnych tygodni, z których ostatni to bieżący albo poprzedni. */
+function lastThreeWeeks(byWeek: Map<number, number>, week: number): number[] | undefined {
+  const weeks = [...byWeek.keys()].filter((w) => w <= week).sort((a, b) => a - b).slice(-3)
+  if (weeks.length < 3 || weeks[2] - weeks[0] !== 2 || weeks[2] < week - 1) return
+  return weeks.map((w) => byWeek.get(w)!)
+}
+
+const MAIN = ['suwnica', 'hantle-skos', 'podciaganie', 'rdl', 'sztanga-lezac', 'wioslowanie']
+const MAIN_AND_SUBSTITUTES = [...new Set(MAIN.flatMap((id) => [id, ...(exercises[id].alternatives ?? [])]))]
+
+/** Ćwiczenia główne, w których ciężar 2 tygodnie z rzędu jest niższy niż przed spadkiem. */
+export function droppedExercises(sets: SetLog[], now: number): string[] {
+  return MAIN_AND_SUBSTITUTES.filter((id) => {
+    const top = new Map<number, number>()
+    for (const s of working(sets)) {
+      if (s.exercise !== id) continue
+      const w = weekOf(dayOf(s.time))
+      top.set(w, Math.max(top.get(w) ?? 0, s.kg))
+    }
+    const t = lastThreeWeeks(top, weekOf(dayOf(now)))
+    return !!t && t[1] < t[0] && t[2] < t[0]
+  })
+}
+/** Sygnał 1 z PDF: spadek w 2 ćwiczeniach głównych → dodaj 200–300 kcal. */
+export const strengthSignal = (sets: SetLog[], now: number) => droppedExercises(sets, now).length >= 2
+
+/** Średnie tygodniowe; tydzień liczy się od 3 pomiarów. */
+export function weeklyAverages(weighings: Weighing[]): Map<number, number> {
+  const byWeek = new Map<number, number[]>()
+  for (const w of weighings) {
+    const week = weekOf(dayOfDate(w.date))
+    byWeek.set(week, [...(byWeek.get(week) ?? []), w.kg])
+  }
+  return new Map([...byWeek].filter(([, kg]) => kg.length >= 3).map(([week, kg]) => [week, average(kg)]))
+}
+
+/** Tempo spadku kg/tydz. między dwoma ostatnimi kolejnymi tygodniami ze średnią (dodatnie = spada). */
+export function weightRate(weighings: Weighing[]): number | undefined {
+  const avg = weeklyAverages(weighings)
+  const [prev, cur] = [...avg.keys()].sort((a, b) => a - b).slice(-2)
+  if (cur === undefined || cur - prev !== 1) return
+  return round(avg.get(prev)! - avg.get(cur)!)
+}
+
+/** Sygnał 2 z PDF: spadek > 0,7 kg/tydz. przez 2 tygodnie → dodaj 200 kcal. */
+export function weightSignal(weighings: Weighing[], now: number): boolean {
+  const t = lastThreeWeeks(weeklyAverages(weighings), weekOf(dayOf(now)))
+  return !!t && round(t[0] - t[1]) > 0.7 && round(t[1] - t[2]) > 0.7
+}
+
+/** Protokół z PDF po 14 dniach fazy: średnia tygodnia 1 kontra 2. */
+export function protocol14(weighings: Weighing[], phaseStart: string, now: number) {
+  const start = dayOfDate(phaseStart)
+  if (dayOf(now) - start < 14) return
+  const inWeek = (n: number) => weighings.filter((w) => { const d = dayOfDate(w.date) - start; return d >= n * 7 && d < (n + 1) * 7 }).map((w) => w.kg)
+  const [first, second] = [inWeek(0), inWeek(1)]
+  if (first.length < 3 || second.length < 3) return { loss: undefined, meaning: 'Za mało pomiarów', action: 'Potrzebne min. 3 ważenia w każdym z 2 tygodni' }
+  const loss = round(average(first) - average(second))
+  if (loss > 0.7) return { loss, meaning: 'Deficyt za duży', action: 'Dodaj 250 kcal (węglowodany)' }
+  // 0,6–0,7 kg PDF nie opisuje: decyzja użytkownika to „nic nie zmieniaj”
+  if (loss >= 0.4) return { loss, meaning: 'Cel trafiony', action: 'Nic nie zmieniaj' }
+  if (loss >= 0.2) return { loss, meaning: 'Deficyt lekko za mały', action: 'Odejmij 150 kcal lub nie zmieniaj, jeśli wyniki na siłowni rosną' }
+  return { loss, meaning: 'Deficyt zbyt mały lub błąd pomiaru podaży', action: 'Najpierw zweryfikuj dokładność liczenia, dopiero potem odejmij 200 kcal' }
+}
+
+/** Kalendarz fazy: tydzień, deload co 6–8 tygodni, koniec po 8–12 tygodniach. */
+export function phaseStatus(phaseStart: string, now: number, lastDeload?: string) {
+  const today = dayOf(now)
+  if (today < dayOfDate(phaseStart)) return
+  const weekFrom = (date: string) => Math.floor((today - dayOfDate(date)) / 7) + 1
+  const week = weekFrom(phaseStart)
+  const since = weekFrom(lastDeload ?? phaseStart)
+  return {
+    week,
+    deload: since > 8 ? 'zaległy' : since >= 6 ? 'czas na deload' : 'jeszcze nie',
+    end: week > 12 ? 'koniec fazy' : week >= 8 ? 'można kończyć' : 'trwa',
+  }
+}
