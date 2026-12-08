@@ -30,7 +30,7 @@ Przyjęte w E4: skok = najmniejszy z zakresu PDF (dokładny w E6); „spadek” 
 | 12 | Edycja lub usunięcie serii po fakcie | Wszystko z wierszy 1–5 od nowa | Wszystkie ekrany powyżej | Edycja serii sprzed 2 tygodni zmienia sygnał |
 | 13 | Eksport i import | Pełną kopię serii, ważeń i planu | Plik w aplikacji Pliki | Eksport → usunięcie danych → import → te same sumy |
 | 14 | Plan z PDF: ćwiczenia, plany A, B, awaryjny (`src/plan.ts`) | Cele serii, przerwy, skoki, zamienniki, superserie | Ekran planu; później trening na żywo i timer (wiersze 6–8) | `src/plan.test.ts`: wiersze przepisane z tabel PDF; `e2e/start.spec.ts`: 7 / 7 / 6 ćwiczeń na ekranie |
-| 15 | Motyw: Granat albo Żółty (przełącznik na górnym pasku) | Kolory; zapamiętany wybór, zawsze ciemny | Wszystkie ekrany | `e2e/app.spec.ts`: wybór zostaje po ponownym otwarciu |
+| 15 | Motyw: Granat albo Żółty (zakładka Ustawienia) | Kolory; zapamiętany wybór, zawsze ciemny | Wszystkie ekrany | `e2e/app.spec.ts`: wybór zostaje po ponownym otwarciu |
 | 16 | Stan treningu: seria trwa / przerwa do godziny, wybrany zamiennik | Co widać na ekranie po ponownym otwarciu | Ekran treningu, timer, błysk | `e2e/app.spec.ts`: zamknięcie w trakcie przerwy i serii |
 | 17 | Notatka treningu | Nic | Ekran treningu; później Historia i eksport | `e2e/app.spec.ts`: notatka zostaje po ponownym otwarciu |
 | 18 | Wpisane, niezaliczone kg, powtórzenia i RIR (trening na żywo) | Cel pokazywany na ekranie; po „Seria zrobiona” stają się serią (wiersz 1) | Ekran treningu, także po ponownym otwarciu | `e2e/app.spec.ts`: liczby zostają po przeładowaniu, a seria nie jest jeszcze zapisana |
@@ -38,3 +38,4 @@ Przyjęte w E4: skok = najmniejszy z zakresu PDF (dokładny w E6); „spadek” 
 | 20 | Własny skok kg dla ćwiczenia („Kopia i skoki”) | Propozycję „Dołóż” i przyciski −/+ | Ekran treningu | `src/backup.test.ts`, `e2e/app.spec.ts`: skok 2,5 daje 107,5 |
 | 21 | Data ostatniej kopii | Przypomnienie po 7 dniach | Start, „Kopia i skoki” | `src/backup.test.ts`: granice 7 dni |
 | 22 | Własny plan z edytora (`src/PlanEditor.tsx`): serie, powtórzenia, RIR, przerwa, lista, kolejność i superserie, własne ćwiczenia (`settings.custom`, nigdy nie kasowane) | Cele, kolejność serii, timer, limit 7 × 3; PDF zostaje do przywrócenia | Trening, „Zobacz plan”, kopia danych | `src/plan.test.ts`, `src/backup.test.ts`, `e2e/app.spec.ts`: zmiana serii i przerwy widoczna w treningu |
+| 23 | Wybrana zakładka (dotknięcie lub przesunięcie palcem; nie jest zapisywana) | Który ekran widać i czy jest dok treningu; trening, timer i błysk działają na każdej zakładce | Pasek zakładek | `e2e/app.spec.ts`: przesunięcie zmienia zakładkę, przerwa kończy się błyskiem poza zakładką Trening, planu nie da się edytować w treningu |

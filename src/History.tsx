@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import Chart from './Chart'
 import { deleteSet, deleteWorkout, updateSet, type Data, type Logged } from './db'
 import { history, record, weeklyVolume } from './logic'
@@ -6,9 +6,9 @@ import { exercises, plans } from './plan'
 import { dayText, kgText, parseKg } from './format'
 import { ConfirmButton, Screen } from './ui'
 
-type Props = { data: Data; run: (write: () => Promise<void>) => void; themeSwitch: ReactNode; onBack: () => void }
+type Props = { data: Data; run: (write: () => Promise<void>) => void }
 
-export default function History({ data, run, themeSwitch, onBack }: Props) {
+export default function History({ data, run }: Props) {
   // ćwiczenia z historią, ostatnio robione na początku
   const done = [...new Set(data.sets.filter((s) => !s.warmup).sort((a, b) => b.time - a.time).map((s) => s.exercise))]
   const [chosen, setChosen] = useState<string>()
@@ -22,8 +22,8 @@ export default function History({ data, run, themeSwitch, onBack }: Props) {
   const best = exercise ? record(data.sets, exercise) : undefined
 
   return (
-    <Screen title="Historia" themeSwitch={themeSwitch} onBack={onBack}>
-      {data.workouts.length === 0 && <p className="muted">Tu pojawią się Twoje treningi i wykresy po pierwszej zapisanej serii.</p>}
+    <Screen title="Historia">
+      {!data.workouts.some((w) => w.end) && <p className="muted">Tu pojawią się Twoje treningi i wykresy po pierwszej zapisanej serii.</p>}
       {exercise && (
         <section className="tile" aria-label="Postęp w ćwiczeniu">
           <label className="swap">
@@ -42,7 +42,7 @@ export default function History({ data, run, themeSwitch, onBack }: Props) {
           <ul>{volume.map(([muscle, n]) => <li key={muscle}>{muscle}: <b>{kgText(n)}</b></li>)}</ul>
         </details>
       )}
-      {[...data.workouts].reverse().map((w) => {
+      {data.workouts.filter((w) => w.end).reverse().map((w) => {
         const sets = data.sets.filter((s) => s.workout === w.id).sort((a, b) => a.time - b.time)
         const name = plans.find((p) => p.id === w.plan)!.name
         return (

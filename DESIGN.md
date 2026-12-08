@@ -105,7 +105,7 @@ Systemowa czcionka iPhone'a, cyfry o stałej szerokości. Wagi 800 tylko dla cel
 
 ## Layout
 
-Jedna kolumna, marginesy `{spacing.lg}`. Od góry: szklany pasek (motyw, trening, postęp serii), nazwa ćwiczenia, pole serii, rozkład następnych ćwiczeń. Na dole stały dok z przyciskiem serii i „Inny wynik”. Treść przewija się pod paskiem i dokiem.
+Jedna kolumna, marginesy `{spacing.lg}`. Na górze stały szklany pasek zakładek (Trening, Historia, Waga, Redukcja, Plan, Ustawienia); ekrany przesuwa się palcem w lewo i prawo. W treningu pod zakładkami: nazwa treningu z postępem serii, nazwa ćwiczenia, pole serii, rozkład następnych ćwiczeń. Na dole stały dok z przyciskiem serii i „Inny wynik”, tylko na zakładce Trening.
 
 ## Elevation & Depth
 
@@ -133,9 +133,13 @@ Czas liczony od znacznika zegara, więc nie gubi się po uśpieniu ekranu.
 
 Tabela „Kiedy / Następne / Seria”; czas w kolorze akcentu.
 
+### Zakładki
+
+Sześć pigułek w szklanym pasku, wybrana w kolorze akcentu; przy dużym tekście pasek przewija się w bok.
+
 ### Przełącznik motywu
 
-Dwa przyciski w pigułce na górnym pasku, wybór zapamiętany.
+Dwa przyciski w pigułce w zakładce Ustawienia, wybór zapamiętany.
 
 ### „Inny wynik”
 

@@ -5,7 +5,7 @@ import { dayText, isoDate, kgText, parseKg } from './format'
 import { exercises, pdfStep } from './plan'
 import { ConfirmButton, Screen } from './ui'
 
-type Props = { data: Data; run: (write: () => Promise<void>) => void; themeSwitch: ReactNode; onBack: () => void }
+type Props = { data: Data; run: (write: () => Promise<void>) => void; themeSwitch: ReactNode }
 
 /** Arkusz udostępniania iOS („Zachowaj w Plikach”), a gdy go nie ma, zwykłe pobranie. */
 async function saveFile(name: string, content: string, type: string) {
@@ -24,7 +24,7 @@ async function saveFile(name: string, content: string, type: string) {
   return true
 }
 
-export default function Settings({ data, run, themeSwitch, onBack }: Props) {
+export default function Settings({ data, run, themeSwitch }: Props) {
   const [found, setFound] = useState<Data>()
   const [message, setMessage] = useState('')
   const exportAs = async (kind: 'json' | 'csv') => {
@@ -33,7 +33,11 @@ export default function Settings({ data, run, themeSwitch, onBack }: Props) {
   }
 
   return (
-    <Screen title="Kopia i skoki" themeSwitch={themeSwitch} onBack={onBack}>
+    <Screen title="Ustawienia">
+      <section className="tile" aria-label="Wygląd">
+        <h2>Kolory aplikacji</h2>
+        {themeSwitch}
+      </section>
       <section className="tile" aria-label="Kopia danych">
         <h2>Kopia danych</h2>
         <p>Dane są tylko w tym telefonie. Usunięcie ikony kasuje je, więc rób kopię co tydzień i zapisuj ją w Plikach.</p>

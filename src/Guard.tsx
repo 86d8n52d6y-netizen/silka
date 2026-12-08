@@ -1,13 +1,13 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { updateSettings, type Data } from './db'
 import { dayText, isoDate, kgText } from './format'
 import { phaseStatus, protocol14 } from './logic'
 import { Screen } from './ui'
 import { warnings } from './warnings'
 
-type Props = { data: Data; run: (write: () => Promise<void>) => void; themeSwitch: ReactNode; onBack: () => void }
+type Props = { data: Data; run: (write: () => Promise<void>) => void }
 
-export default function Guard({ data, run, themeSwitch, onBack }: Props) {
+export default function Guard({ data, run }: Props) {
   const [now] = useState(() => Date.now())
   const { phase, phaseStart, lastDeload } = data.settings
   const status = phase === 'redukcja' && phaseStart ? phaseStatus(phaseStart, now, lastDeload) : undefined
@@ -15,7 +15,7 @@ export default function Guard({ data, run, themeSwitch, onBack }: Props) {
   const alerts = warnings(data, now)
 
   return (
-    <Screen title="Faza: redukcja lub masa" themeSwitch={themeSwitch} onBack={onBack}>
+    <Screen title="Faza: redukcja lub masa">
       <section className="tile" aria-label="Wybór fazy">
         <label className="swap">
           Faza

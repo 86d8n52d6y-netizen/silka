@@ -90,3 +90,4 @@
 | 2026-12-08 | Edytor | Edytor planu przed E7 |
 | 2026-12-08 | Edytor | Poprawka: dwie szybkie zmiany w edytorze nie nadpisują się (złapały to testy na GitHubie) |
 | 2026-12-08 | E7 | Start testu 14 dni; poprawki z testu dopisywane tutaj |
+| 2026-12-08 | E7 | Prośba z testu: zakładki na górze, przesuwanie ekranów palcem, mniejszy kafelek startowy, kolory w Ustawieniach |
