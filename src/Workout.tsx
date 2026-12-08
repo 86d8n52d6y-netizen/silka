@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { addSet, discardWorkout, removeSet, updateWorkout, type Data, type Workout as WorkoutData } from './db'
+import { addSet, discardWorkout, removeSet, updateWorkout, type Data, type Draft, type Workout as WorkoutData } from './db'
 import { compare, history, nextTarget, sessionSummary, workoutSteps } from './logic'
 import { exercises, plans, type PlanItem } from './plan'
 
@@ -65,7 +65,7 @@ export default function Workout({ workout, data, run, themeSwitch }: Props) {
 
   const undo = () => {
     const last = mine.at(-1)!
-    run(() => removeSet(last.id!, workout.id, { restUntil: undefined, workStart: undefined }))
+    run(() => removeSet(last.id!, workout.id, { restUntil: undefined, workStart: undefined, draft: undefined }))
   }
   // trening bez żadnej serii się nie odbył: nie może wpływać na propozycję A/B ani ostrzeżenie 48 h
   const end = () => run(() => (mine.length ? updateWorkout(workout.id, { end: Date.now(), restUntil: undefined, workStart: undefined }) : discardWorkout(workout.id)))
@@ -165,10 +165,17 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
   const { item, set: number } = step
   const e = exercises[exercise]
   const target = nextTarget(data.sets, workout.id, item, exercise, number)
-  const [kg, setKg] = useState(target.kg === undefined ? '' : kgText(target.kg))
-  const [reps, setReps] = useState(target.reps)
-  const [rir, setRir] = useState(parseInt(target.rir))
-  const [warmup, setWarmup] = useState(false)
+  const key = `${item.code}.${number}.${exercise}`
+  const draft = workout.draft?.key === key ? workout.draft : undefined
+  const [values, setValues] = useState<Draft>(() => draft ?? { key, kg: target.kg === undefined ? '' : kgText(target.kg), reps: target.reps, rir: parseInt(target.rir), warmup: false })
+  const { kg, reps, rir, warmup } = values
+  // każda wpisana liczba od razu trafia do telefonu, więc przetrwa zamknięcie aplikacji
+  const change = (part: Partial<Draft>) => {
+    const next = { ...values, ...part }
+    setValues(next)
+    run(() => updateWorkout(workout.id, { draft: next }))
+  }
+  const setKg = (text: string) => change({ kg: text })
   const [editing, setEditing] = useState(false)
   const [problem, setProblem] = useState('')
   const kgInput = useRef<HTMLInputElement>(null)
@@ -202,9 +209,10 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
     const time = Date.now()
     run(() => addSet(
       { workout: workout.id, item: item.code, number, exercise, kg: kgValue, reps, rir, time, ...(warmup && { warmup }) },
-      { workStart: undefined, restUntil: rest ? time + rest * 1000 : undefined, restTotal: rest },
+      // po rozgrzewce ta sama seria czeka dalej, więc ciężar zostaje
+      { workStart: undefined, restUntil: rest ? time + rest * 1000 : undefined, restTotal: rest, draft: warmup ? { ...values, warmup: false } : undefined },
     ))
-    setWarmup(false)
+    setValues({ ...values, warmup: false })
     setEditing(false)
   }
 
@@ -283,9 +291,9 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
                 <button aria-label={`Ciężar +${kgText(e.stepKg ?? 2.5)}`} onClick={() => setKg(kgText((kgOk ? kgValue : 0) + (e.stepKg ?? 2.5)))}>+{kgText(e.stepKg ?? 2.5)}</button>
               </div>
             )}
-            {stepper('Powtórzenia', reps, setReps)}
-            {stepper('RIR', rir, setRir)}
-            <label className="check"><input type="checkbox" checked={warmup} onChange={(ev) => setWarmup(ev.target.checked)} /> Seria rozgrzewkowa (nie liczy się)</label>
+            {stepper('Powtórzenia', reps, (n) => change({ reps: n }))}
+            {stepper('RIR', rir, (n) => change({ rir: n }))}
+            <label className="check"><input type="checkbox" checked={warmup} onChange={(ev) => change({ warmup: ev.target.checked })} /> Seria rozgrzewkowa (nie liczy się)</label>
           </div>
         )}
         <button className="main" onClick={tap} style={resting ? ({ '--left': left / workout.restTotal! } as CSSProperties) : undefined}>
