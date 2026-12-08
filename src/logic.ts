@@ -75,7 +75,20 @@ export function nextTarget(sets: SetLog[], workout: string, item: PlanItem, exer
   // bez skoku w kg (ab wheel, unoszenie nóg) startujemy od 0 zamiast pytać o ciężar
   if (!last) return { ...base, kg: base.kg ?? (exercises[exercise].stepKg ? undefined : 0) }
   if (last.kg === planned[today.length - 1]?.kg) return base
-  return { ...base, kg: last.kg as number | undefined, reps: base.kg === undefined ? last.reps : base.reps }
+  return { ...base, kg: last.kg as number | undefined, reps: last.reps }
+}
+
+/** Podpowiedź przed pierwszą serią ćwiczenia: zostać przy ciężarze czy dołożyć (podwójna progresja z PDF). */
+export function advice(sets: SetLog[], item: PlanItem, exercise: string) {
+  const last = history(sets, exercise).at(-1)
+  if (!last) return
+  const [lo, hi] = item.reps
+  const { progressed, sets: [first] } = targets(sets, item, exercise)
+  const keep = progressed ? { kg: Math.max(...last.map((s) => s.kg)), reps: hi } : { kg: first.kg!, reps: first.reps }
+  const step = exercises[exercise].stepKg
+  // bez skoku w kg (ab wheel, unoszenie nóg) nie ma czego dokładać na ciężarze
+  const up = step ? (progressed ? { kg: first.kg!, reps: first.reps } : { kg: keep.kg + step, reps: lo }) : undefined
+  return { progressed, keep, up, hi }
 }
 
 /** Ocena serii względem tej samej serii ostatnio. Regresja to dopiero spadek ciężaru. */

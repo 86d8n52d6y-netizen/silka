@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { addSet, discardWorkout, removeSet, updateWorkout, type Data, type Draft, type Workout as WorkoutData } from './db'
-import { compare, history, nextTarget, sessionSummary, workoutSteps } from './logic'
+import { advice, compare, history, nextTarget, sessionSummary, workoutSteps } from './logic'
 import { exercises, plans, type PlanItem } from './plan'
 
 // shortcut: do szacunku „za ile minut” seria trwa 45 s; liczyć z zapisanych czasów, gdy szacunek zacznie przeszkadzać.
@@ -190,6 +190,7 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
   const today = data.sets.filter((s) => s.workout === workout.id && s.item === item.code && !s.warmup).sort((a, b) => a.number - b.number)
   const saved = data.sets.filter((s) => s.workout === workout.id && !s.warmup).sort((a, b) => a.time - b.time).at(-1)
   const savedBefore = saved && history(data.sets.filter((s) => s.workout !== workout.id), saved.exercise).at(-1)?.[saved.number - 1]
+  const hint = today.length === 0 ? advice(data.sets.filter((s) => s.workout !== workout.id), item, exercise) : undefined
   const options = [...new Set([item.exercise, ...(exercises[item.exercise].alternatives ?? [])])]
   const goal = <><b>{kgOk ? kgText(kgValue) : '?'}</b><small>kg</small>× <b>{reps}</b></>
   const seriesLine = <p>Seria <b>{number}</b> z {item.rir.length} · RIR <b>{target.rir}</b></p>
@@ -255,6 +256,21 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
               {target.kg === undefined ? <>{kgField}<p>Cel: <b>{reps}</b> powtórzeń</p></> : <p className="target">{goal}</p>}
               <p className="muted">{lastTime ? `Ostatnio: ${lastTime.map((s) => `${kgText(s.kg)}×${s.reps}`).join(', ')}` : 'Pierwszy raz w tym ćwiczeniu'}</p>
               {today.length > 0 && <p className="muted">Dziś: {today.map((s) => `${kgText(s.kg)}×${s.reps}`).join(', ')}</p>}
+              {hint && (
+                <div className="advice">
+                  <p>
+                    {hint.progressed
+                      ? `Wszystkie serie po ${hint.hi}: ${hint.up ? 'pora dołożyć ciężar' : `zrób trudniej (${e.step})`}.`
+                      : `Zostań przy ciężarze i dołóż powtórzenie. Ciężar w górę po ${hint.hi} w każdej serii.`}
+                  </p>
+                  {hint.up && (
+                    <div role="group" aria-label="Ciężar na dziś">
+                      <button aria-pressed={kgValue === hint.keep.kg} onClick={() => change({ kg: kgText(hint.keep.kg), reps: hint.keep.reps })}>Zostaw {kgText(hint.keep.kg)} kg</button>
+                      <button aria-pressed={kgValue === hint.up.kg} onClick={() => change({ kg: kgText(hint.up!.kg), reps: hint.up!.reps })}>Dołóż: {kgText(hint.up.kg)} kg</button>
+                    </div>
+                  )}
+                </div>
+              )}
             </>
           )}
         </section>
