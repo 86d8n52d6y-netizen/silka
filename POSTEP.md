@@ -55,3 +55,4 @@
 | 2026-12-08 | E2 | Etap zaakceptowany, PR #2 scalony |
 | 2026-12-08 | E3 | `PRODUCT.md`, 5 makiet kierunków z działającą przerwą |
 | 2026-12-08 | E3 | Wybrana Tablica odjazdów; makieta z pierścieniem, żółto-granatowa |
+| 2026-12-08 | E3 | Makieta: wyraźniejszy Liquid Glass (pasek górny i dolny, przyciski, tarcza w pierścieniu) |
