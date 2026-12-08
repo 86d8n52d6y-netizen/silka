@@ -147,3 +147,30 @@ export function applySteps(own: Record<string, number> = {}) {
   for (const e of Object.values(exercises)) if (pdfSteps[e.id] !== undefined) e.stepKg = own[e.id] ?? pdfSteps[e.id]
 }
 export const pdfStep = (id: string) => pdfSteps[id]
+
+// własny plan z edytora nadpisuje ten z PDF; PDF zostaje nietknięty, żeby dało się do niego wrócić
+export const pdfPlans: readonly Plan[] = structuredClone(plans)
+export type OwnPlans = Partial<Record<Plan['id'], PlanItem[]>>
+export function applyPlans(own: OwnPlans = {}) {
+  for (const p of plans) p.items = structuredClone(own[p.id] ?? pdfPlans.find((x) => x.id === p.id)!.items)
+}
+
+/** Nowa pozycja z liczbami z PDF: z tego ćwiczenia albo z tego, które ono zastępuje. */
+export function newItem(planId: Plan['id'], exercise: string, items: PlanItem[]): PlanItem {
+  const all = pdfPlans.flatMap((p) => p.items)
+  const source = all.find((i) => i.exercise === exercise) ?? all.find((i) => exercises[i.exercise].alternatives?.includes(exercise))!
+  const prefix = planId === 'awaryjny' ? 'X' : planId
+  let n = 1
+  while (items.some((i) => i.code === prefix + n)) n++
+  return { code: prefix + n, exercise, reps: [...source.reps], rir: [...source.rir], rest: [...source.rest] }
+}
+
+/** Zmiana liczby serii: pierwsza i ostatnia zachowują RIR (tak powstał plan 7 × 3). */
+export function resize(rir: string[], sets: number): string[] {
+  if (sets >= rir.length) return [...rir, ...Array<string>(sets - rir.length).fill(rir.at(-1)!)]
+  return sets === 1 ? [rir.at(-1)!] : [...rir.slice(0, sets - 1), rir.at(-1)!]
+}
+
+/** Usunięcie pozycji rozwiązuje też jej superserię. */
+export const without = (items: PlanItem[], code: string) =>
+  items.filter((i) => i.code !== code).map((i) => (i.superset === code ? { ...i, superset: undefined } : i))

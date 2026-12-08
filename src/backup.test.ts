@@ -9,7 +9,7 @@ const data: Data = {
   workouts: [{ id: 'w1', plan: 'A', start: day(1), end: day(1) + 5, note: 'ok', swaps: { A1: 'hack-squat' } }],
   sets: [{ id: 1, workout: 'w1', item: 'A1', number: 1, exercise: 'hack-squat', kg: 62.5, reps: 8, rir: 2, time: day(1) }],
   weighings: [{ date: '2027-03-01', kg: 80.4 }],
-  settings: { phase: 'redukcja', phaseStart: '2027-03-01', steps: { suwnica: 2.5 } },
+  settings: { phase: 'redukcja', phaseStart: '2027-03-01', steps: { suwnica: 2.5 }, plans: { A: [{ code: 'A1', exercise: 'suwnica', reps: [6, 10], rir: ['2', '1'], rest: [120, 120] }] } },
 }
 
 describe('kopia', () => {
@@ -29,6 +29,9 @@ describe('kopia', () => {
       broken((d) => (d.workouts[0].plan = 'C')),
       broken((d) => (d.weighings[0].date = '1 marca')),
       broken((d) => delete d.sets),
+      broken((d) => (d.settings.plans = { C: [] })),
+      broken((d) => (d.settings.plans = { A: Array(8).fill({ code: 'A1', exercise: 'suwnica', reps: [6, 10], rir: ['1'], rest: [60, 60] }) })),
+      broken((d) => (d.settings.plans = { A: [{ code: 'A1', exercise: 'suwnica', reps: [6, 10], rir: ['1', '1', '1', '1'], rest: [60, 60] }] })),
     ]) expect(() => parseBackup(file)).toThrow('To nie jest poprawna kopia Siłki.')
   })
   test('CSV: średniki i przecinki dziesiętne', () => {

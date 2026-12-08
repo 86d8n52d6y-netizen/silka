@@ -41,6 +41,9 @@
   - [x] Część 2: waga, ekran redukcji i masy (Strażnik), kopia JSON/CSV z przywracaniem, własne skoki, przypomnienie o kopii
   - [x] Testy: Vitest 39/39, Playwright 31/31 (offline tylko w Chrome); stara baza rozszerza się bez utraty danych
   - [x] Zaakceptowane na iPhonie (2026-12-08)
+- [ ] Edytor planu (z modułu 1, dodany przed E7)
+  - [x] Serie, powtórzenia, RIR, przerwy, dodawanie i usuwanie w limicie 7 × 3, powrót do PDF
+  - [ ] Akceptacja
 - [ ] E7 Test 14 dni na siłowni
 - [ ] E8 Rozszerzenia (opcjonalne)
 - [ ] E9 Pełen test aplikacji
@@ -80,3 +83,4 @@
 | 2026-12-08 | E6 | Część 1: historia z wykresem i usuwaniem |
 | 2026-12-08 | E6 | Część 2: waga, redukcja, kopia, skoki |
 | 2026-12-08 | E6 | Etap zaakceptowany |
+| 2026-12-08 | Edytor | Edytor planu przed E7 |

@@ -42,6 +42,7 @@ export default function Home({ data, run, themeSwitch, go }: { data: Data; run: 
           <button onClick={() => go('waga')}>Waga</button>
           <button onClick={() => go('faza')}>Redukcja i masa</button>
           <button onClick={() => go('kopia')}>Kopia i skoki</button>
+          <button className="wide" onClick={() => go('plan')}>Edytuj plan</button>
         </nav>
         <div className="choices">
           <button onClick={() => start(other)}>Zacznij Trening {other}</button>

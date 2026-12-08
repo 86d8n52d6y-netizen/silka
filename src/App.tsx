@@ -3,14 +3,15 @@ import { load, type Data } from './db'
 import Guard from './Guard'
 import History from './History'
 import Home from './Home'
-import { applySteps } from './plan'
+import { applyPlans, applySteps } from './plan'
+import PlanEditor from './PlanEditor'
 import Settings from './Settings'
 import Weight from './Weight'
 import Workout from './Workout'
 
 export type Theme = 'granat' | 'zolty'
-export type ScreenName = 'start' | 'historia' | 'waga' | 'faza' | 'kopia'
-const screens = { historia: History, waga: Weight, faza: Guard, kopia: Settings }
+export type ScreenName = 'start' | 'historia' | 'waga' | 'faza' | 'kopia' | 'plan'
+const screens = { historia: History, waga: Weight, faza: Guard, kopia: Settings, plan: PlanEditor }
 
 export function ThemeSwitch({ theme, onPick }: { theme: Theme; onPick: (t: Theme) => void }) {
   return (
@@ -52,7 +53,10 @@ export default function App() {
     })
   }, [])
 
-  if (data) applySteps(data.settings.steps)
+  if (data) {
+    applySteps(data.settings.steps)
+    applyPlans(data.settings.plans)
+  }
   const active = data?.workouts.find((w) => !w.end)
   const go = (name: ScreenName) => { scrollTo(0, 0); setScreen(name) }
   const Other = screen === 'start' ? undefined : screens[screen]

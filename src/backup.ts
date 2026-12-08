@@ -2,7 +2,7 @@
 import type { Data, Logged, Settings, Workout } from './db'
 import { isoDate, kgText } from './format'
 import type { Weighing } from './logic'
-import { exercises } from './plan'
+import { exercises, LIMIT, type OwnPlans, type PlanItem } from './plan'
 
 export const toBackup = (data: Data) => JSON.stringify({ app: 'silka', version: 1, ...data }, null, 1)
 
@@ -14,6 +14,21 @@ const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >=
 const date = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : bad())
 const exercise = (v: unknown) => (typeof v === 'string' && Object.hasOwn(exercises, v) ? v : bad())
 const opt = <T>(v: unknown, check: (v: unknown) => T) => (v === undefined || v === null ? undefined : check(v))
+
+const pair = (v: unknown): [number, number] => (Array.isArray(v) && v.length === 2 ? [num(v[0]), num(v[1])] : bad())
+const planItem = (i: Record<string, unknown>): PlanItem => ({
+  code: text(i.code),
+  exercise: exercise(i.exercise),
+  reps: pair(i.reps),
+  rir: Array.isArray(i.rir) && i.rir.length >= 1 && i.rir.length <= LIMIT.sets ? i.rir.map(text) : bad(),
+  rest: pair(i.rest),
+  superset: opt(i.superset, text),
+})
+const ownPlans = (v: unknown): OwnPlans =>
+  Object.fromEntries(Object.entries(object(v)).map(([id, items]) => {
+    const checked = list(items).map(planItem)
+    return (id === 'A' || id === 'B' || id === 'awaryjny') && checked.length >= 1 && checked.length <= LIMIT.exercises ? [id, checked] : bad()
+  }))
 
 export function parseBackup(file: string): Data {
   let parsed: unknown
@@ -53,6 +68,7 @@ export function parseBackup(file: string): Data {
     phaseStart: opt(raw.phaseStart, date),
     lastDeload: opt(raw.lastDeload, date),
     lastExport: opt(raw.lastExport, num),
+    plans: opt(raw.plans, ownPlans),
     steps: opt(raw.steps, (v) => Object.fromEntries(Object.entries(object(v)).map(([id, kg]) => [exercise(id), num(kg)]))),
   }
   return { workouts, sets, weighings, settings }

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { exercises, formatRest, LIMIT, plans } from './plan'
+import { applyPlans, exercises, formatRest, LIMIT, newItem, pdfPlans, plans, resize, without } from './plan'
 
 // Wiersze przepisane ręcznie z tabel w PLAN.md (A, B) i z PDF str. 11 (awaryjny):
 // kod | ćwiczenie | serie | powt. | RIR | przerwa | skok
@@ -69,4 +69,24 @@ test('zamienniki A1 w kolejności z PDF', () => {
   expect(exercises.suwnica.alternatives?.map((id) => exercises[id].name)).toEqual([
     'Hack squat', 'Wypychanie nóg na suwnicy', 'Przysiad w maszynie Smitha, stopy wysunięte', 'Przysiad ze sztangą',
   ])
+})
+
+test('edytor: własny plan i powrót do PDF', () => {
+  const shorter = without(structuredClone(pdfPlans[0].items), 'A7')
+  applyPlans({ A: shorter })
+  expect(plans[0].items).toHaveLength(6)
+  expect(plans[1].items).toHaveLength(7)
+  applyPlans()
+  expect(plans).toEqual(pdfPlans)
+})
+
+test('edytor: liczba serii, usuwanie z superserii i nowe pozycje z liczbami z PDF', () => {
+  expect(resize(['2', '2', '1'], 2)).toEqual(['2', '1'])
+  expect(resize(['2', '2', '1'], 1)).toEqual(['1'])
+  expect(resize(['2', '1'], 3)).toEqual(['2', '1', '1'])
+  expect(without(structuredClone(pdfPlans[0].items), 'A6').find((i) => i.code === 'A5')?.superset).toBeUndefined()
+  const items = without(structuredClone(pdfPlans[0].items), 'A3')
+  expect(newItem('A', 'hack-squat', items)).toEqual({ code: 'A3', exercise: 'hack-squat', reps: [6, 10], rir: ['2', '2', '1'], rest: [180, 180] })
+  expect(newItem('awaryjny', 'rdl', [])).toMatchObject({ code: 'X1', reps: [6, 10] })
+  for (const id of Object.keys(exercises)) expect(newItem('A', id, [])).toBeDefined()
 })
