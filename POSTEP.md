@@ -70,3 +70,4 @@
 | 2026-12-08 | E4 | Obliczenia i testy Vitest 29/29, przykłady do sprawdzenia |
 | 2026-12-08 | E4 | Etap zaakceptowany |
 | 2026-12-08 | E5 | Ekran treningu z timerem i zapisem w telefonie, gotowy do testu |
+| 2026-12-08 | E5 | Poprawka: trening bez serii nie zostaje w pamięci |

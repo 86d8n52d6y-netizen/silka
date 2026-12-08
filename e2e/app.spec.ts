@@ -147,8 +147,18 @@ test('zamiennik, rozgrzewka, „Inny wynik” i cofnięcie serii', async ({ page
   await expect(main(page)).toHaveText('Seria zrobiona')
 })
 
+test('trening zakończony bez serii nie zostawia śladu', async ({ page }) => {
+  await tap(page, 'Zacznij Trening A')
+  await tap(page, 'Zakończ trening')
+  await tap(page, 'Tapnij jeszcze raz, aby zakończyć')
+  await expect(main(page)).toHaveText('Zacznij Trening A')
+  await expect(page.getByText(/Ostatnio:/)).toBeHidden()
+})
+
 test('ostrzeżenie, gdy od treningu A minęło mniej niż 48 h', async ({ page }) => {
   await tap(page, 'Zacznij Trening A')
+  await kgField(page).fill('40')
+  await doSet(page)
   await tap(page, 'Zakończ trening')
   await tap(page, 'Tapnij jeszcze raz, aby zakończyć')
   await expect(page.getByText(/mniej niż 48 h temu/)).toBeVisible()
