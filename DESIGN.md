@@ -81,7 +81,7 @@ components:
 
 **Creative North Star: „Tablica odjazdów”**
 
-Trening czyta się jak rozkład: co teraz, co za chwilę, która seria. Liczby są duże i stoją na spokojnym tle, a sterowanie unosi się nad nimi jako szkło. Wzór działający: `public/design/index.html` (zaakceptowany 2026-12-08).
+Trening czyta się jak rozkład: co teraz, co za chwilę, która seria. Liczby są duże i stoją na spokojnym tle, a sterowanie unosi się nad nimi jako szkło. Wdrożenie: `src/index.css`, `src/Workout.tsx` (makieta zaakceptowana 2026-12-08).
 
 **Key Characteristics:**
 

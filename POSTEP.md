@@ -30,6 +30,12 @@
   - [x] Progresja, objętość, rekordy, przebieg treningu, Strażnik, protokół 14 dni (`src/logic.ts`), testy wierszy 1–12 mapy
   - [x] Przykłady i przyjęte interpretacje zaakceptowane (2026-12-08)
 - [ ] E5 Trening na żywo z timerem
+  - [x] Decyzja: koniec przerwy to tylko błysk (bez dźwięku)
+  - [x] Ekran startowy, trening, superserie, zamienniki, rozgrzewka, „Inny wynik”, cofnięcie serii, notatka, ostrzeżenie 48 h, trening awaryjny
+  - [x] Zapis po każdej serii (IndexedDB), ekran nie gaśnie, motywy Granat i Żółty; makieta usunięta
+  - [x] Testy: Vitest 32/32, Playwright 13/13 (offline tylko w Chrome)
+  - [ ] Test na iPhonie i siłowni, akceptacja
+  - Poza E5, do zaplanowania: edytor planu (moduł 1), ekran Strażnika z włączaniem redukcji i masy
 - [ ] E6 Historia, waga, kopia
 - [ ] E7 Test 14 dni na siłowni
 - [ ] E8 Rozszerzenia (opcjonalne)
@@ -63,3 +69,4 @@
 | 2026-12-08 | E3 | Etap zaakceptowany, `DESIGN.md` |
 | 2026-12-08 | E4 | Obliczenia i testy Vitest 29/29, przykłady do sprawdzenia |
 | 2026-12-08 | E4 | Etap zaakceptowany |
+| 2026-12-08 | E5 | Ekran treningu z timerem i zapisem w telefonie, gotowy do testu |

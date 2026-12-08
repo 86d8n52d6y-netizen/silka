@@ -2,34 +2,6 @@
   "detector": {
     "ignoreRules": [],
     "ignoreFiles": [],
-    "ignoreValues": [
-      {
-        "rule": "undersized-ui-text",
-        "value": "*",
-        "files": [
-          "public/design/index.html"
-        ],
-        "createdAt": "2026-12-08T06:35:17.656Z",
-        "reason": "Claude: measured in WebKit, the .target small 'kg' label renders at 15.7-20.5px; detector cannot resolve em inside min()"
-      },
-      {
-        "rule": "low-contrast",
-        "value": "*",
-        "files": [
-          "public/design/index.html"
-        ],
-        "createdAt": "2026-12-08T06:47:43.451Z",
-        "reason": "Claude: measured worst-case pixel contrast 7.8:1 to 21:1 in both themes for L112/L117/L162; axe passes; detector cannot resolve themed CSS variables"
-      },
-      {
-        "rule": "cramped-padding",
-        "value": "*",
-        "files": [
-          "public/design/index.html"
-        ],
-        "createdAt": "2026-12-08T06:47:43.468Z",
-        "reason": "Claude: .themes buttons are 44px tall with .9rem side padding, seen in screenshots"
-      }
-    ]
+    "ignoreValues": []
   }
 }
