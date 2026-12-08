@@ -1,12 +1,15 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import type { ScreenName } from './App'
+import { backupDue } from './backup'
 import { createWorkout, type Data } from './db'
 import { tooSoonAfterA } from './logic'
 import { exercises, formatRest, plans, type Plan } from './plan'
 import { requestPersist, type PersistState } from './storage'
+import { warnings } from './warnings'
 
 const day = (t: number) => new Date(t).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })
 
-export default function Home({ data, run, themeSwitch, onHistory }: { data: Data; run: (write: () => Promise<void>) => void; themeSwitch: ReactNode; onHistory: () => void }) {
+export default function Home({ data, run, themeSwitch, go }: { data: Data; run: (write: () => Promise<void>) => void; themeSwitch: ReactNode; go: (name: ScreenName) => void }) {
   const [persist, setPersist] = useState<PersistState | null>(null)
   const [now] = useState(() => Date.now())
   useEffect(() => { requestPersist().then(setPersist, () => setPersist('nieobsługiwane')) }, [])
@@ -31,9 +34,16 @@ export default function Home({ data, run, themeSwitch, onHistory }: { data: Data
           <p className="big">Trening {next}</p>
           {previous && <p className="muted">Ostatnio: {plans.find((p) => p.id === previous.plan)!.name}, {day(previous.start)}</p>}
           {tooSoon && <p className="warn">Trening A był mniej niż 48 h temu. Plan zakłada min. 48 h przerwy przed B.</p>}
+          {warnings(data, now).map((text) => <p className="warn" key={text}>{text}</p>)}
+          {backupDue(data, now) && <p className="warn">Od tygodnia nie było kopii danych. Zrób ją w „Kopia i skoki”.</p>}
         </section>
+        <nav className="menu" aria-label="Pozostałe ekrany">
+          <button onClick={() => go('historia')}>Historia i wykresy</button>
+          <button onClick={() => go('waga')}>Waga</button>
+          <button onClick={() => go('faza')}>Redukcja i masa</button>
+          <button onClick={() => go('kopia')}>Kopia i skoki</button>
+        </nav>
         <div className="choices">
-          <button onClick={onHistory}>Historia i wykresy</button>
           <button onClick={() => start(other)}>Zacznij Trening {other}</button>
           <button onClick={() => start('awaryjny')}>W tym tygodniu tylko jeden trening</button>
         </div>

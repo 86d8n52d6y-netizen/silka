@@ -140,3 +140,10 @@ export function formatRest([lo, hi]: [number, number]): string {
   const m = (s: number) => String(s / 60).replace('.', ',')
   return `${range(m(lo), m(hi))} min`
 }
+
+// własne skoki z ustawień nadpisują te z PDF; ćwiczeń bez skoku w kg to nie dotyczy
+const pdfSteps = Object.fromEntries(Object.values(exercises).map((e) => [e.id, e.stepKg]))
+export function applySteps(own: Record<string, number> = {}) {
+  for (const e of Object.values(exercises)) if (pdfSteps[e.id] !== undefined) e.stepKg = own[e.id] ?? pdfSteps[e.id]
+}
+export const pdfStep = (id: string) => pdfSteps[id]

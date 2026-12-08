@@ -1,10 +1,16 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { load, type Data } from './db'
+import Guard from './Guard'
 import History from './History'
 import Home from './Home'
+import { applySteps } from './plan'
+import Settings from './Settings'
+import Weight from './Weight'
 import Workout from './Workout'
 
 export type Theme = 'granat' | 'zolty'
+export type ScreenName = 'start' | 'historia' | 'waga' | 'faza' | 'kopia'
+const screens = { historia: History, waga: Weight, faza: Guard, kopia: Settings }
 
 export function ThemeSwitch({ theme, onPick }: { theme: Theme; onPick: (t: Theme) => void }) {
   return (
@@ -19,7 +25,7 @@ export function ThemeSwitch({ theme, onPick }: { theme: Theme; onPick: (t: Theme
 export default function App() {
   const [data, setData] = useState<Data>()
   const [error, setError] = useState('')
-  const [screen, setScreen] = useState<'start' | 'historia'>('start')
+  const [screen, setScreen] = useState<ScreenName>('start')
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('silka-motyw') === 'zolty' ? 'zolty' : 'granat'))
   const saving = useRef(Promise.resolve())
 
@@ -46,7 +52,10 @@ export default function App() {
     })
   }, [])
 
+  if (data) applySteps(data.settings.steps)
   const active = data?.workouts.find((w) => !w.end)
+  const go = (name: ScreenName) => { scrollTo(0, 0); setScreen(name) }
+  const Other = screen === 'start' ? undefined : screens[screen]
   const themeSwitch = <ThemeSwitch theme={theme} onPick={setTheme} />
 
   return (
@@ -54,9 +63,9 @@ export default function App() {
       {error && <p className="error" role="alert">{error}</p>}
       {data && (active
         ? <Workout key={active.id} workout={active} data={data} run={run} themeSwitch={themeSwitch} />
-        : screen === 'historia'
-          ? <History data={data} run={run} themeSwitch={themeSwitch} onBack={() => setScreen('start')} />
-          : <Home data={data} run={run} themeSwitch={themeSwitch} onHistory={() => { scrollTo(0, 0); setScreen('historia') }} />)}
+        : Other
+          ? <Other data={data} run={run} themeSwitch={themeSwitch} onBack={() => go('start')} />
+          : <Home data={data} run={run} themeSwitch={themeSwitch} go={go} />)}
     </>
   )
 }

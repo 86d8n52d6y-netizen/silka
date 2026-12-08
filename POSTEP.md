@@ -38,7 +38,9 @@
   - Poza E5, do zaplanowania: edytor planu (moduł 1), ekran Strażnika z włączaniem redukcji i masy
 - [ ] E6 Historia, waga, kopia
   - [x] Część 1: historia, wykresy, rekordy, poprawianie i usuwanie serii oraz treningów
-  - [ ] Część 2: waga, ekran redukcji (Strażnik), kopia danych, dokładne skoki ciężaru
+  - [x] Część 2: waga, ekran redukcji i masy (Strażnik), kopia JSON/CSV z przywracaniem, własne skoki, przypomnienie o kopii
+  - [x] Testy: Vitest 39/39, Playwright 31/31 (offline tylko w Chrome); stara baza rozszerza się bez utraty danych
+  - [ ] Test na iPhonie (kopia do Plików i przywrócenie), akceptacja
 - [ ] E7 Test 14 dni na siłowni
 - [ ] E8 Rozszerzenia (opcjonalne)
 - [ ] E9 Pełen test aplikacji
@@ -76,3 +78,4 @@
 | 2026-12-08 | E5 | Prośba z testu: wpisane liczby serii zapisują się same |
 | 2026-12-08 | E5 | Prośba z testu: podpowiedź „zostaw / dołóż” z wyborem; wykresy zostają w E6 |
 | 2026-12-08 | E6 | Część 1: historia z wykresem i usuwaniem |
+| 2026-12-08 | E6 | Część 2: waga, redukcja, kopia, skoki |

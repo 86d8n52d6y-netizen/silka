@@ -293,3 +293,106 @@ test('historia: wykres, rekord, poprawka i usunięcie przeliczają wszystko', as
   await tap(page, 'Zacznij Trening A') // po usunięciu cel liczy się z tego, co zostało
   await expect(page.getByText('Ostatnio: 100×8')).toBeVisible()
 })
+
+test('starsza baza na telefonie rozszerza się bez utraty danych', async ({ page }) => {
+  // strona bez aplikacji: tworzymy bazę w wersji 1, jak ma ją telefon po E5
+  await page.goto('manifest.webmanifest')
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    indexedDB.deleteDatabase('silka').onsuccess = () => {
+      const open = indexedDB.open('silka', 1)
+      open.onupgradeneeded = () => {
+        open.result.createObjectStore('workouts', { keyPath: 'id' }).add({ id: 'stary', plan: 'A', start: 1, end: 2, swaps: {} })
+        open.result.createObjectStore('sets', { keyPath: 'id', autoIncrement: true }).add({ workout: 'stary', item: 'A1', number: 1, exercise: 'suwnica', kg: 90, reps: 8, time: 1 })
+      }
+      open.onsuccess = () => { open.result.close(); resolve() }
+    }
+  }))
+  await page.goto('./')
+  await expect(main(page)).toHaveText('Zacznij Trening B')
+  expect((await savedSets(page)).map((s) => s.kg)).toEqual([90])
+})
+
+test('waga: średnia tygodniowa, tempo i usuwanie', async ({ page }) => {
+  await tap(page, 'Waga')
+  await checkScreen(page)
+  await tap(page, 'Zapisz wagę')
+  await expect(page.getByRole('alert')).toHaveText('Wpisz wagę w kg.')
+  // dwa tygodnie lutego 2027 (1.02 to poniedziałek): średnie 80 i 79,5
+  for (const [date, kg] of [['2027-02-01', '80,2'], ['2027-02-02', '80'], ['2027-02-03', '79,8'], ['2027-02-08', '79,6'], ['2027-02-09', '79,5'], ['2027-02-10', '79,4']]) {
+    await page.getByLabel('Waga w kg').fill(kg)
+    await page.getByLabel('Dzień', { exact: true }).fill(date)
+    await tap(page, 'Zapisz wagę')
+  }
+  await expect(page.locator('figcaption b')).toHaveText('79,5 kg, tydzień od 8 lutego')
+  await expect(page.getByText('Tempo: −0,5 kg na tydzień.')).toBeVisible()
+  await checkScreen(page)
+  await page.addStyleTag({ content: 'html{font:150% system-ui !important}' })
+  await checkScreen(page)
+  await page.getByRole('button', { name: 'Usuń', exact: true }).first().click()
+  await button(page, 'Na pewno?').click()
+  await expect(page.getByText('Tempo:')).toBeHidden() // tydzień z 2 pomiarami nie ma średniej
+})
+
+test('redukcja: włączana ręcznie, sygnał spadku ciężaru na starcie i na ekranie fazy', async ({ page }) => {
+  // tydzień 15–21.02 wyjściowy, dwa kolejne niżej; „dziś” to 1.03
+  const sets = [[15, 100, 80], [22, 95, 75], [29, 95, 75]].flatMap(([d, legs, rdl], i) => [
+    { workout: `w${i}`, item: 'A1', number: 1, exercise: 'suwnica', kg: legs, reps: 8, time: at(d) },
+    { workout: `w${i}`, item: 'B1', number: 1, exercise: 'rdl', kg: rdl, reps: 8, time: at(d) + 1 },
+  ])
+  await seed(page, [15, 22, 29].map((d, i) => ({ id: `w${i}`, plan: 'B', start: at(d), end: at(d) + 1, swaps: {} })), sets)
+  await expect(page.getByText(/dodaj 200–300 kcal/)).toBeHidden() // faza wyłączona
+  await tap(page, 'Redukcja i masa')
+  await page.getByLabel('Faza').selectOption('redukcja')
+  await page.getByLabel('Start fazy').fill('2027-01-18')
+  await expect(page.getByText('Tydzień 7')).toBeVisible()
+  await expect(page.getByText(/dodaj 200–300 kcal/)).toBeVisible()
+  await checkScreen(page)
+  await tap(page, 'Zrobiłem deload w tym tygodniu')
+  await expect(page.getByText(/Deload .*jeszcze nie/)).toBeVisible()
+  await tap(page, 'Wróć')
+  await expect(page.getByText(/dodaj 200–300 kcal/)).toBeVisible()
+  await expect(page.getByText(/nie było kopii danych/)).toBeVisible()
+})
+
+test('kopia: zapis → skasowanie danych → przywrócenie daje to samo; zły plik nic nie zmienia', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: undefined })) // w teście pobieramy plik
+  await twoWorkouts(page)
+  const before = await savedSets(page)
+  await tap(page, 'Kopia i skoki')
+  await checkScreen(page)
+  const download = page.waitForEvent('download')
+  await tap(page, 'Zapisz kopię')
+  const path = await (await download).path()
+  await expect(page.getByText('Ostatnia kopia: 1 marca.')).toBeVisible()
+
+  await tap(page, 'Wróć')
+  await tap(page, 'Historia i wykresy')
+  for (const name of ['8 lutego', '1 lutego']) {
+    await page.getByText(new RegExp(`^${name} · Trening A`)).click()
+    await page.getByRole('group').filter({ hasText: name }).getByRole('button', { name: 'Usuń ten trening' }).click()
+    await button(page, 'Tapnij jeszcze raz: usuń na stałe').click()
+    await expect(page.getByText(new RegExp(`^${name} · Trening A`))).toBeHidden()
+  }
+  expect(await savedSets(page)).toHaveLength(0)
+  await tap(page, 'Wróć')
+  await tap(page, 'Kopia i skoki')
+
+  await page.getByLabel('Przywróć z pliku kopii').setInputFiles({ name: 'zly.json', mimeType: 'application/json', buffer: Buffer.from('{"app":"silka"}') })
+  await expect(page.getByRole('status')).toHaveText('To nie jest poprawna kopia Siłki.')
+  await page.getByLabel('Przywróć z pliku kopii').setInputFiles(path)
+  await expect(page.getByText('W pliku: treningi 2, serie 3, ważenia 0.')).toBeVisible()
+  await tap(page, 'Przywróć tę kopię')
+  await tap(page, 'Tapnij jeszcze raz: zastąp dane')
+  await expect(page.getByText('Przywrócono dane z kopii.')).toBeVisible()
+  await expect.poll(() => savedSets(page)).toEqual(before)
+})
+
+test('własny skok zmienia propozycję „Dołóż”', async ({ page }) => {
+  await twoWorkouts(page)
+  await tap(page, 'Kopia i skoki')
+  await page.getByLabel('Wypychanie nóg na suwnicy').fill('2,5')
+  await page.clock.runFor(700)
+  await tap(page, 'Wróć')
+  await tap(page, 'Zacznij Trening A')
+  await expect(button(page, 'Dołóż: 107,5 kg')).toBeVisible()
+})

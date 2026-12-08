@@ -18,3 +18,18 @@ export function ConfirmButton({ children, confirm, onConfirm }: { children: Reac
     </button>
   )
 }
+
+export function Screen({ title, themeSwitch, onBack, children }: { title: string; themeSwitch: ReactNode; onBack: () => void; children: ReactNode }) {
+  return (
+    <main>
+      <header className="bar glass">
+        <div className="barrow">
+          {themeSwitch}
+          <button className="back" onClick={onBack}>Wróć</button>
+        </div>
+      </header>
+      <h1>{title}</h1>
+      {children}
+    </main>
+  )
+}
