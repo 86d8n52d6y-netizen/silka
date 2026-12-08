@@ -41,8 +41,14 @@ export default function App() {
   }, [])
 
   // przy dużym tekście pasek zakładek się przewija: wybrana ma być widoczna także po przesunięciu palcem
+  // przesuwamy tylko sam pasek: scrollIntoView potrafi ruszyć też przesuwane ekrany
   useEffect(() => {
-    document.getElementById(`tab-${tab}`)?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    const button = document.getElementById(`tab-${tab}`)
+    const strip = button?.parentElement
+    if (!button || !strip) return
+    const right = button.offsetLeft + button.offsetWidth
+    if (button.offsetLeft < strip.scrollLeft) strip.scrollLeft = button.offsetLeft
+    else if (right > strip.scrollLeft + strip.clientWidth) strip.scrollLeft = right - strip.clientWidth
   }, [tab])
 
   // po obrocie telefonu przesuwany pasek musi zostać na wybranej zakładce
