@@ -9,7 +9,7 @@ Dla każdej danej: gdzie się ją wpisuje, co przelicza, gdzie musi się pojawi�
 Testy liczą wartości oczekiwane samodzielnie i nie odczytują ich z ekranu, który sprawdzają.
 Plan zasila ekran treningu bezpośrednio (cele serii i przerwy), a eksport zbiera serie i ważenia.
 
-Obliczenia wierszy 1–12 są w `src/logic.ts`, a ich testy w `src/logic.test.ts` (E4). Na ekranie treningu (E5) wiersze 1, 6–10, 14–16 sprawdza `e2e/app.spec.ts`; ekrany historii, wagi i Strażnika oraz wiersz 13 w E6. Historia (`src/History.tsx`, wiersze 1, 8, 9, 12) ma test w `e2e/app.spec.ts`: poprawka i usunięcie przeliczają rekord, wykres i cel. Dane zapisuje `src/db.ts` (IndexedDB `silka`: `sets`, `workouts`).
+Obliczenia wierszy 1–12 są w `src/logic.ts`, a ich testy w `src/logic.test.ts` (E4). Na ekranie treningu (E5) wiersze 1, 6–10, 14–16 sprawdza `e2e/app.spec.ts`; ekrany historii, wagi i Strażnika oraz wiersz 13 w E6 (zrobione: `src/Weight.tsx`, `src/Guard.tsx`, `src/Settings.tsx`; testy ekranów w `e2e/app.spec.ts`, kopii w `src/backup.test.ts`). Historia (`src/History.tsx`, wiersze 1, 8, 9, 12) ma test w `e2e/app.spec.ts`: poprawka i usunięcie przeliczają rekord, wykres i cel. Dane zapisuje `src/db.ts` (IndexedDB `silka`: `sets`, `workouts`).
 
 Decyzje użytkownika (2026-12-08): cel serii = o 1 powtórzenie więcej niż ostatnio; superseria ma jedną przerwę 90–120 s po parze; timer liczy od dolnej granicy przerwy; po 14 dniach spadek 0,6–0,7 kg/tydz. = nic nie zmieniaj.
 Przyjęte w E4: skok = najmniejszy z zakresu PDF (dokładny w E6); „spadek” = ciężar niższy niż przed spadkiem przez 2 tygodnie z rzędu; pośrednia praca core z podciągania i RDL (daje ok. 9 serii z tabeli planu).
@@ -34,3 +34,6 @@ Przyjęte w E4: skok = najmniejszy z zakresu PDF (dokładny w E6); „spadek” 
 | 16 | Stan treningu: seria trwa / przerwa do godziny, wybrany zamiennik | Co widać na ekranie po ponownym otwarciu | Ekran treningu, timer, błysk | `e2e/app.spec.ts`: zamknięcie w trakcie przerwy i serii |
 | 17 | Notatka treningu | Nic | Ekran treningu; później Historia i eksport | `e2e/app.spec.ts`: notatka zostaje po ponownym otwarciu |
 | 18 | Wpisane, niezaliczone kg, powtórzenia i RIR (trening na żywo) | Cel pokazywany na ekranie; po „Seria zrobiona” stają się serią (wiersz 1) | Ekran treningu, także po ponownym otwarciu | `e2e/app.spec.ts`: liczby zostają po przeładowaniu, a seria nie jest jeszcze zapisana |
+| 19 | Faza: wyłączona, redukcja, masa; start; data deloadu (ekran „Redukcja i masa”) | Sygnały i kalendarz tylko przy redukcji | Start, ekran fazy | `e2e/app.spec.ts`: bez fazy brak sygnału, po włączeniu jest |
+| 20 | Własny skok kg dla ćwiczenia („Kopia i skoki”) | Propozycję „Dołóż” i przyciski −/+ | Ekran treningu | `src/backup.test.ts`, `e2e/app.spec.ts`: skok 2,5 daje 107,5 |
+| 21 | Data ostatniej kopii | Przypomnienie po 7 dniach | Start, „Kopia i skoki” | `src/backup.test.ts`: granice 7 dni |

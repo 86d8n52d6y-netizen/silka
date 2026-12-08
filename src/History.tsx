@@ -1,10 +1,10 @@
 import { useState, type ReactNode } from 'react'
 import Chart from './Chart'
 import { deleteSet, deleteWorkout, updateSet, type Data, type Logged } from './db'
-import { history, record } from './logic'
+import { history, record, weeklyVolume } from './logic'
 import { exercises, plans } from './plan'
 import { dayText, kgText, parseKg } from './format'
-import { ConfirmButton } from './ui'
+import { ConfirmButton, Screen } from './ui'
 
 type Props = { data: Data; run: (write: () => Promise<void>) => void; themeSwitch: ReactNode; onBack: () => void }
 
@@ -13,23 +13,16 @@ export default function History({ data, run, themeSwitch, onBack }: Props) {
   const done = [...new Set(data.sets.filter((s) => !s.warmup).sort((a, b) => b.time - a.time).map((s) => s.exercise))]
   const [chosen, setChosen] = useState<string>()
   const exercise = chosen && done.includes(chosen) ? chosen : done[0]
-  const points = exercise
-    ? history(data.sets, exercise).map((sets) => {
-        const top = [...sets].sort((a, b) => b.kg - a.kg || b.reps - a.reps)[0]
-        return { time: sets[0].time, kg: top.kg, reps: top.reps }
-      })
-    : []
+  const tops = exercise ? history(data.sets, exercise).map((sets) => ({ ...[...sets].sort((a, b) => b.kg - a.kg || b.reps - a.reps)[0], time: sets[0].time })) : []
+  // ćwiczenia bez obciążenia pokazują powtórzenia zamiast kg
+  const byReps = tops.every((s) => s.kg === 0)
+  const points = tops.map((s) => ({ time: s.time, value: byReps ? s.reps : s.kg, label: `${byReps ? `${s.reps} powt.` : `${kgText(s.kg)} kg × ${s.reps}`}, ${dayText(s.time)}` }))
+  const [now] = useState(() => Date.now())
+  const volume = Object.entries(weeklyVolume(data.sets, now))
   const best = exercise ? record(data.sets, exercise) : undefined
 
   return (
-    <main>
-      <header className="bar glass">
-        <div className="barrow">
-          {themeSwitch}
-          <button className="back" onClick={onBack}>Wróć</button>
-        </div>
-      </header>
-      <h1>Historia</h1>
+    <Screen title="Historia" themeSwitch={themeSwitch} onBack={onBack}>
       {data.workouts.length === 0 && <p className="muted">Tu pojawią się Twoje treningi i wykresy po pierwszej zapisanej serii.</p>}
       {exercise && (
         <section className="tile" aria-label="Postęp w ćwiczeniu">
@@ -39,9 +32,15 @@ export default function History({ data, run, themeSwitch, onBack }: Props) {
               {done.map((id) => <option key={id} value={id}>{exercises[id].name}</option>)}
             </select>
           </label>
-          <Chart key={exercise} points={points} />
+          <Chart key={exercise} points={points} caption={`Najcięższa seria w treningu (${byReps ? 'powt.' : 'kg'})`} />
           {best && <p>Rekord: <b>{kgText(best.kg)} kg × {best.reps}</b>, {dayText(best.time)}</p>}
         </section>
+      )}
+      {volume.length > 0 && (
+        <details className="workout">
+          <summary>Serie w tym tygodniu na mięśnie</summary>
+          <ul>{volume.map(([muscle, n]) => <li key={muscle}>{muscle}: <b>{kgText(n)}</b></li>)}</ul>
+        </details>
       )}
       {[...data.workouts].reverse().map((w) => {
         const sets = data.sets.filter((s) => s.workout === w.id).sort((a, b) => a.time - b.time)
@@ -62,7 +61,7 @@ export default function History({ data, run, themeSwitch, onBack }: Props) {
           </details>
         )
       })}
-    </main>
+    </Screen>
   )
 }
 
