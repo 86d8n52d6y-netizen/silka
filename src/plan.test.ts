@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { applyPlans, exercises, formatRest, LIMIT, newItem, pdfPlans, plans, resize, without } from './plan'
+import { applyCustom, applyPlans, exercises, formatRest, LIMIT, link, move, newItem, pdfPlans, plans, renumber, resize, unlink, without } from './plan'
 
 // Wiersze przepisane ręcznie z tabel w PLAN.md (A, B) i z PDF str. 11 (awaryjny):
 // kod | ćwiczenie | serie | powt. | RIR | przerwa | skok
@@ -89,4 +89,28 @@ test('edytor: liczba serii, usuwanie z superserii i nowe pozycje z liczbami z PD
   expect(newItem('A', 'hack-squat', items)).toEqual({ code: 'A3', exercise: 'hack-squat', reps: [6, 10], rir: ['2', '2', '1'], rest: [180, 180] })
   expect(newItem('awaryjny', 'rdl', [])).toMatchObject({ code: 'X1', reps: [6, 10] })
   for (const id of Object.keys(exercises)) expect(newItem('A', id, [])).toBeDefined()
+})
+
+const codes = (items: { code: string; exercise: string; superset?: string }[]) => items.map((i) => `${i.code}:${i.exercise}${i.superset ? `+${i.superset}` : ''}`)
+
+test('edytor: przesuwanie nie rozrywa superserii, kody idą po kolejności', () => {
+  const A = () => structuredClone(pdfPlans[0].items)
+  expect(codes(renumber('A', move(A(), 'A7', -1))).slice(3)).toEqual(['A4:uginanie-nog', 'A5:uginanie-skos', 'A6:wznosy+A7', 'A7:ab-wheel+A6'])
+  expect(codes(renumber('A', move(A(), 'A6', -1))).slice(3, 6)).toEqual(['A4:wznosy+A5', 'A5:ab-wheel+A4', 'A6:uginanie-nog'])
+  expect(move(A(), 'A1', -1)).toEqual(A())
+})
+
+test('edytor: łączenie i rozłączanie superserii', () => {
+  const A = structuredClone(pdfPlans[0].items)
+  expect(codes(link(A, 'A1')!).slice(0, 2)).toEqual(['A1:suwnica+A2', 'A2:hantle-skos+A1'])
+  expect(link(A, 'A4')).toBeNull() // następne jest już w superserii
+  expect(link(A, 'A7')).toBeNull() // nie ma następnego
+  expect(unlink(A, 'A6').some((i) => i.superset)).toBe(false)
+})
+
+test('własne ćwiczenie: trafia na listę i wraca ze swoimi liczbami; znika po przywróceniu pustych ustawień', () => {
+  applyCustom([{ id: 'wlasne-1', name: 'Test', step: '+1 kg', stepKg: 1, direct: ['biceps'], own: { reps: [7, 9], rir: ['1'], rest: [60, 60] } }])
+  expect(newItem('B', 'wlasne-1', [])).toEqual({ code: 'B1', exercise: 'wlasne-1', reps: [7, 9], rir: ['1'], rest: [60, 60] })
+  applyCustom()
+  expect(exercises['wlasne-1']).toBeUndefined()
 })

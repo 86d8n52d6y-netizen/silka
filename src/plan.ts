@@ -10,11 +10,14 @@ export type Exercise = {
   stepKg?: number // najmniejszy skok z PDF; brak = progresja zakresem ruchu
   direct: Muscle[]
   indirect?: Muscle[] // liczone po 0,5 serii
+  own?: Pick<PlanItem, 'reps' | 'rir' | 'rest'> // tylko ćwiczenia dodane przez użytkownika
 }
 
-export type Muscle =
-  | 'klatka' | 'najszerszy' | 'górne plecy' | 'bark boczny' | 'bark przedni' | 'bark tylny'
-  | 'biceps' | 'triceps' | 'czworogłowe' | 'dwugłowe' | 'pośladki' | 'core'
+export const MUSCLES = [
+  'klatka', 'najszerszy', 'górne plecy', 'bark boczny', 'bark przedni', 'bark tylny',
+  'biceps', 'triceps', 'czworogłowe', 'dwugłowe', 'pośladki', 'core',
+] as const
+export type Muscle = (typeof MUSCLES)[number]
 
 export type PlanItem = {
   code: string
@@ -158,7 +161,7 @@ export function applyPlans(own: OwnPlans = {}) {
 /** Nowa pozycja z liczbami z PDF: z tego ćwiczenia albo z tego, które ono zastępuje. */
 export function newItem(planId: Plan['id'], exercise: string, items: PlanItem[]): PlanItem {
   const all = pdfPlans.flatMap((p) => p.items)
-  const source = all.find((i) => i.exercise === exercise) ?? all.find((i) => exercises[i.exercise].alternatives?.includes(exercise))!
+  const source = exercises[exercise].own ?? all.find((i) => i.exercise === exercise) ?? all.find((i) => exercises[i.exercise].alternatives?.includes(exercise))!
   const prefix = planId === 'awaryjny' ? 'X' : planId
   let n = 1
   while (items.some((i) => i.code === prefix + n)) n++
@@ -174,3 +177,49 @@ export function resize(rir: string[], sets: number): string[] {
 /** Usunięcie pozycji rozwiązuje też jej superserię. */
 export const without = (items: PlanItem[], code: string) =>
   items.filter((i) => i.code !== code).map((i) => (i.superset === code ? { ...i, superset: undefined } : i))
+
+// ćwiczenia użytkownika; definicji nie kasujemy, bo historia się do nich odwołuje
+const builtIn = new Set(Object.keys(exercises))
+export const isBuiltIn = (id: string) => builtIn.has(id)
+export function applyCustom(custom: Exercise[] = []) {
+  for (const id of Object.keys(exercises)) if (!builtIn.has(id)) delete exercises[id]
+  for (const e of custom) exercises[e.id] = { ...e }
+}
+
+/** Pozycje w blokach: pojedyncze ćwiczenie albo para z superserii (druga idzie za pierwszą). */
+function blocks(items: PlanItem[]): PlanItem[][] {
+  const out: PlanItem[][] = []
+  for (const item of items) {
+    if (out.some((b) => b.includes(item))) continue
+    const partner = items.find((i) => i.code === item.superset)
+    out.push(partner ? [item, partner] : [item])
+  }
+  return out
+}
+
+/** Przesunięcie o jedno miejsce w górę (-1) lub w dół (1); superseria rusza się cała. */
+export function move(items: PlanItem[], code: string, by: -1 | 1): PlanItem[] {
+  const list = blocks(items)
+  const from = list.findIndex((b) => b.some((i) => i.code === code))
+  const to = from + by
+  if (from < 0 || to < 0 || to >= list.length) return items
+  ;[list[from], list[to]] = [list[to], list[from]]
+  return list.flat()
+}
+
+/** Łączy ćwiczenie z następnym w superserię; null, gdy nie ma z kim. */
+export function link(items: PlanItem[], code: string): PlanItem[] | null {
+  const at = items.findIndex((i) => i.code === code)
+  const [a, b] = [items[at], items[at + 1]]
+  if (!b || a.superset || b.superset) return null
+  return items.map((i) => (i === a ? { ...i, superset: b.code } : i === b ? { ...i, superset: a.code } : i))
+}
+export const unlink = (items: PlanItem[], code: string) =>
+  items.map((i) => (i.code === code || i.superset === code ? { ...i, superset: undefined } : i))
+
+/** Kody A1, A2… według kolejności; superserie wskazują na nowe kody. */
+export function renumber(planId: Plan['id'], items: PlanItem[]): PlanItem[] {
+  const prefix = planId === 'awaryjny' ? 'X' : planId
+  const codes = new Map(items.map((i, n) => [i.code, prefix + (n + 1)]))
+  return items.map((i) => ({ ...i, code: codes.get(i.code)!, superset: i.superset && codes.get(i.superset) }))
+}

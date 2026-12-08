@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest'
 import { backupDue, parseBackup, toBackup, toCsv } from './backup'
 import type { Data } from './db'
-import { applySteps, exercises } from './plan'
+import { applyCustom, applySteps, exercises } from './plan'
 
 const day = (n: number) => new Date(2027, 2, n, 18).getTime()
 const data: Data = {
@@ -44,6 +44,17 @@ describe('kopia', () => {
     expect(backupDue({ ...data, settings: { lastExport: day(8) } }, day(14))).toBe(false)
     expect(backupDue({ ...data, workouts: [], weighings: [] }, day(30))).toBe(false)
   })
+})
+
+test('kopia z własnym ćwiczeniem: przechodzi; bez jego definicji jest odrzucana', () => {
+  const own = { id: 'wlasne-1', name: '=Test', step: '+1 kg', stepKg: 1, direct: ['biceps' as const], own: { reps: [7, 9] as [number, number], rir: ['1'], rest: [60, 60] as [number, number] } }
+  const withOwn: Data = { ...data, sets: [{ ...data.sets[0], exercise: 'wlasne-1' }], settings: { custom: [own] } }
+  expect(parseBackup(toBackup(withOwn))).toEqual(withOwn)
+  expect(() => parseBackup(toBackup({ ...withOwn, settings: {} }))).toThrow()
+  expect(() => parseBackup(toBackup({ ...withOwn, settings: { custom: [{ ...own, id: 'suwnica' }] } }))).toThrow()
+  applyCustom([own])
+  expect(toCsv(withOwn)).toContain(`"'=Test"`)
+  applyCustom()
 })
 
 test('własny skok zastępuje ten z planu, a puste przywraca plan', () => {

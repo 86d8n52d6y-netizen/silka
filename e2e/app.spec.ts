@@ -400,7 +400,10 @@ test('własny skok zmienia propozycję „Dołóż”', async ({ page }) => {
 test('edytor planu: serie i przerwa działają w treningu, limit 7 ćwiczeń, powrót do PDF', async ({ page }) => {
   await tap(page, 'Edytuj plan')
   await expect(page.getByText('Masz 7 ćwiczeń, to limit.')).toBeVisible()
+  await checkScreen(page)
   const a1 = page.getByRole('region', { name: 'A1 Wypychanie nóg na suwnicy' })
+  await expect(a1.getByLabel('Serie')).toBeHidden() // zwinięte
+  await a1.locator('summary').click()
   await a1.getByLabel('Serie').selectOption('2')
   await a1.getByLabel('Przerwa (od niej liczy timer)').selectOption('120')
   await expect(page.getByText('Ten trening różni się od planu z PDF.')).toBeVisible()
@@ -409,12 +412,13 @@ test('edytor planu: serie i przerwa działają w treningu, limit 7 ćwiczeń, po
   await checkScreen(page)
 
   const a6 = page.getByRole('region', { name: 'A6 Ab wheel rollout' })
+  await a6.locator('summary').click()
   await a6.getByRole('button', { name: 'Usuń z planu' }).click()
   await button(page, 'Tapnij jeszcze raz: usuń z planu').click()
-  await expect(page.getByText(/Superseria z A6/)).toBeHidden()
+  await expect(page.getByText(/superseria z A/)).toHaveCount(0)
   await page.getByRole('combobox', { name: 'Dodaj ćwiczenie' }).selectOption({ label: 'Hack squat' })
   await tap(page, 'Dodaj na koniec')
-  await expect(page.getByRole('region', { name: 'A6 Hack squat' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'A7 Hack squat' })).toBeVisible()
   await expect(page.getByText('Masz 7 ćwiczeń, to limit.')).toBeVisible()
 
   await page.reload()
@@ -432,5 +436,48 @@ test('edytor planu: serie i przerwa działają w treningu, limit 7 ćwiczeń, po
   await tap(page, 'Przywróć plan z PDF')
   await tap(page, 'Tapnij jeszcze raz: przywróć')
   await expect(page.getByRole('region', { name: 'A6 Ab wheel rollout' })).toBeVisible()
+  await a1.locator('summary').click()
   await expect(a1.getByLabel('Serie')).toHaveValue('3')
+})
+
+test('edytor planu: kolejność, superseria i własne ćwiczenie działają w treningu i historii', async ({ page }) => {
+  await tap(page, 'Edytuj plan')
+  const region = (name: string) => page.getByRole('region', { name })
+  // uginanie ramion z miejsca 7 na sam początek
+  await region('A7 Uginanie ramion na ławce skośnej').locator('summary').click()
+  for (let from = 7; from > 1; from--) {
+    await page.locator('details[open]').getByRole('button', { name: 'Wyżej' }).click()
+    await expect(page.locator('details[open] summary')).not.toContainText(`A${from} `)
+  }
+  await expect(region('A1 Uginanie ramion na ławce skośnej')).toBeVisible()
+  await tap(page, 'Superseria z następnym')
+  await expect(region('A1 Uginanie ramion na ławce skośnej').locator('summary')).toContainText('superseria z A2')
+
+  // własne ćwiczenie w treningu B po zwolnieniu miejsca
+  await page.getByLabel('Który trening').selectOption('B')
+  await region('B7 Wyprost ramion nad głową na wyciągu').locator('summary').click()
+  await tap(page, 'Usuń z planu')
+  await tap(page, 'Tapnij jeszcze raz: usuń z planu')
+  await page.getByText('Własne ćwiczenie', { exact: true }).click()
+  const form = page.locator('details').filter({ hasText: 'Własne ćwiczenie' })
+  await expect(button(page, 'Dodaj własne')).toBeDisabled()
+  await form.getByLabel('Nazwa').fill('Moje spięcia')
+  for (const [label, value] of [['Serie', '2'], ['Powt. od', '10'], ['Powt. do', '15'], ['RIR', '1'], ['Skok', '0'], ['Mięsień', 'core'], ['Przerwa', '60']]) {
+    await form.getByRole('combobox', { name: label, exact: true }).selectOption(value)
+  }
+  await checkScreen(page)
+  await tap(page, 'Dodaj własne')
+  await expect(region('B7 Moje spięcia')).toBeVisible()
+
+  await page.reload()
+  await tap(page, 'Zacznij Trening A')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Uginanie ramion na ławce skośnej')
+  await kgField(page).fill('10')
+  await doSet(page) // superseria: od razu drugie ćwiczenie, bez przerwy
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Wypychanie nóg na suwnicy')
+  await expect(main(page)).toHaveText('Zaczynam serię')
+  await tap(page, 'Zakończ trening')
+  await tap(page, 'Tapnij jeszcze raz, aby zakończyć')
+  await tap(page, 'Edytuj plan')
+  await expect(region('A1 Uginanie ramion na ławce skośnej')).toBeVisible()
 })

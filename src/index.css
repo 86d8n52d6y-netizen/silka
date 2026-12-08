@@ -109,6 +109,10 @@ td:nth-child(2) span { display: block; font-size: .85rem; color: var(--muted); }
 .fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: .5rem; align-items: end; }
 .fields label { font-size: .85rem; font-weight: 600; }
 .fields .full { grid-column: 1 / -1; }
+.tile summary { justify-content: space-between; }
+.tile summary small { display: block; font-weight: 400; font-size: .85rem; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .75rem; }
+.pair button { min-height: 44px; border-radius: 3rem; border: 1px solid var(--accent); background: none; font-weight: 600; }
 .menu button, .weighing button,
 .choices button, .kgrow button, .stepper button { min-height: 44px; min-width: 44px; padding: .4rem .9rem; border-radius: 3rem; border: 1px solid var(--accent); background: none; font-weight: 600; }
 button:disabled { opacity: .5; cursor: default; }

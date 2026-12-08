@@ -43,6 +43,7 @@
   - [x] Zaakceptowane na iPhonie (2026-12-08)
 - [ ] Edytor planu (z modułu 1, dodany przed E7)
   - [x] Serie, powtórzenia, RIR, przerwy, dodawanie i usuwanie w limicie 7 × 3, powrót do PDF
+  - [x] Po uwagach: kolejność, zwinięte ćwiczenia, superserie, własne ćwiczenia
   - [ ] Akceptacja
 - [ ] E7 Test 14 dni na siłowni
 - [ ] E8 Rozszerzenia (opcjonalne)

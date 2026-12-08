@@ -1,7 +1,7 @@
 // Dane tylko na telefonie (IndexedDB). Seria i stan treningu zapisują się w jednej transakcji.
 import { openDB, type IDBPDatabase } from 'idb'
 import type { SetLog, Weighing } from './logic'
-import type { OwnPlans, Plan } from './plan'
+import type { Exercise, OwnPlans, Plan } from './plan'
 
 export type Workout = {
   id: string
@@ -24,6 +24,7 @@ export type Settings = {
   lastExport?: number
   steps?: Record<string, number> // własny skok kg dla ćwiczenia
   plans?: OwnPlans // zmiany z edytora planu
+  custom?: Exercise[] // ćwiczenia dodane przez użytkownika
 }
 export type Data = { workouts: Workout[]; sets: Logged[]; weighings: Weighing[]; settings: Settings }
 

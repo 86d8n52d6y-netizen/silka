@@ -3,7 +3,7 @@ import { load, type Data } from './db'
 import Guard from './Guard'
 import History from './History'
 import Home from './Home'
-import { applyPlans, applySteps } from './plan'
+import { applyCustom, applyPlans, applySteps } from './plan'
 import PlanEditor from './PlanEditor'
 import Settings from './Settings'
 import Weight from './Weight'
@@ -54,6 +54,7 @@ export default function App() {
   }, [])
 
   if (data) {
+    applyCustom(data.settings.custom) // najpierw: plan i historia mogą się do nich odwoływać
     applySteps(data.settings.steps)
     applyPlans(data.settings.plans)
   }
