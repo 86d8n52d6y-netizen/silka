@@ -66,6 +66,18 @@ export function targets(sets: SetLog[], item: PlanItem, exercise = item.exercise
   }
 }
 
+/** Cel kolejnej serii w trwającym treningu. Jeśli dziś ciężar odbiegł od celu, trzyma się dzisiejszego. */
+export function nextTarget(sets: SetLog[], workout: string, item: PlanItem, exercise: string, number: number) {
+  const planned = targets(sets.filter((s) => s.workout !== workout), item, exercise).sets
+  const base = planned[number - 1]
+  const today = working(sets).filter((s) => s.workout === workout && s.exercise === exercise)
+  const last = today.at(-1)
+  // bez skoku w kg (ab wheel, unoszenie nóg) startujemy od 0 zamiast pytać o ciężar
+  if (!last) return { ...base, kg: base.kg ?? (exercises[exercise].stepKg ? undefined : 0) }
+  if (last.kg === planned[today.length - 1]?.kg) return base
+  return { ...base, kg: last.kg as number | undefined, reps: base.kg === undefined ? last.reps : base.reps }
+}
+
 /** Ocena serii względem tej samej serii ostatnio. Regresja to dopiero spadek ciężaru. */
 export function compare(prev: { kg: number; reps: number }, cur: { kg: number; reps: number }) {
   if (cur.kg !== prev.kg) return cur.kg > prev.kg ? 'lepiej' : 'spadek'

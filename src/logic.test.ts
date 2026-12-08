@@ -157,3 +157,22 @@ test('11. kalendarz fazy: daty graniczne', () => {
   expect(day(85)).toEqual({ week: 13, deload: 'zaległy', end: 'koniec fazy' })
   expect(L.phaseStatus('2027-03-01', at(57), '2027-04-12')?.deload).toBe('jeszcze nie')
 })
+
+describe('cel w trakcie treningu', () => {
+  const next = (log: L.SetLog[], number: number, exercise = 'suwnica') => {
+    const t = L.nextTarget(log, 't8', item('A1'), exercise, number)
+    return `${t.kg}×${t.reps}`
+  }
+  test('pierwszy raz: ciężar do wpisania, potem przenosi się na kolejne serie', () => {
+    expect(next([], 1)).toBe('undefined×6')
+    expect(next(sets(8, 'suwnica', 90, 8), 2)).toBe('90×8')
+  })
+  test('z historią: seria zgodna z celem → cel z historii; inny ciężar dziś → dzisiejszy', () => {
+    const before = sets(1, 'suwnica', 100, 8, 8, 7)
+    expect(next([...before, ...sets(8, 'suwnica', 100, 9)], 3)).toBe('100×8')
+    expect(next([...before, ...sets(8, 'suwnica', 95, 9)], 2)).toBe('95×9')
+  })
+  test('ćwiczenie bez kg startuje od 0', () => {
+    expect(L.nextTarget([], 't8', item('A6'), 'ab-wheel', 1).kg).toBe(0)
+  })
+})

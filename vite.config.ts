@@ -15,8 +15,8 @@ export default defineConfig({
         description: 'Dziennik treningów FBW',
         lang: 'pl',
         display: 'standalone',
-        theme_color: '#1c2026',
-        background_color: '#1c2026',
+        theme_color: '#08161f',
+        background_color: '#08161f',
         icons: [
           { src: 'pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: 'pwa-512x512.png', sizes: '512x512', type: 'image/png' },

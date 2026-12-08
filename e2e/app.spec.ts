@@ -1,0 +1,179 @@
+import AxeBuilder from '@axe-core/playwright'
+import { expect, test, type Page } from '@playwright/test'
+
+// Ciężary zmyślone. Zegar testu jest sterowany, więc przerwy mijają od razu.
+test.beforeEach(async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-03-01T18:00:00') })
+  await page.goto('./')
+})
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const tap = async (page: Page, name: string) => {
+  await button(page, name).click()
+  await page.clock.runFor(700) // blokada podwójnego tapnięcia
+}
+const main = (page: Page) => page.locator('.dock .main')
+const kgField = (page: Page) => page.getByLabel('Ciężar w kg')
+const checkScreen = async (page: Page) => {
+  expect((await new AxeBuilder({ page }).disableRules(['region']).analyze()).violations).toEqual([])
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+}
+const savedSets = (page: Page) =>
+  page.evaluate(() => new Promise<{ exercise: string; kg: number; reps: number; warmup?: boolean }[]>((resolve) => {
+    indexedDB.open('silka').onsuccess = (open) => {
+      const request = (open.target as IDBOpenDBRequest).result.transaction('sets').objectStore('sets').getAll()
+      request.onsuccess = () => resolve(request.result)
+    }
+  }))
+const doSet = async (page: Page) => {
+  await tap(page, 'Zaczynam serię')
+  await tap(page, 'Seria zrobiona')
+}
+
+test('start: Trening A, plan do wglądu, oba motywy, wybór zostaje', async ({ page }) => {
+  await expect(button(page, 'Zacznij Trening A')).toBeVisible()
+  await expect(page.getByText(/Przechowywanie danych: (trwałe|nietrwałe|nieobsługiwane)/)).toBeVisible()
+  await page.getByText('Zobacz plan').click()
+  for (const [name, count] of [['Trening A', 7], ['Trening B', 7], ['Trening awaryjny (1× w tygodniu)', 6]] as const) {
+    await expect(page.getByRole('region', { name, exact: true }).getByRole('listitem')).toHaveCount(count)
+  }
+  await checkScreen(page)
+  await button(page, 'Żółty').click()
+  await page.reload()
+  await expect(button(page, 'Żółty')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(0, 0, 0)')
+  await checkScreen(page)
+})
+
+test('seria → przerwa → błysk; zamknięcie aplikacji w trakcie niczego nie gubi', async ({ page }) => {
+  await tap(page, 'Zacznij Trening A')
+  await tap(page, 'Zaczynam serię') // bez ciężaru nie rusza
+  await expect(page.getByRole('alert')).toHaveText(/Wpisz ciężar/)
+  await kgField(page).fill('100')
+  await checkScreen(page)
+  await tap(page, 'Zaczynam serię')
+  await page.clock.runFor(5000)
+  await expect(page.getByRole('timer')).toHaveText(/0:0[56]/)
+  await checkScreen(page)
+  await tap(page, 'Seria zrobiona')
+  await expect(page.getByRole('timer')).toHaveText(/(3:00|2:59)/)
+  await expect(page.getByText('1 z 21 serii')).toBeVisible()
+  await expect(page.getByText('Zapisane: 100 kg × 6')).toBeVisible()
+  await checkScreen(page)
+
+  await page.clock.runFor(60_000)
+  await page.reload()
+  await expect(page.getByText('1 z 21 serii')).toBeVisible()
+  await expect(page.getByRole('timer')).toHaveText(/1:5\d/)
+
+  await page.clock.runFor(121_000)
+  await expect(page.getByText('Przerwa skończona')).toBeVisible()
+  await expect(main(page)).toHaveText('Zaczynam serię')
+  await expect(page.getByText('Seria 2 z 3 · RIR 2')).toBeVisible()
+  await expect(page.getByText('Dziś: 100×6')).toBeVisible()
+  await page.clock.runFor(2500)
+  await expect(page.getByText('Przerwa skończona')).toBeHidden()
+
+  // duży tekst
+  await page.addStyleTag({ content: 'html{font:150% system-ui !important}' })
+  await checkScreen(page)
+})
+
+test('cały Trening A: 21 serii, superseria bez przerwy między parą, następnym razem +1 powtórzenie', async ({ page }) => {
+  test.setTimeout(120_000)
+  await tap(page, 'Zacznij Trening A')
+  const log: string[] = []
+  for (let i = 0; i < 21; i++) {
+    await expect(main(page)).toHaveText('Zaczynam serię')
+    const name = await page.getByRole('heading', { level: 1 }).innerText()
+    if (await kgField(page).count()) await kgField(page).fill('50')
+    await doSet(page)
+    await expect(main(page)).not.toHaveText('Seria zrobiona')
+    const rest = (await main(page).innerText()) === 'Pomiń przerwę'
+    log.push(`${name}${rest ? ' | przerwa' : ''}`)
+    if (rest) await tap(page, 'Pomiń przerwę')
+  }
+  expect(log.slice(12, 18)).toEqual([
+    'Wznosy bokiem', 'Ab wheel rollout | przerwa', 'Wznosy bokiem', 'Ab wheel rollout | przerwa', 'Wznosy bokiem', 'Ab wheel rollout | przerwa',
+  ])
+  expect(log.at(-1)).toBe('Uginanie ramion na ławce skośnej')
+  await expect(page.getByRole('heading', { name: 'Trening skończony' })).toBeVisible()
+  await expect(page.getByText('Zapisane serie: 21, ćwiczenia: 7.')).toBeVisible()
+  await checkScreen(page)
+  await tap(page, 'Zakończ trening')
+  await expect(page.getByText('Dziś pora na')).toBeVisible()
+  await expect(main(page)).toHaveText('Zacznij Trening B')
+
+  await tap(page, 'Zacznij Trening A')
+  await expect(page.locator('.target')).toHaveText('50kg× 7')
+  await expect(page.getByText('Ostatnio: 50×6, 50×6, 50×6')).toBeVisible()
+})
+
+test('zamiennik, rozgrzewka, „Inny wynik” i cofnięcie serii', async ({ page }) => {
+  await tap(page, 'Zacznij Trening A')
+  await page.getByLabel('Zamień ćwiczenie').selectOption({ label: 'Hack squat' })
+  await expect(page.getByRole('heading', { name: 'Hack squat' })).toBeVisible()
+  await kgField(page).fill('20')
+  await tap(page, 'Inny wynik')
+  await page.getByLabel(/Seria rozgrzewkowa/).check()
+  await tap(page, 'Zaczynam serię')
+  await tap(page, 'Rozgrzewka zrobiona')
+  await expect(main(page)).toHaveText('Zaczynam serię') // bez przerwy
+  await expect(page.getByText('0 z 21 serii')).toBeVisible()
+
+  await kgField(page).fill('62,5')
+  await tap(page, 'Zaczynam serię')
+  await tap(page, 'Inny wynik')
+  await button(page, 'Powtórzenia +1').click()
+  await button(page, 'Ciężar +5').click()
+  await checkScreen(page)
+  await tap(page, 'Seria zrobiona')
+  await expect(page.getByText('1 z 21 serii')).toBeVisible()
+  expect((await savedSets(page)).map((s) => [s.exercise, s.kg, s.reps, !!s.warmup])).toEqual([
+    ['hack-squat', 20, 6, true], ['hack-squat', 67.5, 7, false],
+  ])
+
+  await tap(page, 'Cofnij ostatnią serię')
+  await expect(page.getByText('0 z 21 serii')).toBeVisible()
+  expect(await savedSets(page)).toHaveLength(1)
+
+  // notatka zostaje, także gdy zaraz po wpisaniu tapnie się przycisk serii
+  await kgField(page).fill('60')
+  await page.getByLabel('Notatka').fill('suwnica zajęta')
+  await tap(page, 'Zaczynam serię')
+  await expect(main(page)).toHaveText('Seria zrobiona')
+  await page.reload()
+  await expect(page.getByLabel('Notatka')).toHaveValue('suwnica zajęta')
+  await expect(main(page)).toHaveText('Seria zrobiona')
+})
+
+test('ostrzeżenie, gdy od treningu A minęło mniej niż 48 h', async ({ page }) => {
+  await tap(page, 'Zacznij Trening A')
+  await tap(page, 'Zakończ trening')
+  await tap(page, 'Tapnij jeszcze raz, aby zakończyć')
+  await expect(page.getByText(/mniej niż 48 h temu/)).toBeVisible()
+  await page.clock.fastForward('49:00:00')
+  await page.reload()
+  await expect(button(page, 'Zacznij Trening B')).toBeVisible()
+  await expect(page.getByText(/mniej niż 48 h temu/)).toBeHidden()
+})
+
+test('działa bez internetu', async ({ page, context, browserName }) => {
+  test.skip(browserName === 'webkit', 'Playwright WebKit nie obsługuje przeładowania offline; sprawdzane na iPhonie')
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload()
+  await context.setOffline(true)
+  await page.reload()
+  await tap(page, 'Zacznij Trening A')
+  await kgField(page).fill('40')
+  await doSet(page)
+  await page.reload()
+  await expect(page.getByText('1 z 21 serii')).toBeVisible()
+})
+
+test('manifest i ikona są dostępne', async ({ request }) => {
+  const manifest = await (await request.get('manifest.webmanifest')).json()
+  expect(manifest.name).toBe('Siłka')
+  expect(manifest.display).toBe('standalone')
+  expect((await request.get('apple-touch-icon.png')).ok()).toBe(true)
+})
