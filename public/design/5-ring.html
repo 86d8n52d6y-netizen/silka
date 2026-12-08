@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ring · makieta Siłki</title>
+<link rel="stylesheet" href="base.css">
+<style>
+:root { --bg:#f2f3f7; --ink:#141a2a; --muted:#444d63; --go:#11703a; --warn:#c98a00; --stop:#b3202c; --accent:#11703a; --on-accent:#fff; --glass:#fff; --track:#d8dbe6; --fill:#f0b4b9; --off:#c3c7d4; }
+@media (prefers-color-scheme: dark) { :root { --bg:#161b2b; --ink:#eef0f8; --muted:#b5bbd0; --go:#4cc47e; --warn:#f0b93a; --stop:#f2777f; --accent:#4cc47e; --on-accent:#0b1f14; --glass:#2a3148; --track:#2c3450; --fill:#7a2a36; --off:#3a4262; } }
+body { font-family: ui-rounded, system-ui, -apple-system, sans-serif; text-align: center; }
+.top, .progress { text-align: left; }
+.lamps { display: flex; justify-content: center; gap: .75rem; margin: .75rem 0; }
+.lamps i { width: 1.25rem; height: 1.25rem; border-radius: 50%; background: var(--off); }
+body:not(.rest) .lamps .g { background: var(--go); } .rest:not(.ending) .lamps .r { background: var(--stop); } .rest.ending .lamps .y { background: var(--warn); }
+.ring { position: relative; width: min(100%, 21rem); aspect-ratio: 1; margin: 0 auto; display: grid; place-content: center; }
+.ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 6; stroke: var(--track); }
+.ring .arc { stroke: var(--go); stroke-dasharray: 100; }
+.rest .ring .arc { stroke: var(--stop); stroke-dashoffset: calc(100 - var(--left) * 100); }
+.ring .hero { position: relative; padding: 0 1rem; }
+.ring .target { margin: .25rem 0; }
+
+.ring p { font-size: .85rem; } .ring p.target { font-size: min(3.5rem, 14vw); } .ring p[role="timer"] { font-size: min(4.75rem, 19vw); }
+.sets { display: flex; justify-content: center; gap: 2rem; list-style: none; padding: 0; margin: 1.25rem 0; }
+.sets li { color: var(--muted); } .sets li[data-state="now"] { color: var(--ink); text-decoration: underline; text-underline-offset: .3em; text-decoration-thickness: 3px; }
+.sets output { display: block; font-weight: 800; color: var(--ink); min-height: 1.4em; }
+.ring .set-only p:first-child { max-width: 13rem; margin: 0 auto; }
+.ring .rest-only p:last-child { max-width: 13rem; margin: 0 auto; }
+.last { color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+<header class="top"><a href="index.html">Wszystkie kierunki</a><span>Trening A · A1</span></header>
+<div class="progress"><progress max="21" value="1" aria-label="Postęp treningu"></progress><span><b data-done>1</b> z 21 serii</span></div><h1>Wypychanie nóg na suwnicy</h1><div class="lamps" aria-hidden="true"><i class="g"></i><i class="y"></i><i class="r"></i></div>
+<div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle class="arc" cx="50" cy="50" r="46" pathLength="100"/></svg><section class="hero" aria-label="Aktualna seria">
+<div class="set-only"><p>Seria <b data-set>2</b> z 3 · RIR <b data-rir>2</b></p><p class="target"><b data-kg>120</b><small>kg</small>× <b data-reps>8</b></p><p class="last">Ostatnio: 120 kg × 8, 8, 7</p></div>
+<div class="rest-only"><p>Przerwa</p><p class="target" role="timer" data-time>3:00</p><p>Następna: seria <span data-set></span>, <span data-kg></span> kg × <span data-reps></span></p></div>
+</section></div>
+<ul class="sets"><li data-n="1">S1<output>120×9</output></li><li data-n="2">S2<output></output></li><li data-n="3">S3<output></output></li></ul>
+</main>
+<script src="base.js"></script>
+</body>
+</html>

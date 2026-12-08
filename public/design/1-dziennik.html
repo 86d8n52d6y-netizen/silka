@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dziennik · makieta Siłki</title>
+<link rel="stylesheet" href="base.css">
+<style>
+:root { --bg:#fbfcfd; --ink:#18222e; --muted:#4d5d6c; --line:#b9c8d8; --head:#4a5c5e; --accent:#1f4e89; --on-accent:#fff; --glass:#e8eef5; --track:#d5dfea; --fill:#a9c4e4; }
+@media (prefers-color-scheme: dark) { :root { --bg:#12171e; --ink:#e8eef5; --muted:#a9b8c8; --line:#344252; --head:#31424a; --accent:#8fbcf2; --on-accent:#0c1a2c; --glass:#26303c; --track:#2b3a4c; --fill:#2f5685; } }
+body { background-image: linear-gradient(var(--line) 1px, transparent 1px), linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: 1.5rem 1.5rem; background-attachment: fixed; background-color: var(--bg); }
+@media (prefers-contrast: more) { body { background-image: none; } }
+.hero { background: var(--bg); border: 2px solid var(--ink); padding: .75rem; margin: .5rem 0 1rem; }
+.hero .target { margin: .35rem 0; color: var(--accent); }
+.last { color: var(--muted); }
+table { width: 100%; border-collapse: collapse; background: var(--bg); font-size: .85rem; }
+caption { text-align: left; font-weight: 700; padding: .25rem 0; background: var(--bg); }
+th, td { border: 1px solid var(--line); padding: .5rem .4rem; text-align: center; height: 2.4rem; }
+thead th { background: var(--head); color: #fff; border-color: var(--head); }
+tbody th { text-align: left; font-weight: 500; }
+.cur th { font-weight: 800; }
+td output { font-weight: 700; }
+td[data-state="now"] { outline: 3px solid var(--accent); outline-offset: -3px; }
+</style>
+</head>
+<body>
+<main>
+<header class="top"><a href="index.html">Wszystkie kierunki</a><span>Trening A · A1</span></header>
+<div class="progress"><progress max="21" value="1" aria-label="Postęp treningu"></progress><span><b data-done>1</b> z 21 serii</span></div><h1>Wypychanie nóg na suwnicy</h1><section class="hero" aria-label="Aktualna seria">
+<div class="set-only"><p>Seria <b data-set>2</b> z 3 · RIR <b data-rir>2</b></p><p class="target"><b data-kg>120</b><small>kg</small>× <b data-reps>8</b></p><p class="last">Ostatnio: 120 kg × 8, 8, 7</p></div>
+<div class="rest-only"><p>Przerwa</p><p class="target" role="timer" data-time>3:00</p><p>Następna: seria <span data-set></span>, <span data-kg></span> kg × <span data-reps></span></p></div>
+</section><table><caption>Dziennik, Trening A</caption>
+<thead><tr><th scope="col">Ćwiczenie</th><th scope="col">S1</th><th scope="col">S2</th><th scope="col">S3</th></tr></thead><tbody>
+<tr class="cur"><th scope="row">A1 Suwnica</th><td data-n="1"><output>120×9</output></td><td data-n="2"><output></output></td><td data-n="3"><output></output></td></tr>
+<tr><th scope="row">A2 Wyciskanie skos</th><td></td><td></td><td></td></tr>
+<tr><th scope="row">A3 Podciąganie</th><td></td><td></td><td></td></tr>
+<tr><th scope="row">A4 Uginanie siedząc</th><td></td><td></td><td></td></tr>
+<tr><th scope="row">A5 Wznosy bokiem</th><td></td><td></td><td></td></tr>
+<tr><th scope="row">A6 Ab wheel</th><td></td><td></td><td></td></tr>
+<tr><th scope="row">A7 Uginanie skos</th><td></td><td></td><td></td></tr>
+</tbody></table>
+</main>
+<script src="base.js"></script>
+</body>
+</html>

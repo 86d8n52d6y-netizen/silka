@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bałtyk · makieta Siłki</title>
+<link rel="stylesheet" href="base.css">
+<style>
+:root { --bg:#eef2f2; --ink:#08222b; --muted:#34515a; --shallow:#4aa3a2; --deep:#0a4652; --accent:#06323d; --on-accent:#fff; --glass:#fff; --track:#cfdede; --fill:#8fc4c3; }
+@media (prefers-color-scheme: dark) { :root { --bg:#07141b; --ink:#e6f2f2; --muted:#a8c4c8; --shallow:#12606a; --deep:#03252f; --accent:#a8e0da; --on-accent:#06232b; --glass:#17323b; --track:#173842; --fill:#2b6a74; } }
+.water { position: fixed; z-index: -1; left: 0; right: 0; bottom: 0; height: calc(30vh + var(--done, 0) * 55vh); background: linear-gradient(color-mix(in oklab, var(--deep) calc(var(--done) * 100%), var(--shallow)), var(--deep)); transition: height 1.2s cubic-bezier(.16,1,.3,1); }
+.water svg { position: absolute; bottom: 100%; left: 0; width: 200%; height: 1.5rem; display: block; fill: color-mix(in oklab, var(--deep) calc(var(--done) * 100%), var(--shallow)); animation: tide 9s linear infinite; margin-bottom: -1px; }
+@keyframes tide { to { transform: translateX(-50%); } }
+.hero { margin-top: 1.5rem; text-align: center; }
+.hero .target { font-size: min(5rem, 21vw); margin: .5rem 0; }
+.last { color: var(--muted); }
+.sets { display: flex; justify-content: center; gap: .75rem; list-style: none; padding: 0; margin: 1.25rem 0; text-align: center; }
+.sets li { width: 5.5rem; height: 5.5rem; border-radius: 50%; display: grid; place-content: center; background: var(--bg); border: 2px solid var(--track); }
+.sets li[data-state="now"] { border: 3px solid var(--ink); }
+.sets output { display: block; font-weight: 800; }
+</style>
+</head>
+<body>
+<main>
+<div class="water" aria-hidden="true"><svg viewBox="0 0 800 24" preserveAspectRatio="none"><path d="M0 12Q50 0 100 12T200 12T300 12T400 12T500 12T600 12T700 12T800 12V24H0Z"/></svg></div>
+<header class="top"><a href="index.html">Wszystkie kierunki</a><span>Trening A · A1</span></header>
+<div class="progress"><progress max="21" value="1" aria-label="Postęp treningu"></progress><span><b data-done>1</b> z 21 serii</span></div><h1>Wypychanie nóg na suwnicy</h1><section class="hero" aria-label="Aktualna seria">
+<div class="set-only"><p>Seria <b data-set>2</b> z 3 · RIR <b data-rir>2</b></p><p class="target"><b data-kg>120</b><small>kg</small>× <b data-reps>8</b></p><p class="last">Ostatnio: 120 kg × 8, 8, 7</p></div>
+<div class="rest-only"><p>Przerwa</p><p class="target" role="timer" data-time>3:00</p><p>Następna: seria <span data-set></span>, <span data-kg></span> kg × <span data-reps></span></p></div>
+</section>
+<ul class="sets"><li data-n="1">S1<output>120×9</output></li><li data-n="2">S2<output></output></li><li data-n="3">S3<output></output></li></ul>
+</main>
+<script src="base.js"></script>
+</body>
+</html>

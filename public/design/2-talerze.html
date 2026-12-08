@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Talerze · makieta Siłki</title>
+<link rel="stylesheet" href="base.css">
+<style>
+:root { --bg:#eceded; --ink:#17181a; --muted:#45484d; --accent:#b30f29; --on-accent:#fff; --glass:#fff; --track:#d3d5d7; --fill:#b9bcc0; --steel:#6d7278; }
+@media (prefers-color-scheme: dark) { :root { --bg:#1d1f22; --ink:#f1f2f3; --muted:#bdc0c4; --glass:#34373c; --track:#383b40; --fill:#5a5e64; --steel:#9aa0a6; } }
+:root[data-plate="20"] { --accent:#12529e; } :root[data-plate="15"] { --accent:#f2c200; --on-accent:#17181a; } :root[data-plate="10"] { --accent:#17692f; }
+:root[data-plate="5"] { --accent:#55585d; }
+.dock { background: color-mix(in srgb, var(--accent) 28%, color-mix(in srgb, var(--glass) 84%, transparent)); }
+.hero { text-align: center; margin-top: .75rem; }
+.hero .target { font-size: min(5rem, 21vw); margin: .25rem 0; }
+.last { color: var(--muted); }
+.bar { position: relative; display: flex; align-items: center; height: 11rem; margin: 1rem 0; }
+.bar::before { content:''; position:absolute; left:0; right:0; height:1rem; background:var(--steel); border-radius:.5rem; }
+.bar ul { position: relative; display: flex; align-items: center; gap: 3px; list-style: none; margin: 0 auto; padding: 0; }
+.bar li { display: flex; align-items: center; justify-content: center; width: 2.6rem; border-radius: .5rem; font-weight: 800; box-shadow: 0 4px 10px rgb(0 0 0/.25); }
+.p25 { height: 11rem; background:#b30f29; color:#fff; } .p20 { height: 10rem; background:#12529e; color:#fff; } .p15 { height: 8.5rem; background:#f2c200; color:#17181a; }
+.p10 { height: 7rem; background:#17692f; color:#fff; } .p5 { height: 5rem; background:#fff; color:#17181a; border:1px solid #6d7278; } .p2_5 { height: 4rem; background:#fff; color:#17181a; border:1px solid #6d7278; }
+.side { text-align: center; color: var(--muted); }
+.sets { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; list-style: none; padding: 0; margin: 1rem 0; text-align: center; }
+.sets li { border: 2px solid var(--track); border-radius: .75rem; padding: .5rem; min-height: 3.5rem; }
+.sets li[data-state="now"] { border-color: var(--ink); border-width: 3px; }
+.sets output { display: block; font-weight: 800; }
+</style>
+</head>
+<body>
+<main>
+<header class="top"><a href="index.html">Wszystkie kierunki</a><span>Trening A · A1</span></header>
+<div class="progress"><progress max="21" value="1" aria-label="Postęp treningu"></progress><span><b data-done>1</b> z 21 serii</span></div><h1>Wypychanie nóg na suwnicy</h1><section class="hero" aria-label="Aktualna seria">
+<div class="set-only"><p>Seria <b data-set>2</b> z 3 · RIR <b data-rir>2</b></p><p class="target"><b data-kg>120</b><small>kg</small>× <b data-reps>8</b></p><p class="last">Ostatnio: 120 kg × 8, 8, 7</p></div>
+<div class="rest-only"><p>Przerwa</p><p class="target" role="timer" data-time>3:00</p><p>Następna: seria <span data-set></span>, <span data-kg></span> kg × <span data-reps></span></p></div>
+</section>
+<div class="bar"><ul data-plates></ul></div><p class="side">Na jedną stronę suwnicy</p>
+<ul class="sets"><li data-n="1">S1<output>120×9</output></li><li data-n="2">S2<output></output></li><li data-n="3">S3<output></output></li></ul>
+</main>
+<script src="base.js"></script>
+</body>
+</html>

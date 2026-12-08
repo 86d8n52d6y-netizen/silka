@@ -19,6 +19,10 @@
   - [x] Test zgodności z tabelami (Vitest 6/6), plan na ekranie (Playwright 6/6)
   - [x] Akceptacja i scalenie do `main` (uzupełnienia: B1 = RDL, przerwy awaryjnego z A/B, skoki zamienników)
 - [ ] E3 Design: 5 kierunków, wybór, `DESIGN.md`
+  - [x] `PRODUCT.md` (telefon w ręce, cel serii największy, standardowy tekst)
+  - [x] 5 makiet w `public/design/` (tymczasowe), Vitest 6/6, Playwright 18/18
+  - [ ] Obejrzenie na iPhonie i wybór kierunku
+  - [ ] `DESIGN.md`, usunięcie makiet
 - [ ] E4 Logika i testy Vitest
 - [ ] E5 Trening na żywo z timerem
 - [ ] E6 Historia, waga, kopia
@@ -47,3 +51,4 @@
 | 2026-12-07 | E1 | Sprawdzone na iPhonie: ikona, pełny ekran, offline, przechowywanie trwałe. Etap zaakceptowany |
 | 2026-12-08 | E2 | Dane planu A, B i awaryjnego z PDF, test zgodności, plan widoczny w aplikacji |
 | 2026-12-08 | E2 | Etap zaakceptowany, PR #2 scalony |
+| 2026-12-08 | E3 | `PRODUCT.md`, 5 makiet kierunków z działającą przerwą |
