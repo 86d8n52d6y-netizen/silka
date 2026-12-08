@@ -25,3 +25,4 @@ Plan zasila ekran treningu bezpośrednio (cele serii i przerwy), a eksport zbier
 | 12 | Edycja lub usunięcie serii po fakcie | Wszystko z wierszy 1–5 od nowa | Wszystkie ekrany powyżej | Edycja serii sprzed 2 tygodni zmienia sygnał |
 | 13 | Eksport i import | Pełną kopię serii, ważeń i planu | Plik w aplikacji Pliki | Eksport → usunięcie danych → import → te same sumy |
 | 14 | Plan z PDF: ćwiczenia, plany A, B, awaryjny (`src/plan.ts`) | Cele serii, przerwy, skoki, zamienniki, superserie | Ekran planu; później trening na żywo i timer (wiersze 6–8) | `src/plan.test.ts`: wiersze przepisane z tabel PDF; `e2e/start.spec.ts`: 7 / 7 / 6 ćwiczeń na ekranie |
+| 15 | Motyw: Granat albo Żółty (przełącznik na górnym pasku) | Kolory; zapamiętany wybór, zawsze ciemny | Wszystkie ekrany (na razie makieta; w aplikacji od E5) | `e2e/design.spec.ts`: wybór zostaje po ponownym otwarciu |

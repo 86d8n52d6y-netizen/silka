@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "undersized-ui-text",
+        "value": "*",
+        "files": [
+          "public/design/index.html"
+        ],
+        "createdAt": "2026-12-08T06:35:17.656Z",
+        "reason": "Claude: measured in WebKit, the .target small 'kg' label renders at 15.7-20.5px; detector cannot resolve em inside min()"
+      }
+    ]
+  }
+}
