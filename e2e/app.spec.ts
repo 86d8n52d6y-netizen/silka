@@ -109,6 +109,26 @@ test('cały Trening A: 21 serii, superseria bez przerwy między parą, następny
   await expect(page.getByText('Ostatnio: 50×6, 50×6, 50×6')).toBeVisible()
 })
 
+test('wpisane liczby zapisują się same i przetrwają zamknięcie aplikacji', async ({ page }) => {
+  await tap(page, 'Zacznij Trening A')
+  await kgField(page).fill('82,5')
+  await page.reload()
+  await expect(kgField(page)).toHaveValue('82,5')
+  await tap(page, 'Inny wynik')
+  await button(page, 'Powtórzenia +1').click()
+  await button(page, 'RIR −1').click()
+  await page.clock.runFor(700)
+  await expect(page.getByText('Cel: 7 powtórzeń')).toBeVisible()
+  await page.reload()
+  await expect(kgField(page)).toHaveValue('82,5')
+  await expect(page.getByText('Cel: 7 powtórzeń')).toBeVisible()
+  expect(await savedSets(page)).toHaveLength(0) // liczby zapamiętane, ale seria jeszcze nie zaliczona
+
+  await doSet(page)
+  await expect(page.getByText('1 z 21 serii')).toBeVisible()
+  expect((await savedSets(page)).map((s) => [s.kg, s.reps])).toEqual([[82.5, 7]])
+})
+
 test('zamiennik, rozgrzewka, „Inny wynik” i cofnięcie serii', async ({ page }) => {
   await tap(page, 'Zacznij Trening A')
   await page.getByLabel('Zamień ćwiczenie').selectOption({ label: 'Hack squat' })

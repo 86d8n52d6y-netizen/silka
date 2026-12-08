@@ -13,7 +13,9 @@ export type Workout = {
   workStart?: number // seria trwa od…
   restUntil?: number // przerwa trwa do…
   restTotal?: number // sekundy
+  draft?: Draft // wpisane, jeszcze niezaliczone liczby bieżącej serii
 }
+export type Draft = { key: string; kg: string; reps: number; rir: number; warmup: boolean }
 export type Logged = SetLog & { id?: number; item: string; number: number; rir?: number }
 export type Data = { workouts: Workout[]; sets: Logged[] }
 

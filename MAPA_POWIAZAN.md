@@ -33,3 +33,4 @@ Przyjęte w E4: skok = najmniejszy z zakresu PDF (dokładny w E6); „spadek” 
 | 15 | Motyw: Granat albo Żółty (przełącznik na górnym pasku) | Kolory; zapamiętany wybór, zawsze ciemny | Wszystkie ekrany | `e2e/app.spec.ts`: wybór zostaje po ponownym otwarciu |
 | 16 | Stan treningu: seria trwa / przerwa do godziny, wybrany zamiennik | Co widać na ekranie po ponownym otwarciu | Ekran treningu, timer, błysk | `e2e/app.spec.ts`: zamknięcie w trakcie przerwy i serii |
 | 17 | Notatka treningu | Nic | Ekran treningu; później Historia i eksport | `e2e/app.spec.ts`: notatka zostaje po ponownym otwarciu |
+| 18 | Wpisane, niezaliczone kg, powtórzenia i RIR (trening na żywo) | Cel pokazywany na ekranie; po „Seria zrobiona” stają się serią (wiersz 1) | Ekran treningu, także po ponownym otwarciu | `e2e/app.spec.ts`: liczby zostają po przeładowaniu, a seria nie jest jeszcze zapisana |
