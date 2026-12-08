@@ -84,3 +84,4 @@
 | 2026-12-08 | E6 | Część 2: waga, redukcja, kopia, skoki |
 | 2026-12-08 | E6 | Etap zaakceptowany |
 | 2026-12-08 | Edytor | Edytor planu przed E7 |
+| 2026-12-08 | Edytor | Poprawka: dwie szybkie zmiany w edytorze nie nadpisują się (złapały to testy na GitHubie) |

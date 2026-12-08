@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { updateSettings, type Data } from './db'
-import { exercises, LIMIT, newItem, plans, resize, without, type Plan, type PlanItem } from './plan'
+import { exercises, LIMIT, newItem, pdfPlans, plans, resize, without, type Plan, type PlanItem } from './plan'
 import { ConfirmButton, Screen } from './ui'
 
 type Props = { data: Data; run: (write: () => Promise<void>) => void; themeSwitch: ReactNode; onBack: () => void }
@@ -14,8 +14,10 @@ export default function PlanEditor({ data, run, themeSwitch, onBack }: Props) {
   const [adding, setAdding] = useState('')
   const items = plans.find((p) => p.id === id)!.items
   const changed = data.settings.plans?.[id] !== undefined
-  const save = (next: PlanItem[]) => run(() => updateSettings({ plans: { ...data.settings.plans, [id]: next } }))
-  const change = (code: string, part: Partial<PlanItem>) => save(items.map((i) => (i.code === code ? { ...i, ...part } : i)))
+  // zmiany liczone od tego, co jest w bazie, nie od tego, co akurat widać na ekranie
+  const save = (next: (items: PlanItem[]) => PlanItem[]) =>
+    run(() => updateSettings((s) => ({ plans: { ...s.plans, [id]: next(s.plans?.[id] ?? structuredClone(pdfPlans.find((p) => p.id === id)!.items)) } })))
+  const change = (code: string, part: (item: PlanItem) => Partial<PlanItem>) => save((list) => list.map((i) => (i.code === code ? { ...i, ...part(i) } : i)))
   const free = Object.values(exercises).filter((e) => !items.some((i) => i.exercise === e.id))
   const full = items.length >= LIMIT.exercises
 
@@ -44,11 +46,11 @@ export default function PlanEditor({ data, run, themeSwitch, onBack }: Props) {
             <div className="choices">
               <ConfirmButton
                 confirm="Tapnij jeszcze raz: przywróć"
-                onConfirm={() => run(() => {
-                  const own = { ...data.settings.plans }
+                onConfirm={() => run(() => updateSettings((s) => {
+                  const own = { ...s.plans }
                   delete own[id]
-                  return updateSettings({ plans: own })
-                })}
+                  return { plans: own }
+                }))}
               >
                 Przywróć plan z PDF
               </ConfirmButton>
@@ -66,21 +68,21 @@ export default function PlanEditor({ data, run, themeSwitch, onBack }: Props) {
           <section className="tile" key={item.code} aria-label={`${item.code} ${name}`}>
             <h2>{item.code} {name}</h2>
             <div className="fields">
-              {select('Serie', item.rir.length, range(1, LIMIT.sets), (v) => change(item.code, { rir: resize(item.rir, Number(v)) }))}
-              {select('Powt. od', item.reps[0], range(1, 30), (v) => change(item.code, { reps: [Number(v), Math.max(Number(v), item.reps[1])] }))}
-              {select('Powt. do', item.reps[1], range(1, 30), (v) => change(item.code, { reps: [Math.min(Number(v), item.reps[0]), Number(v)] }))}
+              {select('Serie', item.rir.length, range(1, LIMIT.sets), (v) => change(item.code, (i) => ({ rir: resize(i.rir, Number(v)) })))}
+              {select('Powt. od', item.reps[0], range(1, 30), (v) => change(item.code, (i) => ({ reps: [Number(v), Math.max(Number(v), i.reps[1])] })))}
+              {select('Powt. do', item.reps[1], range(1, 30), (v) => change(item.code, (i) => ({ reps: [Math.min(Number(v), i.reps[0]), Number(v)] })))}
               {item.rir.map((rir, n) => (
-                <span key={n}>{select(`RIR S${n + 1}`, rir, ['0', '1', '2', '3', '4'], (v) => change(item.code, { rir: item.rir.map((r, i) => (i === n ? v : r)) }))}</span>
+                <span key={n}>{select(`RIR S${n + 1}`, rir, ['0', '1', '2', '3', '4'], (v) => change(item.code, (i) => ({ rir: i.rir.map((r, at) => (at === n ? v : r)) })))}</span>
               ))}
               <span className="full">
                 {firstOfPair
                   ? <p className="muted">Superseria z {partner.code}: przerwę po parze ustawiasz przy {partner.code}.</p>
-                  : select('Przerwa (od niej liczy timer)', item.rest[0], REST, (v) => change(item.code, { rest: [Number(v), Number(v)] }), (v) => restText(Number(v)))}
+                  : select('Przerwa (od niej liczy timer)', item.rest[0], REST, (v) => change(item.code, () => ({ rest: [Number(v), Number(v)] })), (v) => restText(Number(v)))}
               </span>
             </div>
             {items.length > 1 && (
               <div className="choices">
-                <ConfirmButton confirm="Tapnij jeszcze raz: usuń z planu" onConfirm={() => save(without(items, item.code))}>Usuń z planu</ConfirmButton>
+                <ConfirmButton confirm="Tapnij jeszcze raz: usuń z planu" onConfirm={() => save((list) => without(list, item.code))}>Usuń z planu</ConfirmButton>
               </div>
             )}
           </section>
@@ -100,7 +102,7 @@ export default function PlanEditor({ data, run, themeSwitch, onBack }: Props) {
               </select>
             </label>
             <div className="choices">
-              <button disabled={!adding} onClick={() => { save([...items, newItem(id, adding, items)]); setAdding('') }}>Dodaj na koniec</button>
+              <button disabled={!adding} onClick={() => { save((list) => (list.length < LIMIT.exercises ? [...list, newItem(id, adding, list)] : list)); setAdding('') }}>Dodaj na koniec</button>
             </div>
           </>
         )}

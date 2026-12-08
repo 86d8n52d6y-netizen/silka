@@ -55,9 +55,11 @@ export async function saveWeighing(weighing: Weighing) {
 export async function deleteWeighing(date: string) {
   await (await db()).delete('weighings', date)
 }
-export async function updateSettings(patch: Partial<Settings>) {
+// Zmiana zależna od poprzedniej wartości musi być funkcją: dwie szybkie zmiany nie mogą się nadpisać.
+export async function updateSettings(change: Partial<Settings> | ((current: Settings) => Partial<Settings>)) {
   const tx = (await db()).transaction('settings', 'readwrite')
-  await tx.store.put({ ...(await tx.store.get('app')), ...patch }, 'app')
+  const current: Settings = (await tx.store.get('app')) ?? {}
+  await tx.store.put({ ...current, ...(typeof change === 'function' ? change(current) : change) }, 'app')
   await tx.done
 }
 

@@ -106,11 +106,14 @@ function StepField({ id, data, run }: { id: string; data: Data; run: Props['run'
           const value = e.target.value
           setText(value)
           const kg = parseKg(value)
-          const steps = { ...data.settings.steps }
-          if (value.trim() === '') delete steps[id]
-          else if (kg > 0 && kg <= 20) steps[id] = kg
-          else return
-          run(() => updateSettings({ steps }))
+          const empty = value.trim() === ''
+          if (!empty && !(kg > 0 && kg <= 20)) return
+          run(() => updateSettings((s) => {
+            const steps = { ...s.steps }
+            if (empty) delete steps[id]
+            else steps[id] = kg
+            return { steps }
+          }))
         }}
       />
     </label>
