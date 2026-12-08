@@ -69,6 +69,22 @@ progress::-moz-progress-bar { background: var(--hi); }
 .advice [role="group"] { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-top: .5rem; }
 .advice button { min-height: 44px; padding: .4rem .5rem; border-radius: 3rem; border: 1px solid var(--accent); background: none; font-weight: 600; }
 .advice button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
+.back { min-height: 44px; padding: 0 1.1rem; border-radius: 3rem; border: 1px solid var(--accent); background: none; font-weight: 600; }
+.chart { margin: .75rem 0; }
+.chart figcaption b { display: block; font-size: 1.35rem; }
+.chart figcaption span { font-size: .85rem; }
+.chart svg { display: block; width: 100%; height: auto; margin-top: .5rem; }
+.chart text { fill: var(--muted); font-size: 11px; }
+.chart .grid { stroke: var(--rule); stroke-width: 1; }
+.chart .line { fill: none; stroke: var(--hi); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .dot { fill: var(--hi); stroke: var(--glass); stroke-width: 2; }
+.chart .hit { fill: transparent; cursor: pointer; }
+.workout { margin-top: .5rem; border-bottom: 1px solid var(--rule); }
+.setrow { display: grid; grid-template-columns: 3.5rem 1fr 1fr auto; align-items: end; gap: .5rem; margin-bottom: .5rem; }
+.setrow > span { align-self: center; font-weight: 700; }
+.setrow label { font-size: .85rem; color: var(--muted); }
+.setrow input { color: var(--ink); }
+.setrow button { min-height: 44px; min-width: 44px; padding: 0 .75rem; border-radius: 3rem; border: 1px solid var(--accent); background: none; font-weight: 600; }
 .verdict { margin-top: .75rem; font-weight: 600; text-align: center; }
 .swap, .note, .kgfield { display: block; margin-top: .5rem; font-weight: 600; }
 .hero .kgfield input { font-size: 2.5rem; font-weight: 800; color: var(--hi); margin: .25rem 0; }

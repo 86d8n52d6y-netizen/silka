@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { load, type Data } from './db'
+import History from './History'
 import Home from './Home'
 import Workout from './Workout'
 
@@ -18,6 +19,7 @@ export function ThemeSwitch({ theme, onPick }: { theme: Theme; onPick: (t: Theme
 export default function App() {
   const [data, setData] = useState<Data>()
   const [error, setError] = useState('')
+  const [screen, setScreen] = useState<'start' | 'historia'>('start')
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('silka-motyw') === 'zolty' ? 'zolty' : 'granat'))
   const saving = useRef(Promise.resolve())
 
@@ -52,7 +54,9 @@ export default function App() {
       {error && <p className="error" role="alert">{error}</p>}
       {data && (active
         ? <Workout key={active.id} workout={active} data={data} run={run} themeSwitch={themeSwitch} />
-        : <Home data={data} run={run} themeSwitch={themeSwitch} />)}
+        : screen === 'historia'
+          ? <History data={data} run={run} themeSwitch={themeSwitch} onBack={() => setScreen('start')} />
+          : <Home data={data} run={run} themeSwitch={themeSwitch} onHistory={() => { scrollTo(0, 0); setScreen('historia') }} />)}
     </>
   )
 }

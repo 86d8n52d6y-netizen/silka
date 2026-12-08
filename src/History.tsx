@@ -1,0 +1,85 @@
+import { useState, type ReactNode } from 'react'
+import Chart from './Chart'
+import { deleteSet, deleteWorkout, updateSet, type Data, type Logged } from './db'
+import { history, record } from './logic'
+import { exercises, plans } from './plan'
+import { dayText, kgText, parseKg } from './format'
+import { ConfirmButton } from './ui'
+
+type Props = { data: Data; run: (write: () => Promise<void>) => void; themeSwitch: ReactNode; onBack: () => void }
+
+export default function History({ data, run, themeSwitch, onBack }: Props) {
+  // ćwiczenia z historią, ostatnio robione na początku
+  const done = [...new Set(data.sets.filter((s) => !s.warmup).sort((a, b) => b.time - a.time).map((s) => s.exercise))]
+  const [chosen, setChosen] = useState<string>()
+  const exercise = chosen && done.includes(chosen) ? chosen : done[0]
+  const points = exercise
+    ? history(data.sets, exercise).map((sets) => {
+        const top = [...sets].sort((a, b) => b.kg - a.kg || b.reps - a.reps)[0]
+        return { time: sets[0].time, kg: top.kg, reps: top.reps }
+      })
+    : []
+  const best = exercise ? record(data.sets, exercise) : undefined
+
+  return (
+    <main>
+      <header className="bar glass">
+        <div className="barrow">
+          {themeSwitch}
+          <button className="back" onClick={onBack}>Wróć</button>
+        </div>
+      </header>
+      <h1>Historia</h1>
+      {data.workouts.length === 0 && <p className="muted">Tu pojawią się Twoje treningi i wykresy po pierwszej zapisanej serii.</p>}
+      {exercise && (
+        <section className="tile" aria-label="Postęp w ćwiczeniu">
+          <label className="swap">
+            Ćwiczenie
+            <select value={exercise} onChange={(e) => setChosen(e.target.value)}>
+              {done.map((id) => <option key={id} value={id}>{exercises[id].name}</option>)}
+            </select>
+          </label>
+          <Chart key={exercise} points={points} />
+          {best && <p>Rekord: <b>{kgText(best.kg)} kg × {best.reps}</b>, {dayText(best.time)}</p>}
+        </section>
+      )}
+      {[...data.workouts].reverse().map((w) => {
+        const sets = data.sets.filter((s) => s.workout === w.id).sort((a, b) => a.time - b.time)
+        const name = plans.find((p) => p.id === w.plan)!.name
+        return (
+          <details className="workout" key={w.id}>
+            <summary>{dayText(w.start)} · {w.plan === 'awaryjny' ? 'Awaryjny' : name} · serie: {sets.filter((s) => !s.warmup).length}</summary>
+            {[...new Set(sets.map((s) => s.exercise))].map((id) => (
+              <section key={id} aria-label={exercises[id].name}>
+                <h2>{exercises[id].name}</h2>
+                {sets.filter((s) => s.exercise === id).map((s) => <SetRow key={s.id} set={s} run={run} />)}
+              </section>
+            ))}
+            {w.note && <p className="muted">Notatka: {w.note}</p>}
+            <div className="choices">
+              <ConfirmButton confirm="Tapnij jeszcze raz: usuń na stałe" onConfirm={() => run(() => deleteWorkout(w.id))}>Usuń ten trening</ConfirmButton>
+            </div>
+          </details>
+        )
+      })}
+    </main>
+  )
+}
+
+/** Poprawka zapisanej serii; wszystko (rekordy, cele, wykres) liczy się z niej od nowa. */
+function SetRow({ set, run }: { set: Logged; run: Props['run'] }) {
+  const [kg, setKg] = useState(kgText(set.kg))
+  const [reps, setReps] = useState(String(set.reps))
+  const name = `${set.warmup ? 'Rozgrzewka' : 'S' + set.number}`
+  const save = (kgValue: number, repsValue: number) => {
+    if (Number.isFinite(kgValue) && kgValue >= 0 && Number.isInteger(repsValue) && repsValue >= 0) run(() => updateSet({ ...set, kg: kgValue, reps: repsValue }))
+  }
+  return (
+    <div className="setrow">
+      <span>{name}</span>
+      <label>kg<input inputMode="decimal" aria-label={`${name} kg`} value={kg} onChange={(e) => { setKg(e.target.value); save(parseKg(e.target.value), parseKg(reps)) }} /></label>
+      <label>powt.<input inputMode="numeric" aria-label={`${name} powt.`} value={reps} onChange={(e) => { setReps(e.target.value); save(parseKg(kg), parseKg(e.target.value)) }} /></label>
+      <ConfirmButton confirm="Na pewno?" onConfirm={() => run(() => deleteSet(set.id!))}>Usuń</ConfirmButton>
+    </div>
+  )
+}

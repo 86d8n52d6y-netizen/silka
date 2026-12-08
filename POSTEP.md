@@ -29,14 +29,16 @@
   - [x] Decyzje: cel +1 powt., superseria 90–120 s po parze, timer od dolnej granicy, 0,6–0,7 kg = nic nie zmieniaj
   - [x] Progresja, objętość, rekordy, przebieg treningu, Strażnik, protokół 14 dni (`src/logic.ts`), testy wierszy 1–12 mapy
   - [x] Przykłady i przyjęte interpretacje zaakceptowane (2026-12-08)
-- [ ] E5 Trening na żywo z timerem
+- [x] E5 Trening na żywo z timerem
   - [x] Decyzja: koniec przerwy to tylko błysk (bez dźwięku)
   - [x] Ekran startowy, trening, superserie, zamienniki, rozgrzewka, „Inny wynik”, cofnięcie serii, notatka, ostrzeżenie 48 h, trening awaryjny
   - [x] Zapis po każdej serii (IndexedDB), ekran nie gaśnie, motywy Granat i Żółty; makieta usunięta
   - [x] Testy: Vitest 32/32, Playwright 13/13 (offline tylko w Chrome)
-  - [ ] Test na iPhonie i siłowni, akceptacja
+  - [x] Sprawdzone na iPhonie, zaakceptowane (2026-12-08)
   - Poza E5, do zaplanowania: edytor planu (moduł 1), ekran Strażnika z włączaniem redukcji i masy
 - [ ] E6 Historia, waga, kopia
+  - [x] Część 1: historia, wykresy, rekordy, poprawianie i usuwanie serii oraz treningów
+  - [ ] Część 2: waga, ekran redukcji (Strażnik), kopia danych, dokładne skoki ciężaru
 - [ ] E7 Test 14 dni na siłowni
 - [ ] E8 Rozszerzenia (opcjonalne)
 - [ ] E9 Pełen test aplikacji
@@ -73,3 +75,4 @@
 | 2026-12-08 | E5 | Poprawka: trening bez serii nie zostaje w pamięci |
 | 2026-12-08 | E5 | Prośba z testu: wpisane liczby serii zapisują się same |
 | 2026-12-08 | E5 | Prośba z testu: podpowiedź „zostaw / dołóż” z wyborem; wykresy zostają w E6 |
+| 2026-12-08 | E6 | Część 1: historia z wykresem i usuwaniem |
