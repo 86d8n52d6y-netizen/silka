@@ -25,10 +25,10 @@
   - [x] Akceptacja makiety: zawsze ciemny, motywy Granat i Żółty (2026-12-08)
   - [x] Usunięte odrzucone makiety (została `public/design/index.html`)
   - [x] `DESIGN.md` (przegląd impeccable przed E5)
-- [ ] E4 Logika i testy Vitest
+- [x] E4 Logika i testy Vitest
   - [x] Decyzje: cel +1 powt., superseria 90–120 s po parze, timer od dolnej granicy, 0,6–0,7 kg = nic nie zmieniaj
   - [x] Progresja, objętość, rekordy, przebieg treningu, Strażnik, protokół 14 dni (`src/logic.ts`), testy wierszy 1–12 mapy
-  - [ ] Sprawdzenie przykładów i akceptacja
+  - [x] Przykłady i przyjęte interpretacje zaakceptowane (2026-12-08)
 - [ ] E5 Trening na żywo z timerem
 - [ ] E6 Historia, waga, kopia
 - [ ] E7 Test 14 dni na siłowni
@@ -62,3 +62,4 @@
 | 2026-12-08 | E3 | Kolory: zawsze ciemny, dwa motywy do wyboru (Granat jak Gabinet — jednorazowo odczytane style za zgodą — oraz czarny z żółtym); zastępuje żółto-granatową |
 | 2026-12-08 | E3 | Etap zaakceptowany, `DESIGN.md` |
 | 2026-12-08 | E4 | Obliczenia i testy Vitest 29/29, przykłady do sprawdzenia |
+| 2026-12-08 | E4 | Etap zaakceptowany |
