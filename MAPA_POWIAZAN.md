@@ -37,3 +37,4 @@ Przyjęte w E4: skok = najmniejszy z zakresu PDF (dokładny w E6); „spadek” 
 | 19 | Faza: wyłączona, redukcja, masa; start; data deloadu (ekran „Redukcja i masa”) | Sygnały i kalendarz tylko przy redukcji | Start, ekran fazy | `e2e/app.spec.ts`: bez fazy brak sygnału, po włączeniu jest |
 | 20 | Własny skok kg dla ćwiczenia („Kopia i skoki”) | Propozycję „Dołóż” i przyciski −/+ | Ekran treningu | `src/backup.test.ts`, `e2e/app.spec.ts`: skok 2,5 daje 107,5 |
 | 21 | Data ostatniej kopii | Przypomnienie po 7 dniach | Start, „Kopia i skoki” | `src/backup.test.ts`: granice 7 dni |
+| 22 | Własny plan z edytora (`src/PlanEditor.tsx`): serie, powtórzenia, RIR, przerwa, lista, kolejność i superserie, własne ćwiczenia (`settings.custom`, nigdy nie kasowane) | Cele, kolejność serii, timer, limit 7 × 3; PDF zostaje do przywrócenia | Trening, „Zobacz plan”, kopia danych | `src/plan.test.ts`, `src/backup.test.ts`, `e2e/app.spec.ts`: zmiana serii i przerwy widoczna w treningu |

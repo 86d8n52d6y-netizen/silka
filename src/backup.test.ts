@@ -2,14 +2,14 @@
 import { describe, expect, test } from 'vitest'
 import { backupDue, parseBackup, toBackup, toCsv } from './backup'
 import type { Data } from './db'
-import { applySteps, exercises } from './plan'
+import { applyCustom, applySteps, exercises } from './plan'
 
 const day = (n: number) => new Date(2027, 2, n, 18).getTime()
 const data: Data = {
   workouts: [{ id: 'w1', plan: 'A', start: day(1), end: day(1) + 5, note: 'ok', swaps: { A1: 'hack-squat' } }],
   sets: [{ id: 1, workout: 'w1', item: 'A1', number: 1, exercise: 'hack-squat', kg: 62.5, reps: 8, rir: 2, time: day(1) }],
   weighings: [{ date: '2027-03-01', kg: 80.4 }],
-  settings: { phase: 'redukcja', phaseStart: '2027-03-01', steps: { suwnica: 2.5 } },
+  settings: { phase: 'redukcja', phaseStart: '2027-03-01', steps: { suwnica: 2.5 }, plans: { A: [{ code: 'A1', exercise: 'suwnica', reps: [6, 10], rir: ['2', '1'], rest: [120, 120] }] } },
 }
 
 describe('kopia', () => {
@@ -29,6 +29,9 @@ describe('kopia', () => {
       broken((d) => (d.workouts[0].plan = 'C')),
       broken((d) => (d.weighings[0].date = '1 marca')),
       broken((d) => delete d.sets),
+      broken((d) => (d.settings.plans = { C: [] })),
+      broken((d) => (d.settings.plans = { A: Array(8).fill({ code: 'A1', exercise: 'suwnica', reps: [6, 10], rir: ['1'], rest: [60, 60] }) })),
+      broken((d) => (d.settings.plans = { A: [{ code: 'A1', exercise: 'suwnica', reps: [6, 10], rir: ['1', '1', '1', '1'], rest: [60, 60] }] })),
     ]) expect(() => parseBackup(file)).toThrow('To nie jest poprawna kopia Siłki.')
   })
   test('CSV: średniki i przecinki dziesiętne', () => {
@@ -41,6 +44,17 @@ describe('kopia', () => {
     expect(backupDue({ ...data, settings: { lastExport: day(8) } }, day(14))).toBe(false)
     expect(backupDue({ ...data, workouts: [], weighings: [] }, day(30))).toBe(false)
   })
+})
+
+test('kopia z własnym ćwiczeniem: przechodzi; bez jego definicji jest odrzucana', () => {
+  const own = { id: 'wlasne-1', name: '=Test', step: '+1 kg', stepKg: 1, direct: ['biceps' as const], own: { reps: [7, 9] as [number, number], rir: ['1'], rest: [60, 60] as [number, number] } }
+  const withOwn: Data = { ...data, sets: [{ ...data.sets[0], exercise: 'wlasne-1' }], settings: { custom: [own] } }
+  expect(parseBackup(toBackup(withOwn))).toEqual(withOwn)
+  expect(() => parseBackup(toBackup({ ...withOwn, settings: {} }))).toThrow()
+  expect(() => parseBackup(toBackup({ ...withOwn, settings: { custom: [{ ...own, id: 'suwnica' }] } }))).toThrow()
+  applyCustom([own])
+  expect(toCsv(withOwn)).toContain(`"'=Test"`)
+  applyCustom()
 })
 
 test('własny skok zastępuje ten z planu, a puste przywraca plan', () => {

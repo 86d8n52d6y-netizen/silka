@@ -1,7 +1,7 @@
 // Dane tylko na telefonie (IndexedDB). Seria i stan treningu zapisują się w jednej transakcji.
 import { openDB, type IDBPDatabase } from 'idb'
 import type { SetLog, Weighing } from './logic'
-import type { Plan } from './plan'
+import type { Exercise, OwnPlans, Plan } from './plan'
 
 export type Workout = {
   id: string
@@ -23,6 +23,8 @@ export type Settings = {
   lastDeload?: string
   lastExport?: number
   steps?: Record<string, number> // własny skok kg dla ćwiczenia
+  plans?: OwnPlans // zmiany z edytora planu
+  custom?: Exercise[] // ćwiczenia dodane przez użytkownika
 }
 export type Data = { workouts: Workout[]; sets: Logged[]; weighings: Weighing[]; settings: Settings }
 
@@ -54,9 +56,11 @@ export async function saveWeighing(weighing: Weighing) {
 export async function deleteWeighing(date: string) {
   await (await db()).delete('weighings', date)
 }
-export async function updateSettings(patch: Partial<Settings>) {
+// Zmiana zależna od poprzedniej wartości musi być funkcją: dwie szybkie zmiany nie mogą się nadpisać.
+export async function updateSettings(change: Partial<Settings> | ((current: Settings) => Partial<Settings>)) {
   const tx = (await db()).transaction('settings', 'readwrite')
-  await tx.store.put({ ...(await tx.store.get('app')), ...patch }, 'app')
+  const current: Settings = (await tx.store.get('app')) ?? {}
+  await tx.store.put({ ...current, ...(typeof change === 'function' ? change(current) : change) }, 'app')
   await tx.done
 }
 
