@@ -56,3 +56,4 @@
 | 2026-12-08 | E3 | `PRODUCT.md`, 5 makiet kierunków z działającą przerwą |
 | 2026-12-08 | E3 | Wybrana Tablica odjazdów; makieta z pierścieniem, żółto-granatowa |
 | 2026-12-08 | E3 | Makieta: wyraźniejszy Liquid Glass (pasek górny i dolny, przyciski, tarcza w pierścieniu) |
+| 2026-12-08 | E3 | Kolory: zawsze ciemny, dwa motywy do wyboru (Granat jak Gabinet — jednorazowo odczytane style za zgodą — oraz czarny z żółtym); zastępuje żółto-granatową |
