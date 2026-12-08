@@ -14,7 +14,7 @@ Jedna osoba, która trenuje na siłowni FBW A i B w fazie redukcji. Telefon trzy
 
 ## Product Purpose
 
-Prowadzi trening: pokazuje cel następnej serii, zapisuje serię jednym tapnięciem, odlicza przerwę i podpowiada ciężar na następny raz. Sukces: zapis serii bez zastanawiania się i bez utraty danych.
+Prowadzi trening: pokazuje cel następnej serii, zapisuje serię dwoma tapnięciami (start i koniec), odlicza przerwę i podpowiada ciężar na następny raz. Sukces: zapis serii bez zastanawiania się i bez utraty danych.
 
 ## Positioning
 
@@ -39,7 +39,7 @@ Nazwa robocza „Siłka”. Teksty krótkie, po polsku, w drugiej osobie.
 
 ## Product Principles
 
-1. Seria zgodna z celem to jedno tapnięcie.
+1. Seria zgodna z celem to dwa tapnięcia: „Zaczynam serię” i „Seria zrobiona”; edycja tylko przy odstępstwie.
 2. Zapis po każdej serii, nie na końcu treningu.
 3. Aplikacja pokazuje regułę i jej źródło, decyzja zostaje u użytkownika.
 4. Bez funkcji, o które użytkownik nie prosił.

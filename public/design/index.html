@@ -1,9 +1,195 @@
 <!doctype html>
-<html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>Kierunki · makiety Siłki</title>
-<link rel="stylesheet" href="base.css"><style>
-:root { --bg:#fff; --ink:#16181c; --accent:#1f4e89; --on-accent:#fff; --line:#d4d8de; }
-@media (prefers-color-scheme: dark) { :root { --bg:#14161a; --ink:#eef0f3; --accent:#8fbcf2; --on-accent:#0c1a2c; --line:#343942; } }
-body { padding-bottom: 2rem; } h1 { margin: 1rem 0 .5rem; }
-ul { list-style: none; padding: 0; } li { border-bottom: 1px solid var(--line); }
-li a { display: block; padding: .9rem 0; text-decoration: none; } li b { display: block; font-size: 1.15rem; color: var(--accent); }
-</style></head><body><main><h1>5 kierunków wyglądu</h1><p>Otwórz każdy, tapnij „Seria zrobiona” i zobacz przerwę. Liczby są przykładowe.</p><ul><li><a href="1-dziennik.html"><b>Dziennik</b><span>Kratka i tabela jak w Twoim PDF. Polecany.</span></a></li><li><a href="2-talerze.html"><b>Talerze</b><span>Ciężar jako kolorowe talerze na sztandze.</span></a></li><li><a href="3-tablica.html"><b>Tablica odjazdów</b><span>Co teraz i co za chwilę, jak na dworcu.</span></a></li><li><a href="4-baltyk.html"><b>Bałtyk</b><span>Woda podnosi się i ciemnieje z każdą serią.</span></a></li><li><a href="5-ring.html"><b>Ring</b><span>Zegar rund: duży pierścień i trzy lampki.</span></a></li></ul><p>Żaden nie pasuje? Zrobię zwykły wygląd na listach, jak w Strong i Hevy.</p></main></body></html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tablica odjazdów · makieta Siłki</title>
+<style>
+/* Makieta E3 (tymczasowa): przykładowa seria 2 z 3 na A1, liczby zmyślone. */
+:root {
+  color-scheme: light dark;
+  --yellow: #ffd60a; --navy: #0b1d55;
+  --bg: var(--yellow); --ink: var(--navy); --hi: var(--navy); --muted: #25356b; --rule: var(--navy);
+  --accent: var(--navy); --on-accent: var(--yellow); --glass: #fff0a3; --track: #e3bd00; --fill: #fff0a3;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: var(--navy); --ink: #fff; --hi: var(--yellow); --muted: #c3cdf0; --rule: #3a4c8a;
+    --accent: var(--yellow); --on-accent: var(--navy); --glass: #22357a; --track: #22377c; --fill: #3d57a8;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { font-size: 106.25%; -webkit-text-size-adjust: 100%; }
+@supports (font: -apple-system-body) { html { font: -apple-system-body; } }
+body {
+  margin: 0; min-height: 100dvh; line-height: 1.35;
+  font-family: system-ui, -apple-system, sans-serif; font-variant-numeric: tabular-nums;
+  background: var(--bg); color: var(--ink);
+  padding: max(.5rem, env(safe-area-inset-top)) 1rem calc(10rem + env(safe-area-inset-bottom));
+}
+::selection { background: var(--accent); color: var(--on-accent); }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+p, h1 { margin: 0; }
+h1 { font-size: 1.35rem; line-height: 1.15; text-wrap: balance; margin-top: .75rem; }
+button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+.top { text-align: right; font-weight: 600; }
+.progress { display: flex; align-items: center; gap: .75rem; margin-top: .5rem; font-size: .85rem; }
+progress { flex: 1; height: .5rem; appearance: none; border: 0; border-radius: 1rem; overflow: hidden; background: var(--track); }
+progress::-webkit-progress-bar { background: var(--track); }
+progress::-webkit-progress-value { background: var(--hi); transition: width .4s ease-out; }
+progress::-moz-progress-bar { background: var(--hi); }
+
+/* stany: gotowość → .work (seria) → .rest (przerwa) */
+body:not(.work) .work-only, body:not(.rest) .rest-only, body.work .ready-only, body.rest .ready-only, body.rest .set-only { display: none !important; }
+
+.hero { border-block: 4px solid var(--rule); padding: .75rem 0; margin-top: .75rem; }
+.target { font-size: min(4.5rem, 20vw); font-weight: 800; letter-spacing: -.03em; line-height: 1; white-space: nowrap; color: var(--hi); margin: .25rem 0; }
+.target small { font-size: .35em; font-weight: 600; letter-spacing: 0; margin: 0 .35rem 0 .15rem; }
+.ring { position: relative; width: min(100%, 20rem); aspect-ratio: 1; margin: 0 auto; display: grid; place-content: center; text-align: center; font-size: .9rem; }
+.ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.ring circle { fill: none; stroke-width: 7; stroke: var(--track); }
+.ring .arc { stroke: var(--hi); stroke-dasharray: 100; }
+.work .ring .arc { stroke-dashoffset: calc(100 - var(--turn, 0) * 100); transition: stroke-dashoffset .25s linear; }
+.rest .ring .arc { stroke-dashoffset: calc(100 - var(--left, 1) * 100); transition: stroke-dashoffset .25s linear; }
+.ring > div { position: relative; padding: 0 1.25rem; }
+.ring .target { font-size: min(3.5rem, 14vw); }
+.ring [data-time] { font-size: min(5rem, 20vw); }
+
+table { width: 100%; border-collapse: collapse; }
+th, td { border-bottom: 1px solid var(--rule); padding: .65rem .25rem; text-align: left; vertical-align: top; }
+thead th { font-size: .8rem; font-weight: 600; }
+th:last-child, td:last-child { text-align: right; font-weight: 700; }
+td:first-child { width: 6.5rem; white-space: nowrap; font-weight: 800; color: var(--hi); }
+td:nth-child(2) span { display: block; font-size: .85rem; color: var(--muted); }
+
+/* szkło tylko na sterowaniu; przycisk serii zmienia się w kapsułę przerwy */
+.dock {
+  position: fixed; z-index: 2; left: .75rem; right: .75rem; bottom: calc(.5rem + env(safe-area-inset-bottom));
+  padding: .5rem; border-radius: 2.25rem; display: grid; gap: .25rem;
+  background: color-mix(in srgb, var(--glass) 84%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6); backdrop-filter: blur(18px) saturate(1.6);
+  border: 1px solid color-mix(in srgb, #fff 40%, transparent); box-shadow: 0 10px 30px rgb(0 0 0 / .2);
+}
+.main {
+  position: relative; overflow: hidden; width: 100%; min-height: 4rem; border: 0; border-radius: 3rem;
+  background: var(--accent); color: var(--on-accent); font-size: 1.25rem; font-weight: 700;
+  transition: background-color .45s ease-out, color .45s ease-out, min-height .45s cubic-bezier(.16, 1, .3, 1);
+}
+.main span { position: relative; }
+.main::before { content: ''; position: absolute; inset: 0; background: var(--fill); transform-origin: left; transform: scaleX(0); }
+.rest .main { background: var(--track); color: var(--ink); min-height: 3.25rem; }
+.rest .main::before { transform: scaleX(var(--left)); transition: transform .25s linear; }
+.alt { min-height: 44px; border: 0; background: none; font-weight: 600; }
+.edit { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; padding: .25rem 0; }
+.edit[hidden] { display: none; }
+.edit div { display: flex; align-items: center; justify-content: space-between; }
+.edit button { min-width: 44px; min-height: 44px; border-radius: 2rem; border: 1px solid currentColor; background: none; font-weight: 700; }
+
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  .dock { background: var(--glass); -webkit-backdrop-filter: none; backdrop-filter: none; border-color: var(--ink); }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+<p class="top">Trening A · A1</p>
+<div class="progress"><progress max="21" value="1" aria-label="Postęp treningu"></progress><span><b data-done>1</b> z 21 serii</span></div>
+<h1>Wypychanie nóg na suwnicy</h1>
+<section class="hero" aria-label="Aktualna seria">
+  <div class="ready-only">
+    <p>Seria <b data-set>2</b> z 3 · RIR <b data-rir>2</b></p>
+    <p class="target"><b data-kg>120</b><small>kg</small>× <b data-reps>8</b></p>
+    <p>Ostatnio: 120 kg × 8, 8, 7</p>
+  </div>
+  <div class="work-only ring">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle class="arc" cx="50" cy="50" r="46" pathLength="100"/></svg>
+    <div>
+      <p>Seria <b data-set></b> z 3 · RIR <b data-rir></b></p>
+      <p class="target"><b data-kg></b><small>kg</small>× <b data-reps></b></p>
+      <p>Czas serii <b role="timer" data-elapsed>0:00</b></p>
+    </div>
+  </div>
+  <div class="rest-only ring">
+    <svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46"/><circle class="arc" cx="50" cy="50" r="46" pathLength="100"/></svg>
+    <div>
+      <p>Przerwa</p>
+      <p class="target" role="timer" data-time>3:00</p>
+      <p>Następna: seria <span data-set></span>,<br><span data-kg></span> kg × <span data-reps></span></p>
+    </div>
+  </div>
+</section>
+<table>
+  <thead><tr><th scope="col">Kiedy</th><th scope="col">Następne</th><th scope="col">Seria</th></tr></thead>
+  <tbody>
+    <tr><td><span class="set-only">potem</span><span class="rest-only" data-time></span></td><td>Suwnica<span><b data-kg></b> kg × 6–10 powt.</span></td><td>3/3</td></tr>
+    <tr><td>ok. 7 min</td><td>Wyciskanie skos<span>A2 · 6–10 powt.</span></td><td>1/3</td></tr>
+    <tr><td>ok. 17 min</td><td>Podciąganie<span>A3 · 6–10 powt.</span></td><td>1/3</td></tr>
+    <tr><td>ok. 25 min</td><td>Uginanie siedząc<span>A4 · 8–12 powt.</span></td><td>1/3</td></tr>
+  </tbody>
+</table>
+</main>
+<div class="dock">
+  <div class="edit" id="edit" hidden>
+    <div><button data-k="kg" data-d="-5" aria-label="5 kg mniej">−5</button><span><b data-kg></b> kg</span><button data-k="kg" data-d="5" aria-label="5 kg więcej">+5</button></div>
+    <div><button data-k="reps" data-d="-1" aria-label="1 powtórzenie mniej">−1</button><span><b data-reps></b> powt.</span><button data-k="reps" data-d="1" aria-label="1 powtórzenie więcej">+1</button></div>
+  </div>
+  <button class="main" id="main"><span class="ready-only">Zaczynam serię</span><span class="work-only">Seria zrobiona</span><span class="rest-only">Pomiń przerwę</span></button>
+  <button class="alt set-only" id="alt" aria-expanded="false" aria-controls="edit">Inny wynik</button>
+</div>
+<script>
+const REST = 180
+const all = (s) => document.querySelectorAll(s)
+const put = (k, v) => all(`[data-${k}]`).forEach((el) => (el.textContent = v))
+const root = document.documentElement, body = document.body
+const edit = document.getElementById('edit'), alt = document.getElementById('alt'), main = document.getElementById('main')
+let set = 2, done = 1, kg = 120, reps = 8, timer
+
+const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+function paint() {
+  put('kg', kg); put('reps', reps); put('set', Math.min(set, 3)); put('rir', set < 3 ? 2 : 1); put('done', done)
+  document.querySelector('progress').value = done
+}
+// czas liczony od znacznika zegara, więc nie gubi się po uśpieniu ekranu
+function every(fn) { clearInterval(timer); fn(); timer = setInterval(fn, 250) }
+
+function work() {
+  const start = Date.now()
+  body.classList.add('work')
+  every(() => {
+    const s = Math.floor((Date.now() - start) / 1000)
+    put('elapsed', clock(s))
+    root.style.setProperty('--turn', (s % 60) / 60) // pełne okrążenie = 1 minuta
+  })
+}
+function rest() {
+  set++; done++; paint()
+  edit.hidden = true; alt.setAttribute('aria-expanded', 'false')
+  const end = Date.now() + REST * 1000
+  body.classList.replace('work', 'rest')
+  every(() => {
+    const left = Math.max(0, Math.ceil((end - Date.now()) / 1000))
+    put('time', clock(left))
+    root.style.setProperty('--left', left / REST)
+    if (!left) ready()
+  })
+}
+function ready() {
+  clearInterval(timer)
+  if (set > 3) return location.reload() // koniec przykładu
+  body.classList.remove('rest')
+}
+
+main.onclick = () => (body.classList.contains('rest') ? ready() : body.classList.contains('work') ? rest() : work())
+alt.onclick = () => { edit.hidden = !edit.hidden; alt.setAttribute('aria-expanded', String(!edit.hidden)) }
+edit.onclick = (e) => {
+  const b = e.target.closest('button')
+  if (!b) return
+  if (b.dataset.k === 'kg') kg = Math.max(0, kg + +b.dataset.d)
+  else reps = Math.max(0, reps + +b.dataset.d)
+  paint()
+}
+paint()
+</script>
+</body>
+</html>

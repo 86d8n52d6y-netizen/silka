@@ -1,32 +1,32 @@
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test } from '@playwright/test'
 
-// Makiety E3 (tymczasowe): usunąć razem z public/design po wyborze kierunku.
-const pages = ['1-dziennik', '2-talerze', '3-tablica', '4-baltyk', '5-ring']
-
-for (const name of pages) {
-  test(`makieta ${name}: seria → przerwa, dostępna w jasnym i ciemnym`, async ({ page }) => {
-    for (const colorScheme of ['light', 'dark'] as const) {
-      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
-      await page.goto(`design/${name}.html`)
-      const axe = async () => (await new AxeBuilder({ page }).disableRules(['region']).analyze()).violations
-      expect(await axe()).toEqual([])
-      const button = page.getByRole('button', { name: 'Seria zrobiona' })
-      expect((await button.boundingBox())!.height).toBeGreaterThanOrEqual(44)
-      await button.click()
-      await expect(page.getByRole('timer')).toHaveText(/^[23]:\d\d$/)
-      expect(await axe()).toEqual([])
+// Makieta E3 (tymczasowa): usunąć razem z public/design, gdy ekran treningu powstanie w aplikacji.
+for (const colorScheme of ['light', 'dark'] as const) {
+  test(`makieta: gotowość → seria → przerwa → gotowość (${colorScheme})`, async ({ page }) => {
+    await page.clock.install()
+    await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' })
+    await page.goto('design/index.html')
+    const check = async () => {
+      expect((await new AxeBuilder({ page }).disableRules(['region']).analyze()).violations).toEqual([])
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-      await page.getByRole('button', { name: 'Pomiń przerwę' }).click()
-      await expect(page.getByText(/Seria 3 z 3/)).toBeVisible()
     }
+    const tap = (name: string) => page.getByRole('button', { name }).click()
+
+    await check()
+    await tap('Zaczynam serię')
+    await page.clock.runFor(5000)
+    await expect(page.getByRole('timer')).toHaveText('0:05')
+    await check()
+
+    await tap('Seria zrobiona')
+    await expect(page.getByText('2 z 21 serii')).toBeVisible()
+    await page.clock.runFor(1000)
+    await expect(page.getByRole('timer')).toHaveText('2:59')
+    await check()
+
+    await page.clock.runFor(180_000)
+    await expect(page.getByRole('button', { name: 'Zaczynam serię' })).toBeVisible()
+    await expect(page.getByText('Seria 3 z 3 · RIR 1').filter({ visible: true })).toBeVisible()
   })
 }
-
-test('„Inny wynik” zmienia cel i talerze', async ({ page }) => {
-  await page.goto('design/2-talerze.html')
-  await page.getByRole('button', { name: 'Inny wynik' }).click()
-  await page.getByRole('button', { name: '5 kg więcej' }).click()
-  // 125 kg → 62,5 na stronę
-  await expect(page.getByRole('list', { name: 'Talerze na stronę: 25, 25, 10, 2.5 kg' })).toBeVisible()
-})
