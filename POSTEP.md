@@ -18,13 +18,13 @@
   - [x] Ćwiczenia, plany A, B i awaryjny, skoki, wskazówki i zamienniki w `src/plan.ts`
   - [x] Test zgodności z tabelami (Vitest 6/6), plan na ekranie (Playwright 6/6)
   - [x] Akceptacja i scalenie do `main` (uzupełnienia: B1 = RDL, przerwy awaryjnego z A/B, skoki zamienników)
-- [ ] E3 Design: 5 kierunków, wybór, `DESIGN.md`
+- [x] E3 Design: 5 kierunków, wybór, `DESIGN.md`
   - [x] `PRODUCT.md` (telefon w ręce, cel serii największy, standardowy tekst)
   - [x] 5 makiet w `public/design/` (tymczasowe), Vitest 6/6, Playwright 18/18
   - [x] Wybór: 3. Tablica odjazdów, żółty + granat, duży pierścień od „Zaczynam serię” (seria = 2 tapnięcia; w E5 zamiast jednego z `PLAN.md`)
-  - [ ] Akceptacja poprawionej makiety
+  - [x] Akceptacja makiety: zawsze ciemny, motywy Granat i Żółty (2026-12-08)
   - [x] Usunięte odrzucone makiety (została `public/design/index.html`)
-  - [ ] `DESIGN.md`
+  - [x] `DESIGN.md` (przegląd impeccable przed E5)
 - [ ] E4 Logika i testy Vitest
 - [ ] E5 Trening na żywo z timerem
 - [ ] E6 Historia, waga, kopia
@@ -57,3 +57,4 @@
 | 2026-12-08 | E3 | Wybrana Tablica odjazdów; makieta z pierścieniem, żółto-granatowa |
 | 2026-12-08 | E3 | Makieta: wyraźniejszy Liquid Glass (pasek górny i dolny, przyciski, tarcza w pierścieniu) |
 | 2026-12-08 | E3 | Kolory: zawsze ciemny, dwa motywy do wyboru (Granat jak Gabinet — jednorazowo odczytane style za zgodą — oraz czarny z żółtym); zastępuje żółto-granatową |
+| 2026-12-08 | E3 | Etap zaakceptowany, `DESIGN.md` |

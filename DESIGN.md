@@ -1,0 +1,156 @@
+---
+name: Siłka
+description: Tablica odjazdów dla treningu, zawsze ciemna, ze szkłem na sterowaniu
+colors:
+  granat-tlo: "#08161f"
+  granat-tekst: "#e6f1fa"
+  granat-akcent: "#38bdf8"
+  granat-na-akcencie: "#06202f"
+  granat-przygaszony: "#8ca3b6"
+  granat-linia: "#1d3548"
+  granat-powierzchnia: "#0f2433"
+  granat-tor: "#12384f"
+  granat-wypelnienie: "#1f5675"
+  zolty-tlo: "#000000"
+  zolty-tekst: "#ffffff"
+  zolty-akcent: "#ffd60a"
+  zolty-na-akcencie: "#000000"
+  zolty-przygaszony: "#b8b8bd"
+  zolty-linia: "#2c2c2e"
+  zolty-powierzchnia: "#1c1c1e"
+  zolty-tor: "#2c2c2e"
+  zolty-wypelnienie: "#48484a"
+typography:
+  cel:
+    fontFamily: "system-ui, -apple-system, sans-serif"
+    fontSize: "min(4.5rem, 20vw)"
+    fontWeight: 800
+    lineHeight: 1
+    letterSpacing: "-0.03em"
+    fontFeature: "tnum"
+  timer:
+    fontFamily: "system-ui, -apple-system, sans-serif"
+    fontSize: "min(5rem, 20vw)"
+    fontWeight: 800
+    lineHeight: 1
+    fontFeature: "tnum"
+  tytul:
+    fontFamily: "system-ui, -apple-system, sans-serif"
+    fontSize: "1.35rem"
+    fontWeight: 700
+    lineHeight: 1.15
+  tekst:
+    fontFamily: "system-ui, -apple-system, sans-serif"
+    fontSize: "1rem"
+    lineHeight: 1.35
+  drobny:
+    fontFamily: "system-ui, -apple-system, sans-serif"
+    fontSize: "0.85rem"
+    lineHeight: 1.35
+rounded:
+  kafel: "20px"
+  pigulka: "3rem"
+  pasek: "1.5rem"
+  dok: "2.5rem"
+spacing:
+  xs: "0.25rem"
+  sm: "0.5rem"
+  md: "0.75rem"
+  lg: "1rem"
+components:
+  przycisk-serii:
+    backgroundColor: "{colors.granat-akcent}"
+    textColor: "{colors.granat-na-akcencie}"
+    rounded: "{rounded.pigulka}"
+    height: "4rem"
+  kapsula-przerwy:
+    backgroundColor: "{colors.granat-tor}"
+    textColor: "{colors.granat-tekst}"
+    rounded: "{rounded.pigulka}"
+    height: "3.25rem"
+  kafel:
+    backgroundColor: "{colors.granat-powierzchnia}"
+    textColor: "{colors.granat-tekst}"
+    rounded: "{rounded.kafel}"
+    padding: "1rem"
+---
+
+# Design System: Siłka
+
+## Overview
+
+**Creative North Star: „Tablica odjazdów”**
+
+Trening czyta się jak rozkład: co teraz, co za chwilę, która seria. Liczby są duże i stoją na spokojnym tle, a sterowanie unosi się nad nimi jako szkło. Wzór działający: `public/design/index.html` (zaakceptowany 2026-12-08).
+
+**Key Characteristics:**
+
+- Zawsze ciemny, bez względu na ustawienie telefonu.
+- Dwa motywy do wyboru: **Granat** (domyślny) i **Żółty** (czerń z żółtym).
+- Obsługa jednym kciukiem: główne działanie na dole ekranu.
+- Duży pierścień od „Zaczynam serię” do końca przerwy.
+
+## Colors
+
+Każdy motyw ma jeden akcent. Nazwy tokenów różnią się tylko przedrostkiem (`granat-` / `zolty-`); przykłady komponentów używają Granatu.
+
+- **Akcent**: cel serii, pierścień, czas w rozkładzie, przycisk serii, zaznaczony motyw.
+- **Tekst i przygaszony**: treść i opisy drugorzędne.
+- **Granat**: tło z trzema miękkimi plamami niebieskiego (radialne gradienty), treść w kaflach.
+- **Żółty**: czysta czerń bez plam i bez kafli, sekcje rozdzielone liniami.
+
+## Typography
+
+Systemowa czcionka iPhone'a, cyfry o stałej szerokości. Wagi 800 tylko dla celu i timera, 700 dla przycisków i wartości, 600 dla etykiet. Rozmiary w `rem`, żeby działał duży tekst z iOS.
+
+## Layout
+
+Jedna kolumna, marginesy `{spacing.lg}`. Od góry: szklany pasek (motyw, trening, postęp serii), nazwa ćwiczenia, pole serii, rozkład następnych ćwiczeń. Na dole stały dok z przyciskiem serii i „Inny wynik”. Treść przewija się pod paskiem i dokiem.
+
+## Elevation & Depth
+
+Dwie warstwy: treść i sterowanie ze szkłem (`.glass`: rozmycie 14px, nasycenie 1.7, jasna cienka krawędź, neutralny cień). Szkło jest imitacją Liquid Glass bez efektu soczewki. Przy zwiększonym kontraście i ograniczonej przezroczystości szkło staje się pełnym kolorem. Przy ograniczonym ruchu nie ma animacji.
+
+## Shapes
+
+Przyciski to pigułki, kafle mają `{rounded.kafel}`, pierścień i jego tarcza to koła. Cele dotyku min. 44px.
+
+## Components
+
+### Przycisk serii i kapsuła przerwy
+
+Jeden element w trzech stanach: **Zaczynam serię** → **Seria zrobiona** → **Pomiń przerwę**. W przerwie zmienia się w niższą kapsułę, której wypełnienie ubywa razem z czasem.
+
+### Pole serii i pierścień
+
+- Gotowość: „Seria 2 z 3 · RIR 2”, duży cel `kg × powtórzenia`, wynik z ostatniego razu.
+- Seria: pierścień ze szklaną tarczą, w środku cel i czas serii; jedno okrążenie to minuta.
+- Przerwa: pierścień ubywa, w środku odliczanie i następna seria.
+
+Czas liczony od znacznika zegara, więc nie gubi się po uśpieniu ekranu.
+
+### Rozkład
+
+Tabela „Kiedy / Następne / Seria”; czas w kolorze akcentu.
+
+### Przełącznik motywu
+
+Dwa przyciski w pigułce na górnym pasku, wybór zapamiętany.
+
+### „Inny wynik”
+
+Rozwija w doku przyciski −/+ dla kg i powtórzeń.
+
+## Do's and Don'ts
+
+### Do:
+
+- **Do** trzymać jeden akcent na motyw i jeden komponent szkła.
+- **Do** sprawdzać zrzutami oba motywy i duży tekst (zamiast pary jasny/ciemny).
+- **Do** pokazywać cel serii jako największy element; w przerwie jego miejsce zajmuje timer.
+
+### Don't:
+
+- **Don't** dodawać trybu jasnego.
+- **Don't** kłaść szkła na tabeli rozkładu ani na celu w stanie gotowości.
+- **Don't** używać kolorowych poświat zamiast cieni.
