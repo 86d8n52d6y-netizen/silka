@@ -7,7 +7,14 @@ export type Exercise = {
   step: string // skok obciążenia jak w PDF; dokładny krok ustalimy przy wpisywaniu ciężarów (E6)
   tip?: string
   alternatives?: string[] // id zamienników, w kolejności preferencji z PDF
+  stepKg?: number // najmniejszy skok z PDF; brak = progresja zakresem ruchu
+  direct: Muscle[]
+  indirect?: Muscle[] // liczone po 0,5 serii
 }
+
+export type Muscle =
+  | 'klatka' | 'najszerszy' | 'górne plecy' | 'bark boczny' | 'bark przedni' | 'bark tylny'
+  | 'biceps' | 'triceps' | 'czworogłowe' | 'dwugłowe' | 'pośladki' | 'core'
 
 export type PlanItem = {
   code: string
@@ -24,67 +31,67 @@ export const LIMIT = { exercises: 7, sets: 3 }
 
 export const exercises: Record<string, Exercise> = {
   suwnica: {
-    id: 'suwnica', name: 'Wypychanie nóg na suwnicy', step: '+5 kg',
+    id: 'suwnica', stepKg: 5, direct: ['czworogłowe'], indirect: ['pośladki'], name: 'Wypychanie nóg na suwnicy', step: '+5 kg',
     tip: 'Schodź do pełnego zgięcia kolana, tak głęboko, jak pozwala miednica bez odrywania od oparcia. Głęboki zakres to główny powód, dla którego to ćwiczenie buduje też pośladki. Nie prostuj kolan do blokady.',
     alternatives: ['hack-squat', 'suwnica', 'smith', 'przysiad'],
   },
-  'hack-squat': { id: 'hack-squat', name: 'Hack squat', step: '+5 kg' },
-  smith: { id: 'smith', name: 'Przysiad w maszynie Smitha, stopy wysunięte', step: '+5 kg' },
-  przysiad: { id: 'przysiad', name: 'Przysiad ze sztangą', step: '+5 kg' },
+  'hack-squat': { id: 'hack-squat', stepKg: 5, direct: ['czworogłowe'], indirect: ['pośladki'], name: 'Hack squat', step: '+5 kg' },
+  smith: { id: 'smith', stepKg: 5, direct: ['czworogłowe'], indirect: ['pośladki'], name: 'Przysiad w maszynie Smitha, stopy wysunięte', step: '+5 kg' },
+  przysiad: { id: 'przysiad', stepKg: 5, direct: ['czworogłowe'], indirect: ['pośladki'], name: 'Przysiad ze sztangą', step: '+5 kg' },
   'hantle-skos': {
-    id: 'hantle-skos', name: 'Wyciskanie hantli, ławka skos 30°', step: '+1,25–2,5 kg na hantel',
+    id: 'hantle-skos', stepKg: 1.25, direct: ['klatka'], indirect: ['bark przedni', 'triceps'], name: 'Wyciskanie hantli, ławka skos 30°', step: '+1,25–2,5 kg na hantel',
     tip: 'Kąt ławki 30°, nie więcej. Hantle prowadź nisko, do pełnego rozciągnięcia klatki, łokcie 45–60° od tułowia.',
   },
   podciaganie: {
-    id: 'podciaganie', name: 'Podciąganie chwytem neutralnym', step: '+2,5 kg w pasie',
+    id: 'podciaganie', stepKg: 2.5, direct: ['najszerszy'], indirect: ['górne plecy', 'bark tylny', 'biceps', 'core'], name: 'Podciąganie chwytem neutralnym', step: '+2,5 kg w pasie',
     tip: 'Zaczynaj z pełnego zwisu z rozluźnionymi łopatkami. Poniżej 6 powtórzeń — guma lub grawitron; powyżej 10 — obciążenie w pasie.',
     alternatives: ['sciaganie'],
   },
-  sciaganie: { id: 'sciaganie', name: 'Ściąganie drążka wyciągu górnego', step: '+2,5–5 kg' },
+  sciaganie: { id: 'sciaganie', stepKg: 2.5, direct: ['najszerszy'], indirect: ['górne plecy', 'bark tylny', 'biceps'], name: 'Ściąganie drążka wyciągu górnego', step: '+2,5–5 kg' },
   'uginanie-nog': {
-    id: 'uginanie-nog', name: 'Uginanie nóg siedząc', step: '+2,5–5 kg',
+    id: 'uginanie-nog', stepKg: 2.5, direct: ['dwugłowe'], name: 'Uginanie nóg siedząc', step: '+2,5–5 kg',
     tip: 'Wersja siedząca, nie leżąca — zgięte biodro wydłuża dwugłowe i tam powstaje największy bodziec. Biodra dociśnięte do oparcia.',
   },
   wznosy: {
-    id: 'wznosy', name: 'Wznosy bokiem', step: '+1–2,5 kg',
+    id: 'wznosy', stepKg: 1, direct: ['bark boczny'], name: 'Wznosy bokiem', step: '+1–2,5 kg',
     tip: 'Lekki wychył tułowia w przód, ruch do wysokości barku, opuszczanie 2–3 s.',
   },
   'ab-wheel': {
-    id: 'ab-wheel', name: 'Ab wheel rollout', step: 'dłuższy wyjazd',
+    id: 'ab-wheel', direct: ['core'], name: 'Ab wheel rollout', step: 'dłuższy wyjazd',
     tip: 'Miednica w tyłopochyleniu, żebra ściągnięte w dół. Wyjeżdżaj tylko tak daleko, jak utrzymasz brak przeprostu lędźwi. Progresja: z kolan → dalej → podkładka pod stopy → z pozycji stojącej.',
   },
   'uginanie-skos': {
-    id: 'uginanie-skos', name: 'Uginanie ramion na ławce skośnej', step: '+1–2,5 kg',
+    id: 'uginanie-skos', stepKg: 1, direct: ['biceps'], name: 'Uginanie ramion na ławce skośnej', step: '+1–2,5 kg',
     tip: 'Ramię za linią tułowia — to wydłuża głowę długą bicepsa.',
   },
   rdl: {
-    id: 'rdl', name: 'Rumuński martwy ciąg (RDL)', step: '+5 kg',
+    id: 'rdl', stepKg: 5, direct: ['dwugłowe'], indirect: ['pośladki', 'core'], name: 'Rumuński martwy ciąg (RDL)', step: '+5 kg',
     tip: 'Kolana ugięte 15–20° i zablokowane w tym kącie. Ruch prowadzisz biodrem w tył. Schodź do maksymalnego napięcia dwugłowych, nie niżej. Nigdy do upadku — na deficycie technika sypie się szybciej.',
   },
   'sztanga-lezac': {
-    id: 'sztanga-lezac', name: 'Wyciskanie sztangi leżąc', step: '+2,5 kg',
+    id: 'sztanga-lezac', stepKg: 2.5, direct: ['klatka'], indirect: ['bark przedni', 'triceps'], name: 'Wyciskanie sztangi leżąc', step: '+2,5 kg',
     tip: 'Zakres 5–8 powtórzeń jest tu celowo — to główny nośnik progresji siłowej w fazie deficytu. Zawsze z asekuracją lub w klatce z ogranicznikami.',
     alternatives: ['chest-press'],
   },
-  'chest-press': { id: 'chest-press', name: 'Maszyna chest press', step: '+2,5–5 kg' },
+  'chest-press': { id: 'chest-press', stepKg: 2.5, direct: ['klatka'], indirect: ['bark przedni', 'triceps'], name: 'Maszyna chest press', step: '+2,5–5 kg' },
   wioslowanie: {
-    id: 'wioslowanie', name: 'Wiosłowanie w podparciu klatką', step: '+2,5–5 kg',
+    id: 'wioslowanie', stepKg: 2.5, direct: ['górne plecy'], indirect: ['najszerszy', 'bark tylny', 'biceps'], name: 'Wiosłowanie w podparciu klatką', step: '+2,5–5 kg',
     tip: 'Podparcie klatką eliminuje zmęczenie prostowników grzbietu (obciążonych już przez RDL). Łokcie prowadź szeroko, żeby dołożyć pracy tylnemu barkowi.',
   },
   'prostowanie-nog': {
-    id: 'prostowanie-nog', name: 'Prostowanie nóg na maszynie', step: '+2,5–5 kg',
+    id: 'prostowanie-nog', stepKg: 2.5, direct: ['czworogłowe'], name: 'Prostowanie nóg na maszynie', step: '+2,5–5 kg',
     tip: 'Jedyne ćwiczenie obciążające prosty uda przy wyprostowanym biodrze — dlatego zostaje mimo obecności suwnicy.',
   },
   'wznosy-wyciag': {
-    id: 'wznosy-wyciag', name: 'Wznosy bokiem na wyciągu', step: '+1–2,5 kg',
+    id: 'wznosy-wyciag', stepKg: 1, direct: ['bark boczny'], name: 'Wznosy bokiem na wyciągu', step: '+1–2,5 kg',
     tip: 'Wyższy zakres niż w treningu A — świadomie, bo tańszy regeneracyjnie i mniej obciąża staw po boksie.',
   },
   'unoszenie-nog': {
-    id: 'unoszenie-nog', name: 'Unoszenie nóg w zwisie', step: 'większy zakres',
+    id: 'unoszenie-nog', direct: ['core'], name: 'Unoszenie nóg w zwisie', step: 'większy zakres',
     tip: 'Zaczynaj od tyłopochylenia miednicy, dopiero potem unoś nogi.',
   },
   'wyprost-nad-glowa': {
-    id: 'wyprost-nad-glowa', name: 'Wyprost ramion nad głową na wyciągu', step: '+1–2,5 kg',
+    id: 'wyprost-nad-glowa', stepKg: 1, direct: ['triceps'], name: 'Wyprost ramion nad głową na wyciągu', step: '+1–2,5 kg',
     tip: 'Łokcie wysoko, pełne rozciągnięcie w górze. Jedyne ustawienie obciążające głowę długą w wydłużeniu.',
   },
 }
