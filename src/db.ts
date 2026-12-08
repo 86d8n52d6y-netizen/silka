@@ -46,6 +46,10 @@ async function write(id: string, patch: Partial<Workout>, setChange?: { add: Log
   await tx.done
 }
 
+export async function discardWorkout(id: string) {
+  await (await db()).delete('workouts', id)
+}
+
 export const updateWorkout = (id: string, patch: Partial<Workout>) => write(id, patch)
 export const addSet = (set: Logged, patch: Partial<Workout>) => write(set.workout, patch, { add: set })
 export const removeSet = (setId: number, workout: string, patch: Partial<Workout>) => write(workout, patch, { remove: setId })

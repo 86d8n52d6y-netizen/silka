@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { addSet, removeSet, updateWorkout, type Data, type Workout as WorkoutData } from './db'
+import { addSet, discardWorkout, removeSet, updateWorkout, type Data, type Workout as WorkoutData } from './db'
 import { compare, history, nextTarget, sessionSummary, workoutSteps } from './logic'
 import { exercises, plans, type PlanItem } from './plan'
 
@@ -67,7 +67,8 @@ export default function Workout({ workout, data, run, themeSwitch }: Props) {
     const last = mine.at(-1)!
     run(() => removeSet(last.id!, workout.id, { restUntil: undefined, workStart: undefined }))
   }
-  const end = () => run(() => updateWorkout(workout.id, { end: Date.now(), restUntil: undefined, workStart: undefined }))
+  // trening bez żadnej serii się nie odbył: nie może wpływać na propozycję A/B ani ostrzeżenie 48 h
+  const end = () => run(() => (mine.length ? updateWorkout(workout.id, { end: Date.now(), restUntil: undefined, workStart: undefined }) : discardWorkout(workout.id)))
   const done = steps.filter((s) => doneKeys.has(`${s.item.code}.${s.set}`)).length
 
   const header = (code?: string) => (
