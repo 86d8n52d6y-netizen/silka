@@ -6,7 +6,7 @@ import { requestPersist, type PersistState } from './storage'
 
 const day = (t: number) => new Date(t).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })
 
-export default function Home({ data, run, themeSwitch }: { data: Data; run: (write: () => Promise<void>) => void; themeSwitch: ReactNode }) {
+export default function Home({ data, run, themeSwitch, onHistory }: { data: Data; run: (write: () => Promise<void>) => void; themeSwitch: ReactNode; onHistory: () => void }) {
   const [persist, setPersist] = useState<PersistState | null>(null)
   const [now] = useState(() => Date.now())
   useEffect(() => { requestPersist().then(setPersist, () => setPersist('nieobsługiwane')) }, [])
@@ -33,6 +33,7 @@ export default function Home({ data, run, themeSwitch }: { data: Data; run: (wri
           {tooSoon && <p className="warn">Trening A był mniej niż 48 h temu. Plan zakłada min. 48 h przerwy przed B.</p>}
         </section>
         <div className="choices">
+          <button onClick={onHistory}>Historia i wykresy</button>
           <button onClick={() => start(other)}>Zacznij Trening {other}</button>
           <button onClick={() => start('awaryjny')}>W tym tygodniu tylko jeden trening</button>
         </div>

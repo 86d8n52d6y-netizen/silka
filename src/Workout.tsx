@@ -2,13 +2,13 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { addSet, discardWorkout, removeSet, updateWorkout, type Data, type Draft, type Workout as WorkoutData } from './db'
 import { advice, compare, history, nextTarget, sessionSummary, workoutSteps } from './logic'
 import { exercises, plans, type PlanItem } from './plan'
+import { kgText, parseKg } from './format'
+import { ConfirmButton } from './ui'
 
 // shortcut: do szacunku „za ile minut” seria trwa 45 s; liczyć z zapisanych czasów, gdy szacunek zacznie przeszkadzać.
 const SET_SECONDS = 45
 
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
-const kgText = (kg: number) => String(kg).replace('.', ',')
-const parseKg = (text: string) => (text.trim() === '' ? NaN : Number(text.replace(',', '.')))
 // wspólne dla wszystkich serii: dwa szybkie tapnięcia nie mogą przeskoczyć dwóch stanów
 let lastTap = 0
 
@@ -25,7 +25,6 @@ export default function Workout({ workout, data, run, themeSwitch }: Props) {
 
   const [now, setNow] = useState(() => Date.now())
   const [flash, setFlash] = useState(false)
-  const [confirmEnd, setConfirmEnd] = useState(false)
 
   // zegar serii i przerwy; koniec przerwy to błysk (bez dźwięku, decyzja użytkownika)
   useEffect(() => {
@@ -135,11 +134,7 @@ export default function Workout({ workout, data, run, themeSwitch }: Props) {
         {note}
         <div className="choices">
           {mine.length > 0 && <button onClick={undo}>Cofnij ostatnią serię</button>}
-          <button onClick={() => {
-            if (confirmEnd) return end()
-            setConfirmEnd(true)
-            setTimeout(() => setConfirmEnd(false), 4000)
-          }}>{confirmEnd ? 'Tapnij jeszcze raz, aby zakończyć' : 'Zakończ trening'}</button>
+          <ConfirmButton confirm="Tapnij jeszcze raz, aby zakończyć" onConfirm={end}>Zakończ trening</ConfirmButton>
         </div>
         {prior.length === 0 && <p className="muted">Pierwszy raz? Wpisz ciężar, aplikacja zapamięta go na następny trening.</p>}
       </Step>

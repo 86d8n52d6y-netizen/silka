@@ -52,6 +52,20 @@ export async function discardWorkout(id: string) {
   await (await db()).delete('workouts', id)
 }
 
+export async function deleteWorkout(id: string) {
+  const tx = (await db()).transaction(['sets', 'workouts'], 'readwrite')
+  const sets = tx.objectStore('sets')
+  for (const set of await sets.getAll()) if (set.workout === id) await sets.delete(set.id)
+  await tx.objectStore('workouts').delete(id)
+  await tx.done
+}
+export async function updateSet(set: Logged) {
+  await (await db()).put('sets', set)
+}
+export async function deleteSet(id: number) {
+  await (await db()).delete('sets', id)
+}
+
 export const updateWorkout = (id: string, patch: Partial<Workout>) => write(id, patch)
 export const addSet = (set: Logged, patch: Partial<Workout>) => write(set.workout, patch, { add: set })
 export const removeSet = (setId: number, workout: string, patch: Partial<Workout>) => write(workout, patch, { remove: setId })

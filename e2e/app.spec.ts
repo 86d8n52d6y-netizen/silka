@@ -239,3 +239,57 @@ test('manifest i ikona są dostępne', async ({ request }) => {
   expect(manifest.display).toBe('standalone')
   expect((await request.get('apple-touch-icon.png')).ok()).toBe(true)
 })
+
+const seed = async (page: Page, workouts: object[], sets: object[]) => {
+  await expect(button(page, 'Zacznij Trening A')).toBeVisible() // baza już istnieje
+  await page.evaluate(({ workouts, sets }) => new Promise<void>((resolve) => {
+    indexedDB.open('silka').onsuccess = (open) => {
+      const tx = (open.target as IDBOpenDBRequest).result.transaction(['workouts', 'sets'], 'readwrite')
+      workouts.forEach((w) => tx.objectStore('workouts').add(w))
+      sets.forEach((s) => tx.objectStore('sets').add(s))
+      tx.oncomplete = () => resolve()
+    }
+  }), { workouts, sets })
+  await page.reload()
+}
+const at = (day: number) => new Date(2027, 1, day, 18).getTime() // luty 2027
+const twoWorkouts = (page: Page) => seed(page,
+  [{ id: 'w1', plan: 'A', start: at(1), end: at(1) + 1, swaps: {} }, { id: 'w2', plan: 'A', start: at(8), end: at(8) + 1, swaps: {} }],
+  [
+    { workout: 'w1', item: 'A1', number: 1, exercise: 'suwnica', kg: 100, reps: 8, time: at(1) },
+    { workout: 'w2', item: 'A1', number: 1, exercise: 'suwnica', kg: 105, reps: 6, time: at(8) },
+    { workout: 'w2', item: 'A1', number: 2, exercise: 'suwnica', kg: 105, reps: 7, time: at(8) + 1 },
+  ])
+
+test('historia: wykres, rekord, poprawka i usunięcie przeliczają wszystko', async ({ page }) => {
+  await twoWorkouts(page)
+  await tap(page, 'Historia i wykresy')
+  const caption = page.locator('figcaption b')
+  await expect(caption).toHaveText('105 kg × 7, 8 lutego')
+  await expect(page.getByText('Rekord: 105 kg × 7, 8 lutego')).toBeVisible()
+  await page.getByRole('button', { name: '100 kg × 8, 1 lutego' }).click()
+  await expect(caption).toHaveText('100 kg × 8, 1 lutego')
+  await checkScreen(page)
+
+  await page.getByText('8 lutego · Trening A · serie: 2').click()
+  await page.getByLabel('S2 kg').fill('120')
+  await expect(page.getByText('Rekord: 120 kg × 7, 8 lutego')).toBeVisible()
+  await checkScreen(page)
+  await page.addStyleTag({ content: 'html{font:150% system-ui !important}' })
+  await checkScreen(page)
+
+  await page.getByRole('button', { name: 'Usuń', exact: true }).first().click()
+  await page.getByRole('button', { name: 'Na pewno?' }).click()
+  await expect(page.getByText('8 lutego · Trening A · serie: 1')).toBeVisible()
+
+  await button(page, 'Usuń ten trening').first().click()
+  expect(await savedSets(page)).toHaveLength(2) // jedno tapnięcie nie usuwa
+  await button(page, 'Tapnij jeszcze raz: usuń na stałe').click()
+  await expect(page.getByText(/8 lutego · Trening A/)).toBeHidden()
+  await expect.poll(async () => (await savedSets(page)).map((s) => s.kg)).toEqual([100])
+  await expect(page.getByText('Rekord: 100 kg × 8, 1 lutego')).toBeVisible()
+  await page.clock.runFor(700)
+  await tap(page, 'Wróć')
+  await tap(page, 'Zacznij Trening A') // po usunięciu cel liczy się z tego, co zostało
+  await expect(page.getByText('Ostatnio: 100×8')).toBeVisible()
+})

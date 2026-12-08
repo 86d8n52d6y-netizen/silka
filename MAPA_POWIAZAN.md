@@ -9,7 +9,7 @@ Dla każdej danej: gdzie się ją wpisuje, co przelicza, gdzie musi się pojawi�
 Testy liczą wartości oczekiwane samodzielnie i nie odczytują ich z ekranu, który sprawdzają.
 Plan zasila ekran treningu bezpośrednio (cele serii i przerwy), a eksport zbiera serie i ważenia.
 
-Obliczenia wierszy 1–12 są w `src/logic.ts`, a ich testy w `src/logic.test.ts` (E4). Na ekranie treningu (E5) wiersze 1, 6–10, 14–16 sprawdza `e2e/app.spec.ts`; ekrany historii, wagi i Strażnika oraz wiersz 13 w E6. Dane zapisuje `src/db.ts` (IndexedDB `silka`: `sets`, `workouts`).
+Obliczenia wierszy 1–12 są w `src/logic.ts`, a ich testy w `src/logic.test.ts` (E4). Na ekranie treningu (E5) wiersze 1, 6–10, 14–16 sprawdza `e2e/app.spec.ts`; ekrany historii, wagi i Strażnika oraz wiersz 13 w E6. Historia (`src/History.tsx`, wiersze 1, 8, 9, 12) ma test w `e2e/app.spec.ts`: poprawka i usunięcie przeliczają rekord, wykres i cel. Dane zapisuje `src/db.ts` (IndexedDB `silka`: `sets`, `workouts`).
 
 Decyzje użytkownika (2026-12-08): cel serii = o 1 powtórzenie więcej niż ostatnio; superseria ma jedną przerwę 90–120 s po parze; timer liczy od dolnej granicy przerwy; po 14 dniach spadek 0,6–0,7 kg/tydz. = nic nie zmieniaj.
 Przyjęte w E4: skok = najmniejszy z zakresu PDF (dokładny w E6); „spadek” = ciężar niższy niż przed spadkiem przez 2 tygodnie z rzędu; pośrednia praca core z podciągania i RDL (daje ok. 9 serii z tabeli planu).
