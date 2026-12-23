@@ -1,23 +1,73 @@
 import { useState } from 'react'
-import Chart from './Chart'
+import Chart, { type Point } from './Chart'
 import { deleteSet, deleteWorkout, updateSet, type Data, type Logged, type Workout } from './db'
-import { history, record, weeklyVolume } from './logic'
+import { bodyweight, daysAgo, exerciseStats, monthChange, record, sessionSummary, weeklyVolume } from './logic'
 import { exercises, plans } from './plan'
 import { dayText, kgText, parseKg } from './format'
-import { ConfirmButton, Screen } from './ui'
+import Summary from './Summary'
+import { ConfirmButton, Screen, Trend } from './ui'
 import { useNow } from './useNow'
 
 type Props = { data: Data; run: (write: () => Promise<void>) => void }
+
+type Stats = ReturnType<typeof exerciseStats>[number]
+type Metric = { name: string; caption: string; unit: string; tick: number; value: (s: Stats) => number | undefined; label?: (s: Stats) => string }
+const ONE_RM: Metric = { name: 'Szacowane 1RM', caption: 'Szacowany ciężar na 1 powtórzenie', unit: 'kg', tick: 5, value: (s) => s.oneRm }
+const TOP: Metric = { name: 'Największy ciężar', caption: 'Najcięższa seria w treningu', unit: 'kg', tick: 5, value: (s) => s.top.kg, label: (s) => `${kgText(s.top.kg)} kg × ${s.top.reps}` }
+const VOLUME: Metric = { name: 'Najlepsza objętość', caption: 'Ciężar × powtórzenia w treningu', unit: 'kg', tick: 50, value: (s) => s.volume }
+const REPS: Metric = { name: 'Najlepsza seria', caption: 'Najwięcej powtórzeń w jednej serii', unit: 'powt.', tick: 5, value: (s) => s.top.reps }
+const ALL_REPS: Metric = { name: 'Suma powtórzeń', caption: 'Powtórzenia w całym treningu', unit: 'powt.', tick: 5, value: (s) => s.reps }
+const PERIODS = [['30 dni', 30], ['90 dni', 90], ['Wszystko', Infinity]] as const
+
+/** Kafle z najlepszymi wynikami; tapnięty kafel pokazuje się na wykresie. */
+function Progress({ sets, exercise, now }: { sets: Logged[]; exercise: string; now: number }) {
+  const [picked, setPicked] = useState<Metric>()
+  const [days, setDays] = useState<number>(90)
+  const stats = exerciseStats(sets, exercise)
+  const pointsOf = (m: Metric): Point[] => stats.flatMap((s) => {
+    const value = m.value(s)
+    return value === undefined ? [] : [{ time: s.time, value, label: `${m.label?.(s) ?? `${kgText(value)} ${m.unit}`}, ${dayText(s.time)}` }]
+  })
+  const fitting = stats.every((s) => s.top.kg === 0) ? [REPS, ALL_REPS] : bodyweight(exercise) ? [TOP, ALL_REPS] : [ONE_RM, TOP, VOLUME]
+  const metrics = fitting.map((metric) => ({ metric, points: pointsOf(metric) })).filter((m) => m.points.length)
+  const { metric, points } = metrics.find((m) => m.metric === picked) ?? metrics[0]
+  const shown = points.filter((p) => daysAgo(p.time, now) < days)
+  const changes = metrics.map((m) => monthChange(m.points, now))
+
+  return (
+    <>
+      <div className="metrics" role="group" aria-label="Co pokazać na wykresie">
+        {metrics.map((m, i) => {
+          const change = changes[i]
+          return (
+            <button key={m.metric.name} aria-pressed={m.metric === metric} onClick={() => setPicked(m.metric)}>
+              <span>{m.metric.name}</span>
+              <b>{kgText(Math.max(...m.points.map((p) => p.value)))} {m.metric.unit}</b>
+              {change === 0 && <Trend kind="utrzymane" />}
+              {!!change && <Trend kind={change > 0 ? 'lepiej' : 'mniej powtórzeń'}>{change > 0 ? '+' : '−'}{Math.abs(change)}%</Trend>}
+            </button>
+          )
+        })}
+      </div>
+      {shown.length > 0
+        ? <Chart key={`${metric.name}.${days}`} points={shown} caption={metric.caption} tick={metric.tick} />
+        : <p className="muted empty">Brak treningów z tym ćwiczeniem w tym okresie.</p>}
+      <div className="themes wide" role="group" aria-label="Okres">
+        {PERIODS.map(([name, n]) => <button key={name} aria-pressed={days === n} onClick={() => setDays(n)}>{name}</button>)}
+      </div>
+      <p className="muted fine">
+        {changes.some((c) => c !== undefined) ? 'Zmiana: ostatnie 30 dni wobec poprzednich 30.' : 'Zmiana w procentach pojawi się, gdy będą wyniki z ostatnich 30 dni i z 30 dni przed nimi.'}
+        {metrics.some((m) => m.metric === ONE_RM) && ' Szacowane 1RM liczy się z ciężaru i powtórzeń, to nie jest wynik z siłowni.'}
+      </p>
+    </>
+  )
+}
 
 export default function History({ data, run }: Props) {
   // ćwiczenia z historią, ostatnio robione na początku
   const done = [...new Set(data.sets.filter((s) => !s.warmup).sort((a, b) => b.time - a.time).map((s) => s.exercise))]
   const [chosen, setChosen] = useState<string>()
   const exercise = chosen && done.includes(chosen) ? chosen : done[0]
-  const tops = exercise ? history(data.sets, exercise).map((sets) => ({ ...[...sets].sort((a, b) => b.kg - a.kg || b.reps - a.reps)[0], time: sets[0].time })) : []
-  // ćwiczenia bez obciążenia pokazują powtórzenia zamiast kg
-  const byReps = tops.every((s) => s.kg === 0)
-  const points = tops.map((s) => ({ time: s.time, value: byReps ? s.reps : s.kg, label: `${byReps ? `${s.reps} powt.` : `${kgText(s.kg)} kg × ${s.reps}`}, ${dayText(s.time)}` }))
   const now = useNow()
   const byWorkout = Map.groupBy(data.sets, (s) => s.workout)
   const volume = Object.entries(weeklyVolume(data.sets, now))
@@ -34,7 +84,7 @@ export default function History({ data, run }: Props) {
               {done.map((id) => <option key={id} value={id}>{exercises[id].name}</option>)}
             </select>
           </label>
-          <Chart key={exercise} points={points} caption={`Najcięższa seria w treningu (${byReps ? 'powt.' : 'kg'})`} />
+          <Progress key={exercise} sets={data.sets} exercise={exercise} now={now} />
           {best && <p>Rekord: <b>{kgText(best.kg)} kg × {best.reps}</b>, {dayText(best.time)}</p>}
         </section>
       )}
@@ -44,22 +94,24 @@ export default function History({ data, run }: Props) {
           <ul>{volume.map(([muscle, n]) => <li key={muscle}>{muscle}: <b>{kgText(n)}</b></li>)}</ul>
         </details>
       )}
-      {data.workouts.filter((w) => w.end).reverse().map((w) => <WorkoutRow key={w.id} workout={w} sets={byWorkout.get(w.id) ?? []} run={run} />)}
+      {data.workouts.filter((w) => w.end).reverse().map((w) => <WorkoutRow key={w.id} workout={w} sets={byWorkout.get(w.id) ?? []} data={data} run={run} />)}
     </Screen>
   )
 }
 
 /** Wnętrze powstaje dopiero po rozwinięciu: lata treningów to tysiące pól, które spowalniałyby zapis serii. */
-function WorkoutRow({ workout: w, sets: all, run }: { workout: Workout; sets: Logged[]; run: Props['run'] }) {
+function WorkoutRow({ workout: w, sets: all, data, run }: { workout: Workout; sets: Logged[] } & Props) {
   const [open, setOpen] = useState(false)
   const sets = [...all].sort((a, b) => a.time - b.time)
+  const { sets: count, volume } = sessionSummary(sets, w.id)
   return (
     <details className="workout" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary>{dayText(w.start)} · {w.plan === 'awaryjny' ? 'Awaryjny' : plans.find((p) => p.id === w.plan)!.name} · serie: {sets.filter((s) => !s.warmup).length}</summary>
+      <summary><span>{dayText(w.start)} · {w.plan === 'awaryjny' ? 'Awaryjny' : plans.find((p) => p.id === w.plan)!.name}<small className="muted">serie: {count} · {volume} kg</small></span></summary>
       {open && (
         <>
+          <Summary workout={w} data={data} />
           {[...new Set(sets.map((s) => s.exercise))].map((id) => (
-            <section key={id} aria-label={exercises[id].name}>
+            <section key={id} aria-label={`${exercises[id].name}, ${dayText(w.start)}`}>
               <h2>{exercises[id].name}</h2>
               {sets.filter((s) => s.exercise === id).map((s) => <SetRow key={s.id} set={s} run={run} />)}
             </section>

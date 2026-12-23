@@ -11,6 +11,7 @@ colors:
   granat-powierzchnia: "#0f2433"
   granat-tor: "#12384f"
   granat-wypelnienie: "#1f5675"
+  granat-dobrze: "#6ee7b7"
   zolty-tlo: "#000000"
   zolty-tekst: "#ffffff"
   zolty-akcent: "#ffd60a"
@@ -20,6 +21,7 @@ colors:
   zolty-powierzchnia: "#1c1c1e"
   zolty-tor: "#2c2c2e"
   zolty-wypelnienie: "#48484a"
+  zolty-dobrze: "#86efac"
 typography:
   cel:
     fontFamily: "system-ui, -apple-system, sans-serif"
@@ -96,8 +98,9 @@ Każdy motyw ma jeden akcent. Nazwy tokenów różnią się tylko przedrostkiem 
 
 - **Akcent**: cel serii, pierścień, czas w rozkładzie, przycisk serii, zaznaczony motyw.
 - **Tekst i przygaszony**: treść i opisy drugorzędne.
+- **Dobrze** (zielony): tylko ocena wyniku, „lepiej” i „utrzymane”, zawsze z ikoną i słowem. Mniej powtórzeń jest przygaszone, ostrzega dopiero spadek ciężaru.
 - **Granat**: tło z trzema miękkimi plamami niebieskiego (radialne gradienty), treść w kaflach.
-- **Żółty**: czysta czerń bez plam i bez kafli, sekcje rozdzielone liniami.
+- **Żółty**: czysta czerń bez plam i bez kafli, sekcje rozdzielone jedną linią 2px.
 
 ## Typography
 
@@ -105,7 +108,7 @@ Systemowa czcionka iPhone'a, cyfry o stałej szerokości. Wagi 800 tylko dla cel
 
 ## Layout
 
-Jedna kolumna, marginesy `{spacing.lg}`. Na górze stały szklany pasek zakładek (Trening, Historia, Waga, Redukcja, Plan, Ustawienia); ekrany przesuwa się palcem w lewo i prawo. W treningu pod zakładkami: nazwa treningu z postępem serii, nazwa ćwiczenia, pole serii, rozkład następnych ćwiczeń. Na dole stały dok z przyciskiem serii i „Inny wynik”, tylko na zakładce Trening.
+Jedna kolumna, marginesy `{spacing.lg}`. Na górze stały szklany pasek zakładek (Trening, Historia, Waga, Redukcja, Plan, Ustawienia); ekrany przesuwa się palcem w lewo i prawo. W treningu pod zakładkami: nazwa treningu, trzy liczby (czas, objętość, serie) z paskiem postępu, nazwa ćwiczenia, pole serii, rozkład następnych ćwiczeń. Na dole stały dok z przyciskiem serii i „Inny wynik”, tylko na zakładce Trening.
 
 ## Elevation & Depth
 
@@ -123,11 +126,21 @@ Jeden element w trzech stanach: **Zaczynam serię** → **Seria zrobiona** → *
 
 ### Pole serii i pierścień
 
-- Gotowość: „Seria 2 z 3 · RIR 2”, duży cel `kg × powtórzenia`, wynik z ostatniego razu.
+- Gotowość: „Seria 2 z 3 · RIR 2”, duży cel `kg × powtórzenia`, przed pierwszą serią wybór „Zostaw / Dołóż”, pod nim tabela „Seria / Ostatnio / Dziś” z zaznaczoną bieżącą serią.
 - Seria: pierścień ze szklaną tarczą, w środku cel i czas serii; jedno okrążenie to minuta.
 - Przerwa: pierścień ubywa, w środku odliczanie i następna seria.
 
 Czas liczony od znacznika zegara, więc nie gubi się po uśpieniu ekranu.
+
+### Liczby, ocena i porównanie
+
+- **Liczby** (`Figures`): wartość `tytul` nad opisem `drobny`, do trzech w rzędzie; przy dużym tekście schodzą do nowego wiersza.
+- **Ocena** (`Trend`): ikona strzałki albo znaku równości i słowo lub procent.
+- **Podsumowanie** (`Summary`): liczby, nowe rekordy, lista ćwiczeń z oceną; to samo na końcu treningu i w Historii.
+
+### Kafle statystyk i wykres
+
+Kafle są przełącznikami: wybrany ma ramkę i lekkie tło akcentu, a wykres pokazuje jego miarę. Wykres ma wypełnienie gasnące ku osi i jeden punkt; tapnięcie gdziekolwiek wybiera najbliższy trening. Okres: 30 dni, 90 dni, wszystko.
 
 ### Rozkład
 
@@ -143,7 +156,7 @@ Dwa przyciski w pigułce w zakładce Ustawienia, wybór zapamiętany.
 
 ### „Inny wynik”
 
-Rozwija w doku przyciski −/+ dla kg i powtórzeń.
+Rozwija w doku przyciski −/+ dla kg i powtórzeń. Treść gaśnie pod dokiem, żeby nie prześwitywała przez szkło.
 
 ## Do's and Don'ts
 

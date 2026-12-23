@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { addSet, discardWorkout, removeSet, updateWorkout, type Data, type Draft, type Workout as WorkoutData } from './db'
 import { advice, compare, history, nextTarget, sessionSummary, workoutSteps } from './logic'
 import { exercises, plans, type PlanItem } from './plan'
-import { kgText, parseKg } from './format'
-import { ConfirmButton } from './ui'
+import { dayText, kgText, parseKg, setText } from './format'
+import Summary from './Summary'
+import { ConfirmButton, Figures, Trend } from './ui'
 
 // shortcut: do szacunku „za ile minut” seria trwa 45 s; liczyć z zapisanych czasów, gdy szacunek zacznie przeszkadzać.
 const SET_SECONDS = 45
@@ -28,7 +29,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
 
   // zegar serii i przerwy; koniec przerwy to błysk (bez dźwięku, decyzja użytkownika)
   useEffect(() => {
-    if (workout.restUntil === undefined && workout.workStart === undefined) return
+    const timing = workout.restUntil !== undefined || workout.workStart !== undefined
     const id = setInterval(() => {
       const t = Date.now()
       setNow(t)
@@ -37,7 +38,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
         setFlash(true)
         run(() => updateWorkout(workout.id, { restUntil: undefined }))
       }
-    }, 250)
+    }, timing ? 250 : 10_000) // między seriami zmieniają się tylko minuty treningu
     return () => clearInterval(id)
   }, [workout, run])
   useEffect(() => {
@@ -70,15 +71,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
   const end = () => run(() => (mine.length ? updateWorkout(workout.id, { end: Date.now(), restUntil: undefined, workStart: undefined }) : discardWorkout(workout.id)))
   const done = steps.filter((s) => doneKeys.has(`${s.item.code}.${s.set}`)).length
 
-  const header = (code?: string) => (
-    <header className="status">
-      <p className="top">{plan.id === 'awaryjny' ? 'Awaryjny' : plan.name}{code && ` · ${code}`}</p>
-      <div className="progress">
-        <progress max={steps.length} value={done} aria-label="Postęp treningu" />
-        <span><b>{done}</b> z {steps.length} serii</span>
-      </div>
-    </header>
-  )
+  const name = plan.id === 'awaryjny' ? 'Awaryjny' : plan.name
 
   const note = (
     <label className="note">
@@ -95,19 +88,12 @@ export default function Workout({ workout, data, run, visible }: Props) {
   )
 
   if (index === -1) {
-    const summary = sessionSummary(data.sets, workout.id)
-    const rows = [...new Set(mine.filter((s) => !s.warmup).map((s) => s.exercise))]
     return (
       <>
         <div>
-          {header()}
           <h1>Trening skończony</h1>
-          <p>Zapisane serie: {summary.sets}, ćwiczenia: {summary.exercises}.</p>
-          <ul className="results">
-            {rows.map((id) => (
-              <li key={id}><strong>{exercises[id].name}</strong><br />{mine.filter((s) => s.exercise === id && !s.warmup).map((s) => `${kgText(s.kg)}×${s.reps}`).join(', ')}</li>
-            ))}
-          </ul>
+          <p className="muted">{name}, {dayText(workout.start)}</p>
+          <Summary workout={workout} data={data} />
           {note}
           <div className="choices"><button onClick={undo}>Cofnij ostatnią serię</button></div>
         </div>
@@ -125,7 +111,13 @@ export default function Workout({ workout, data, run, visible }: Props) {
         key={`${step.item.code}.${step.set}.${exercise}`}
         {...{ workout, data, run, now, step, exercise, visible }}
         isLast={done === steps.length - 1}
-        header={header(step.item.code)}
+        header={
+          <header className="status">
+            <p className="top">{name} · {step.item.code}</p>
+            <Figures items={[['czas', Math.max(0, Math.floor((now - workout.start) / 60_000)), 'min'], ['objętość', sessionSummary(data.sets, workout.id).volume, 'kg'], ['serie', done, `z ${steps.length}`]]} />
+            <progress max={steps.length} value={done} aria-label="Postęp treningu" />
+          </header>
+        }
       >
         <Schedule steps={steps} index={index} resting={workout.restUntil !== undefined} restLeft={Math.max(0, Math.ceil(((workout.restUntil ?? now) - now) / 1000))} exerciseOf={exerciseOf} />
         {note}
@@ -248,8 +240,7 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
             <>
               {seriesLine}
               {target.kg === undefined ? <>{kgField}<p>Cel: <b>{reps}</b> powtórzeń</p></> : <p className="target" style={goalSize}>{goal}</p>}
-              <p className="muted">{lastTime ? `Ostatnio: ${lastTime.map((s) => `${kgText(s.kg)}×${s.reps}`).join(', ')}` : 'Pierwszy raz w tym ćwiczeniu'}</p>
-              {today.length > 0 && <p className="muted">Dziś: {today.map((s) => `${kgText(s.kg)}×${s.reps}`).join(', ')}</p>}
+              {!lastTime && <p className="muted">Pierwszy raz w tym ćwiczeniu</p>}
               {hint && (
                 <div className="advice">
                   <p>
@@ -264,6 +255,27 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
                     </div>
                   )}
                 </div>
+              )}
+              {(lastTime || today.length > 0) && (
+                <table className="sets">
+                  <thead><tr><th scope="col">Seria</th><th scope="col">Ostatnio</th><th scope="col">Dziś</th></tr></thead>
+                  <tbody>
+                    {item.rir.map((_, i) => {
+                      const [prev, done] = [lastTime?.[i], today.find((s) => s.number === i + 1)]
+                      const plan = i + 1 === number ? { kg: kgOk ? kgValue : undefined, reps } : nextTarget(data.sets, workout.id, item, exercise, i + 1)
+                      return (
+                        <tr key={i} aria-current={i + 1 === number ? 'step' : undefined}>
+                          <td>{i + 1}</td>
+                          <td>{prev ? setText(prev) : '–'}</td>
+                          <td>
+                            {done ? setText(done) : plan.kg === undefined ? `${plan.reps} powt.` : setText({ kg: plan.kg, reps: plan.reps })}
+                            {done && prev && done.exercise === exercise && <> <Trend kind={compare(prev, done)} /></>}
+                          </td>
+                        </tr>
+                      )
+                    })}
+                  </tbody>
+                </table>
               )}
             </>
           )}
