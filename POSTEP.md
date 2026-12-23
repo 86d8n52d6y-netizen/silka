@@ -57,6 +57,7 @@
   - [x] Makiety na iPhonie: Start z tygodniem, Trening, Podsumowanie, Statystyki; zaakceptowane (2026-12-23)
   - [x] Wygląd, statystyki ćwiczenia, podsumowanie treningu, wykres z dotykiem w dowolnym miejscu
   - [ ] Akceptacja i scalenie wyglądu (gałąź `e8-wyglad`)
+  - [ ] Ćwiczenie poza kolejką, gdy maszyna jest zajęta (prośba 2026-12-23)
   - [ ] Tydzień deloadu
   - [ ] Mój tydzień: siłownia, bieg, boks
 - [ ] E9 Pełen test aplikacji, przebieg końcowy i lista na iPhonie
