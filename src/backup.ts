@@ -62,6 +62,7 @@ export function parseBackup(file: string): Data {
     start: num(w.start),
     end: opt(w.end, num),
     note: opt(w.note, text),
+    ...(w.deload === true && { deload: true }),
     swaps: Object.fromEntries(Object.entries(object(w.swaps)).map(([code, id]) => [code, exercise(id)])),
   }))
   const logged = list(root.sets).map((s): Logged => ({
@@ -84,6 +85,7 @@ export function parseBackup(file: string): Data {
     phase: raw.phase === 'redukcja' || raw.phase === 'masa' ? raw.phase : undefined,
     phaseStart: opt(raw.phaseStart, date),
     lastDeload: opt(raw.lastDeload, date),
+    deloadStart: opt(raw.deloadStart, date),
     lastExport: opt(raw.lastExport, num),
     plans: opt(raw.plans, ownPlans),
     warmupMinutes: opt(raw.warmupMinutes, (v) => (num(v) >= 1 && num(v) <= WARMUP_MAX ? num(v) : bad())),

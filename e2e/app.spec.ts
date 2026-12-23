@@ -498,6 +498,45 @@ test('redukcja: włączana ręcznie, sygnał spadku ciężaru na starcie i na ek
   await expect(page.getByText(/nie było kopii danych/)).toBeVisible()
 })
 
+test('deload: o serię mniej, ten sam ciężar, a po 7 dniach cele z ostatniego zwykłego treningu', async ({ page }) => {
+  await twoWorkouts(page)
+  await open(page, 'Redukcja')
+  await tap(page, 'Zacznij tydzień deloadu') // działa też bez włączonej fazy
+  await expect(page.getByText('Trwa do 7 marca.')).toBeVisible()
+  await checkScreen(page)
+  await tap(page, 'Wyłącz deload')
+  await tap(page, 'Tapnij jeszcze raz: wyłącz deload')
+  await tap(page, 'Zacznij tydzień deloadu')
+
+  await open(page, 'Trening')
+  await expect(page.getByText('Tydzień deloadu do 7 marca')).toBeVisible()
+  await checkScreen(page)
+  await tap(page, 'Zacznij Trening A')
+  await expect(page.getByText('Trening A · deload · A1')).toBeVisible()
+  await expect(progress(page)).toHaveText('0 z 14')
+  await expect(page.getByText('Seria 1 z 2 · RIR 2')).toBeVisible()
+  await expect(column(page, 2)).toHaveText(['105 × 6', '105 × 7'])
+  await expect(column(page, 3)).toHaveText(['105 × 6', '105 × 7']) // to samo co ostatnio
+  await expect(page.getByRole('button', { name: /^Dołóż/ })).toBeHidden()
+  await checkScreen(page)
+  await doSet(page)
+  await tap(page, 'Zakończ trening')
+  await tap(page, 'Tapnij jeszcze raz, aby zakończyć')
+  await open(page, 'Historia')
+  await page.getByText('Trening A · deload').click()
+  await expect(page.getByText('Tydzień deloadu: bez porównania z poprzednim treningiem.')).toBeVisible()
+  await expect(page.getByText(/Objętość o/)).toBeHidden()
+  await checkScreen(page)
+
+  await page.clock.setSystemTime(new Date('2027-03-08T18:00:00'))
+  await page.reload()
+  await expect(page.getByText(/Tydzień deloadu do/)).toBeHidden()
+  await tap(page, 'Zacznij Trening A')
+  await expect(progress(page)).toHaveText('0 z 21')
+  await expect(column(page, 2)).toHaveText(['105 × 6', '105 × 7', '–'])
+  await expect(button(page, 'Dołóż: 110 kg')).toBeVisible()
+})
+
 test('kopia: zapis → skasowanie danych → przywrócenie daje to samo; zły plik nic nie zmienia', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: undefined })) // w teście pobieramy plik
   await twoWorkouts(page)

@@ -61,7 +61,9 @@
   - [x] Zmiana nazw ćwiczeń w zakładce Plan (prośba 2026-12-23)
   - [x] Timer rozgrzewki przed treningiem, z domyślnym czasem do ustawienia (prośba 2026-12-23)
   - [x] Akceptacja „Zrób teraz”, nazw i rozgrzewki: razem w PR #19, scalenie po zielonych testach (2026-12-23)
-  - [ ] Tydzień deloadu
+  - [x] Tydzień deloadu: po 2 serie w każdym ćwiczeniu, 14 z 21 (decyzja 2026-12-23)
+  - [x] Poprawka: superseria z różną liczbą serii w parze robi tyle serii, ile jest w planie
+  - [ ] Akceptacja i scalenie deloadu (gałąź `e8-deload`), wcześniej kopia danych na telefonie
   - [ ] Mój tydzień: siłownia, bieg, boks
 - [ ] E9 Pełen test aplikacji, przebieg końcowy i lista na iPhonie
 
@@ -110,3 +112,4 @@
 | 2026-12-23 | E8 | „Zrób teraz”: ćwiczenie poza kolejką, gdy maszyna jest zajęta |
 | 2026-12-23 | E8 | Zmiana nazw ćwiczeń w zakładce Plan; historia i rekordy zostają |
 | 2026-12-23 | E8 | Timer rozgrzewki: 10 min z PDF, domyślny czas do zmiany w Ustawieniach |
+| 2026-12-23 | E8 | Tydzień deloadu włączany w zakładce Redukcja; poprawiona superseria z różną liczbą serii |

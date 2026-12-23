@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { addSet, discardWorkout, removeSet, updateWorkout, type Data, type Draft, type Workout as WorkoutData } from './db'
-import { advice, compare, history, nextTarget, sessionSummary, together, upcoming, workoutSteps } from './logic'
+import { advice, compare, deloadPlan, history, nextTarget, sessionSummary, together, upcoming, withoutDeload, workoutSteps } from './logic'
 import { exercises, plans, type PlanItem } from './plan'
 import { clock, dayText, kgText, parseKg, setText } from './format'
 import Summary from './Summary'
@@ -18,7 +18,7 @@ type Props = { workout: WorkoutData; data: Data; run: (write: () => Promise<void
 
 export default function Workout({ workout, data, run, visible }: Props) {
   const plan = plans.find((p) => p.id === workout.plan)!
-  const steps = workoutSteps(plan)
+  const steps = workoutSteps(workout.deload ? deloadPlan(plan) : plan)
   const mine = data.sets.filter((s) => s.workout === workout.id).sort((a, b) => a.time - b.time)
   const doneKeys = new Set(mine.filter((s) => !s.warmup).map((s) => `${s.item}.${s.number}`))
   const left = upcoming(steps, doneKeys, workout.first)
@@ -52,7 +52,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
   const end = () => run(() => (mine.length ? updateWorkout(workout.id, { end: Date.now(), restUntil: undefined, workStart: undefined }) : discardWorkout(workout.id)))
   const done = steps.length - left.length
 
-  const name = plan.id === 'awaryjny' ? 'Awaryjny' : plan.name
+  const name = `${plan.id === 'awaryjny' ? 'Awaryjny' : plan.name}${workout.deload ? ' · deload' : ''}`
 
   const note = (
     <label className="note">
@@ -130,7 +130,9 @@ type StepProps = {
 function Step({ workout, data, run, now, step, exercise, isLast, header, children, visible }: StepProps) {
   const { item, set: number } = step
   const e = exercises[exercise]
-  const target = nextTarget(data.sets, workout.id, item, exercise, number)
+  const sets = withoutDeload(data.sets, data.workouts, workout.id)
+  const prior = sets.filter((s) => s.workout !== workout.id)
+  const target = nextTarget(sets, workout.id, item, exercise, number, workout.deload)
   const key = `${item.code}.${number}.${exercise}`
   const draft = workout.draft?.key === key ? workout.draft : undefined
   const [values, setValues] = useState<Draft>(() => draft ?? { key, kg: target.kg === undefined ? '' : kgText(target.kg), reps: target.reps, rir: parseInt(target.rir), warmup: false })
@@ -152,11 +154,11 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
   const kgOk = Number.isFinite(kgValue) && kgValue >= 0
   const left = resting ? Math.min(workout.restTotal!, Math.ceil((workout.restUntil! - now) / 1000)) : 0
   const elapsed = working ? Math.max(0, Math.floor((now - workout.workStart!) / 1000)) : 0
-  const lastTime = history(data.sets.filter((s) => s.workout !== workout.id), exercise).at(-1)
+  const lastTime = history(prior, exercise).at(-1)
   const today = data.sets.filter((s) => s.workout === workout.id && s.item === item.code && !s.warmup).sort((a, b) => a.number - b.number)
   const saved = data.sets.filter((s) => s.workout === workout.id && !s.warmup).sort((a, b) => a.time - b.time).at(-1)
-  const savedBefore = saved && history(data.sets.filter((s) => s.workout !== workout.id), saved.exercise).at(-1)?.[saved.number - 1]
-  const hint = today.length === 0 ? advice(data.sets.filter((s) => s.workout !== workout.id), item, exercise) : undefined
+  const savedBefore = saved && history(prior, saved.exercise).at(-1)?.[saved.number - 1]
+  const hint = today.length === 0 && !workout.deload ? advice(prior, item, exercise) : undefined
   const options = [...new Set([item.exercise, ...(exercises[item.exercise].alternatives ?? [])])]
   const goal = <><b>{kgOk ? kgText(kgValue) : '?'}</b><small>kg</small>× <b>{reps}</b></>
   const goalSize = { '--chars': `${kgOk ? kgText(kgValue) : '?'}${reps}`.length } as CSSProperties
@@ -222,6 +224,7 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
               {seriesLine}
               {target.kg === undefined ? <>{kgField}<p>Cel: <b>{reps}</b> powtórzeń</p></> : <p className="target" style={goalSize}>{goal}</p>}
               {!lastTime && <p className="muted">Pierwszy raz w tym ćwiczeniu</p>}
+              {workout.deload && lastTime && <p className="muted">Deload: tyle samo co ostatnio, bez dokładania.</p>}
               {hint && (
                 <div className="advice">
                   <p>
@@ -243,7 +246,7 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
                   <tbody>
                     {item.rir.map((_, i) => {
                       const [prev, done] = [lastTime?.[i], today.find((s) => s.number === i + 1)]
-                      const plan = i + 1 === number ? { kg: kgOk ? kgValue : undefined, reps } : nextTarget(data.sets, workout.id, item, exercise, i + 1)
+                      const plan = i + 1 === number ? { kg: kgOk ? kgValue : undefined, reps } : nextTarget(sets, workout.id, item, exercise, i + 1, workout.deload)
                       return (
                         <tr key={i} aria-current={i + 1 === number ? 'step' : undefined}>
                           <td>{i + 1}</td>
