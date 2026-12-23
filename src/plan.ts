@@ -19,6 +19,10 @@ export const MUSCLES = [
 ] as const
 export type Muscle = (typeof MUSCLES)[number]
 
+/** Rozgrzewka w minutach, z PDF („Rozgrzewka 10 min”); w Ustawieniach można zmienić. */
+export const WARMUP = 10
+export const WARMUP_MAX = 30
+
 export type PlanItem = {
   code: string
   exercise: string

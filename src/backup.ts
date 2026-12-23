@@ -2,7 +2,7 @@
 import type { Data, Logged, Settings, Workout } from './db'
 import { isoDate, kgText } from './format'
 import type { Weighing } from './logic'
-import { exercises, isBuiltIn, LIMIT, MUSCLES, type Exercise, type Muscle, type OwnPlans, type PlanItem } from './plan'
+import { exercises, isBuiltIn, LIMIT, MUSCLES, WARMUP_MAX, type Exercise, type Muscle, type OwnPlans, type PlanItem } from './plan'
 
 export const toBackup = (data: Data) => JSON.stringify({ app: 'silka', version: 1, ...data }, null, 1)
 
@@ -86,6 +86,7 @@ export function parseBackup(file: string): Data {
     lastDeload: opt(raw.lastDeload, date),
     lastExport: opt(raw.lastExport, num),
     plans: opt(raw.plans, ownPlans),
+    warmupMinutes: opt(raw.warmupMinutes, (v) => (num(v) >= 1 && num(v) <= WARMUP_MAX ? num(v) : bad())),
     names: opt(raw.names, (v) => Object.fromEntries(Object.entries(object(v)).map(([id, own]) => [exercise(id), name(own)]))),
     steps: opt(raw.steps, (v) => Object.fromEntries(Object.entries(object(v)).map(([id, kg]) => [exercise(id), num(kg)]))),
   }

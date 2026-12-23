@@ -60,7 +60,8 @@
   - [x] Ćwiczenie poza kolejką, gdy maszyna jest zajęta: „Zrób teraz” (prośba 2026-12-23)
   - [x] Zmiana nazw ćwiczeń w zakładce Plan (prośba 2026-12-23)
   - [ ] Akceptacja i scalenie „Zrób teraz” i nazw (gałąź `e8-kolejnosc`, PR #19)
-  - [ ] Timer rozgrzewki przed treningiem, z domyślnym czasem do ustawienia (prośba 2026-12-23, po wdrożeniu PR #19)
+  - [x] Timer rozgrzewki przed treningiem, z domyślnym czasem do ustawienia (prośba 2026-12-23)
+  - [ ] Akceptacja i scalenie timera rozgrzewki (gałąź `e8-rozgrzewka`)
   - [ ] Tydzień deloadu
   - [ ] Mój tydzień: siłownia, bieg, boks
 - [ ] E9 Pełen test aplikacji, przebieg końcowy i lista na iPhonie
@@ -109,3 +110,4 @@
 | 2026-12-23 | E8 | Makiety zaakceptowane; tabela „Ostatnio / Dziś”, podsumowanie treningu, statystyki z 1RM i zmianą z 30 dni |
 | 2026-12-23 | E8 | „Zrób teraz”: ćwiczenie poza kolejką, gdy maszyna jest zajęta |
 | 2026-12-23 | E8 | Zmiana nazw ćwiczeń w zakładce Plan; historia i rekordy zostają |
+| 2026-12-23 | E8 | Timer rozgrzewki: 10 min z PDF, domyślny czas do zmiany w Ustawieniach |

@@ -63,6 +63,44 @@ test('start: Trening A, plan do wglądu, oba motywy, wybór zostaje', async ({ p
   await checkScreen(page)
 })
 
+test('rozgrzewka: odlicza, przetrwa zamknięcie i inną zakładkę, błyska; czas domyślny z Ustawień', async ({ page }) => {
+  await tap(page, 'Rozgrzewka: 10 min')
+  await expect(page.getByRole('timer')).toHaveText(/(10:00|9:59)/)
+  await checkScreen(page)
+  await page.clock.runFor(5 * 60_000)
+  await page.reload()
+  await expect(page.getByRole('timer')).toHaveText(/(5:00|4:5\d)/)
+
+  // błysk także na innej zakładce, bez śladu w historii
+  await open(page, 'Ustawienia')
+  await page.clock.runFor(5 * 60_000)
+  await expect(page.getByText('Rozgrzewka skończona')).toBeInViewport()
+  await page.clock.runFor(2500)
+  await expect(page.getByText('Rozgrzewka skończona')).toBeHidden()
+
+  await panel(page).getByLabel('Domyślny czas').selectOption('5')
+  await checkScreen(page)
+  await page.reload()
+  await tap(page, 'Rozgrzewka: 5 min')
+  await expect(page.getByRole('timer')).toHaveText(/(5:00|4:59)/)
+  await page.addStyleTag({ content: 'html{font:150% system-ui !important}' })
+  await checkScreen(page)
+  await tap(page, 'Zakończ rozgrzewkę')
+  await expect(page.getByRole('timer')).toBeHidden()
+  await expect(page.getByText('Rozgrzewka skończona')).toBeHidden()
+
+  // trening przerywa rozgrzewkę i liczy czas od zera; po nim nie ma spóźnionego błysku
+  await tap(page, 'Rozgrzewka: 5 min')
+  await page.clock.runFor(3 * 60_000)
+  await tap(page, 'Zacznij Trening A')
+  await expect(page.locator('.status dd').first()).toHaveText('0 min')
+  await page.clock.runFor(5 * 60_000)
+  await tap(page, 'Zakończ trening')
+  await tap(page, 'Tapnij jeszcze raz, aby zakończyć')
+  await expect(button(page, 'Rozgrzewka: 5 min')).toBeVisible()
+  await expect(page.getByText('Rozgrzewka skończona')).toBeHidden()
+})
+
 test('seria → przerwa → błysk; zamknięcie aplikacji w trakcie niczego nie gubi', async ({ page }) => {
   await tap(page, 'Zacznij Trening A')
   await tap(page, 'Zaczynam serię') // bez ciężaru nie rusza

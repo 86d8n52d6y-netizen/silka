@@ -90,7 +90,7 @@ Trening czyta się jak rozkład: co teraz, co za chwilę, która seria. Liczby s
 - Zawsze ciemny, bez względu na ustawienie telefonu.
 - Dwa motywy do wyboru: **Granat** (domyślny) i **Żółty** (czerń z żółtym).
 - Obsługa jednym kciukiem: główne działanie na dole ekranu.
-- Duży pierścień od „Zaczynam serię” do końca przerwy.
+- Duży pierścień od „Zaczynam serię” do końca przerwy; taki sam odlicza rozgrzewkę na ekranie startowym.
 
 ## Colors
 

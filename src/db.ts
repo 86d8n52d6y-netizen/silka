@@ -27,6 +27,8 @@ export type Settings = {
   plans?: OwnPlans // zmiany z edytora planu
   custom?: Exercise[] // ćwiczenia dodane przez użytkownika
   names?: Record<string, string> // zmienione nazwy ćwiczeń
+  warmupMinutes?: number // domyślny czas rozgrzewki; brak = z PDF
+  warmupUntil?: number // rozgrzewka trwa do…
 }
 export type Data = { workouts: Workout[]; sets: Logged[]; weighings: Weighing[]; settings: Settings }
 

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { parseBackup, toBackup, toCsv } from './backup'
 import { replaceAll, updateSettings, type Data } from './db'
 import { dayText, isoDate, kgText, parseKg } from './format'
-import { exercises, pdfStep } from './plan'
+import { exercises, pdfStep, WARMUP, WARMUP_MAX } from './plan'
 import { ConfirmButton, Screen } from './ui'
 
 type Props = { data: Data; run: (write: () => Promise<void>) => Promise<boolean>; themeSwitch: ReactNode }
@@ -38,6 +38,15 @@ export default function Settings({ data, run, themeSwitch }: Props) {
       <section className="tile" aria-label="Wygląd">
         <h2>Kolory aplikacji</h2>
         {themeSwitch}
+      </section>
+      <section className="tile" aria-label="Rozgrzewka">
+        <h2>Rozgrzewka</h2>
+        <label className="swap">
+          Domyślny czas
+          <select value={data.settings.warmupMinutes ?? WARMUP} onChange={(e) => { const warmupMinutes = Number(e.target.value); run(() => updateSettings({ warmupMinutes })) }}>
+            {Array.from({ length: WARMUP_MAX }, (_, i) => <option key={i} value={i + 1}>{i + 1} min</option>)}
+          </select>
+        </label>
       </section>
       <section className="tile" aria-label="Kopia danych">
         <h2>Kopia danych</h2>

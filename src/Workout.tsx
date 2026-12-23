@@ -2,14 +2,15 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { addSet, discardWorkout, removeSet, updateWorkout, type Data, type Draft, type Workout as WorkoutData } from './db'
 import { advice, compare, history, nextTarget, sessionSummary, together, upcoming, workoutSteps } from './logic'
 import { exercises, plans, type PlanItem } from './plan'
-import { dayText, kgText, parseKg, setText } from './format'
+import { clock, dayText, kgText, parseKg, setText } from './format'
 import Summary from './Summary'
-import { ConfirmButton, Figures, Trend } from './ui'
+import { ConfirmButton, Figures, Ring, Trend } from './ui'
+import { useFlash } from './useFlash'
+import { useWakeLock } from './useWakeLock'
 
 // shortcut: do szacunku „za ile minut” seria trwa 45 s; liczyć z zapisanych czasów, gdy szacunek zacznie przeszkadzać.
 const SET_SECONDS = 45
 
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 // wspólne dla wszystkich serii: dwa szybkie tapnięcia nie mogą przeskoczyć dwóch stanów
 let lastTap = 0
 
@@ -25,7 +26,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
   const exerciseOf = (item: PlanItem) => workout.swaps[item.code] ?? item.exercise
 
   const [now, setNow] = useState(() => Date.now())
-  const [flash, setFlash] = useState(false)
+  const [flash, setFlash] = useFlash('Przerwa skończona')
 
   // zegar serii i przerwy; koniec przerwy to błysk (bez dźwięku, decyzja użytkownika)
   useEffect(() => {
@@ -40,28 +41,8 @@ export default function Workout({ workout, data, run, visible }: Props) {
       }
     }, timing ? 250 : 10_000) // między seriami zmieniają się tylko minuty treningu
     return () => clearInterval(id)
-  }, [workout, run])
-  useEffect(() => {
-    if (!flash) return
-    const id = setTimeout(() => setFlash(false), 2000)
-    return () => clearTimeout(id)
-  }, [flash])
-
-  // ekran nie gaśnie w trakcie treningu; po powrocie do aplikacji blokadę trzeba wziąć od nowa
-  useEffect(() => {
-    let lock: WakeLockSentinel | undefined
-    let gone = false
-    const take = () => {
-      if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').then((l) => { if (gone) l.release(); else lock = l }, () => {})
-    }
-    take()
-    document.addEventListener('visibilitychange', take)
-    return () => {
-      gone = true
-      document.removeEventListener('visibilitychange', take)
-      lock?.release()
-    }
-  }, [])
+  }, [workout, run, setFlash])
+  useWakeLock(true)
 
   const undo = () => {
     const last = mine.at(-1)!
@@ -127,7 +108,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
         </div>
         {prior.length === 0 && <p className="muted">Pierwszy raz? Wpisz ciężar, aplikacja zapamięta go na następny trening.</p>}
       </Step>
-      {flash && <div className="flash" role="status"><span>Przerwa skończona</span></div>}
+      {flash}
     </>
   )
 }
@@ -324,19 +305,6 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
         {!resting && <button className="alt" aria-expanded={editing} aria-controls="edit" onClick={() => setEditing(!editing)}>Inny wynik</button>}
       </div>}
     </>
-  )
-}
-
-function Ring({ fraction, children }: { fraction: number; children: ReactNode }) {
-  return (
-    <div className="ring">
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle cx="50" cy="50" r="46" />
-        <circle className="arc" cx="50" cy="50" r="46" pathLength="100" style={{ strokeDashoffset: 100 - fraction * 100 }} />
-      </svg>
-      <span className="disc glass" />
-      <div>{children}</div>
-    </div>
   )
 }
 
