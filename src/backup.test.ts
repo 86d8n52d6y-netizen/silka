@@ -9,7 +9,7 @@ const data: Data = {
   workouts: [{ id: 'w1', plan: 'A', start: day(1), end: day(1) + 5, note: 'ok', deload: true, swaps: { A1: 'hack-squat' } }],
   sets: [{ id: 1, workout: 'w1', item: 'A1', number: 1, exercise: 'hack-squat', kg: 62.5, reps: 8, rir: 2, time: day(1) }],
   weighings: [{ date: '2027-03-01', kg: 80.4 }],
-  settings: { phase: 'redukcja', phaseStart: '2027-03-01', deloadStart: '2027-03-01', steps: { suwnica: 2.5 }, names: { suwnica: 'Moja suwnica' }, warmupMinutes: 8, plans: { A: [{ code: 'A1', exercise: 'suwnica', reps: [6, 10], rir: ['2', '1'], rest: [120, 120] }] } },
+  settings: { phase: 'redukcja', phaseStart: '2027-03-01', deloadStart: '2027-03-01', steps: { suwnica: 2.5 }, names: { suwnica: 'Moja suwnica' }, warmupMinutes: 8, autoBackup: false, plans: { A: [{ code: 'A1', exercise: 'suwnica', reps: [6, 10], rir: ['2', '1'], rest: [120, 120] }] } },
 }
 
 describe('kopia', () => {

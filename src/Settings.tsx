@@ -1,37 +1,17 @@
 import { useState, type ReactNode } from 'react'
-import { parseBackup, toBackup, toCsv } from './backup'
+import { parseBackup, toCsv } from './backup'
 import { replaceAll, updateSettings, type Data } from './db'
 import { dayText, isoDate, kgText, parseKg } from './format'
 import { exercises, pdfStep, WARMUP, WARMUP_MAX } from './plan'
+import { saveBackup, saveFile } from './saveFile'
 import { ConfirmButton, Screen } from './ui'
 
 type Props = { data: Data; run: (write: () => Promise<void>) => Promise<boolean>; themeSwitch: ReactNode }
-
-/** Arkusz udostępniania iOS („Zachowaj w Plikach”), a gdy go nie ma, zwykłe pobranie. */
-async function saveFile(name: string, content: string, type: string) {
-  const file = new File([content], name, { type })
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file] })
-      return true
-    } catch (e) {
-      if ((e as Error).name === 'AbortError') return false // anulowane: kopii nie ma
-    }
-  }
-  const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(file), download: name })
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
-  return true
-}
 
 export default function Settings({ data, run, themeSwitch }: Props) {
   const [found, setFound] = useState<Data>()
   const [message, setMessage] = useState('')
   const [restored, setRestored] = useState(0) // po przywróceniu kopii pola skoków czytają liczby od nowa
-  const exportAs = async (kind: 'json' | 'csv') => {
-    const saved = await saveFile(`silka-${kind === 'json' ? 'kopia' : 'tabela'}-${isoDate(Date.now())}.${kind}`, kind === 'json' ? toBackup(data) : toCsv(data), kind === 'json' ? 'application/json' : 'text/csv')
-    if (saved && kind === 'json') run(() => updateSettings({ lastExport: Date.now() }))
-  }
 
   return (
     <Screen title="Ustawienia">
@@ -53,9 +33,10 @@ export default function Settings({ data, run, themeSwitch }: Props) {
         <p>Dane są tylko w tym telefonie. Usunięcie ikony kasuje je, więc rób kopię co tydzień i zapisuj ją w Plikach.</p>
         <p className="muted">{data.settings.lastExport ? `Ostatnia kopia: ${dayText(data.settings.lastExport)}.` : 'Jeszcze nie było kopii.'}</p>
         <div className="choices">
-          <button onClick={() => exportAs('json')}>Zapisz kopię</button>
-          <button onClick={() => exportAs('csv')}>Zapisz tabelę (CSV)</button>
+          <button onClick={async () => { if (await saveBackup(data)) run(() => updateSettings({ lastExport: Date.now() })) }}>Zapisz kopię</button>
+          <button onClick={() => saveFile(`silka-tabela-${isoDate(Date.now())}.csv`, toCsv(data), 'text/csv')}>Zapisz tabelę (CSV)</button>
         </div>
+        <label className="check"><input type="checkbox" checked={data.settings.autoBackup !== false} onChange={(e) => { const autoBackup = e.target.checked; run(() => updateSettings({ autoBackup })) }} /> Raz w tygodniu po treningu okno zapisu otworzy się samo</label>
         <label className="swap">
           Przywróć z pliku kopii
           <input

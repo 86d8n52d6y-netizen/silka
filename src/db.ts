@@ -25,6 +25,7 @@ export type Settings = {
   lastDeload?: string
   deloadStart?: string // tydzień deloadu włączony tego dnia, trwa 7 dni
   lastExport?: number
+  autoBackup?: boolean // okno zapisu kopii raz w tygodniu po treningu; brak = włączone
   steps?: Record<string, number> // własny skok kg dla ćwiczenia
   plans?: OwnPlans // zmiany z edytora planu
   custom?: Exercise[] // ćwiczenia dodane przez użytkownika

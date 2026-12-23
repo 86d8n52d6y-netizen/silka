@@ -64,6 +64,8 @@
   - [x] Tydzień deloadu: po 2 serie w każdym ćwiczeniu, 14 z 21 (decyzja 2026-12-23)
   - [x] Poprawka: superseria z różną liczbą serii w parze robi tyle serii, ile jest w planie
   - [ ] Akceptacja i scalenie deloadu (gałąź `e8-deload`), wcześniej kopia danych na telefonie
+  - [x] Kopia raz w tygodniu: okno zapisu samo po treningu (prośba 2026-12-23; iPhone wymaga tapnięcia „Zachowaj w Plikach”)
+  - [ ] Akceptacja i scalenie kopii (gałąź `e8-kopia`)
   - [ ] Mój tydzień: siłownia, bieg, boks
 - [ ] E9 Pełen test aplikacji, przebieg końcowy i lista na iPhonie
 
@@ -113,3 +115,4 @@
 | 2026-12-23 | E8 | Zmiana nazw ćwiczeń w zakładce Plan; historia i rekordy zostają |
 | 2026-12-23 | E8 | Timer rozgrzewki: 10 min z PDF, domyślny czas do zmiany w Ustawieniach |
 | 2026-12-23 | E8 | Tydzień deloadu włączany w zakładce Redukcja; poprawiona superseria z różną liczbą serii |
+| 2026-12-23 | E8 | Raz w tygodniu po treningu samo otwiera się okno zapisu kopii |

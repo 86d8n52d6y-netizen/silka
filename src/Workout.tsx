@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { addSet, discardWorkout, removeSet, updateWorkout, type Data, type Draft, type Workout as WorkoutData } from './db'
+import { backupDue } from './backup'
+import { addSet, discardWorkout, removeSet, updateSettings, updateWorkout, type Data, type Draft, type Workout as WorkoutData } from './db'
 import { advice, compare, deloadPlan, history, nextTarget, sessionSummary, together, upcoming, withoutDeload, workoutSteps } from './logic'
 import { exercises, plans, type PlanItem } from './plan'
 import { clock, dayText, kgText, parseKg, setText } from './format'
+import { saveBackup } from './saveFile'
 import Summary from './Summary'
 import { ConfirmButton, Figures, Ring, Trend } from './ui'
 import { useFlash } from './useFlash'
@@ -49,7 +51,15 @@ export default function Workout({ workout, data, run, visible }: Props) {
     run(() => removeSet(last.id!, workout.id, { restUntil: undefined, workStart: undefined, draft: undefined }))
   }
   // trening bez żadnej serii się nie odbył: nie może wpływać na propozycję A/B ani ostrzeżenie 48 h
-  const end = () => run(() => (mine.length ? updateWorkout(workout.id, { end: Date.now(), restUntil: undefined, workStart: undefined }) : discardWorkout(workout.id)))
+  const end = () => {
+    if (!mine.length) return run(() => discardWorkout(workout.id))
+    const over = { end: Date.now(), restUntil: undefined, workStart: undefined }
+    run(() => updateWorkout(workout.id, over))
+    if (data.settings.autoBackup === false || !backupDue(data, over.end)) return
+    // bez czekania na zapis: okno Plików otwiera się tylko prosto z tapnięcia, a anulowane wróci po następnym treningu
+    saveBackup({ ...data, workouts: data.workouts.map((w) => (w.id === workout.id ? { ...w, ...over } : w)) })
+      .then((saved) => { if (saved) run(() => updateSettings({ lastExport: Date.now() })) })
+  }
   const done = steps.length - left.length
 
   const name = `${plan.id === 'awaryjny' ? 'Awaryjny' : plan.name}${workout.deload ? ' · deload' : ''}`
@@ -78,7 +88,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
           {note}
           <div className="choices"><button onClick={undo}>Cofnij ostatnią serię</button></div>
         </div>
-        {visible && <div className="dock glass"><button className="main" onClick={() => { if (Date.now() - lastTap >= 600) end() }}>Zakończ trening</button></div>}
+        {visible && <div className="dock glass"><button className="main" onClick={() => { if (Date.now() - lastTap >= 600) { lastTap = Date.now(); end() } }}>Zakończ trening</button></div>}
       </>
     )
   }

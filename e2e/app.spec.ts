@@ -570,6 +570,56 @@ test('kopia: zapis → skasowanie danych → przywrócenie daje to samo; zły pl
   await expect.poll(() => savedSets(page)).toEqual(before)
 })
 
+test('kopia raz w tygodniu: okno zapisu otwiera się po treningu, anulowane wraca, wyłączone milczy', async ({ page }) => {
+  // udawane okno iPhone'a: zapamiętuje pliki, a pierwsze użytkownik anuluje
+  await page.addInitScript(() => {
+    const files: File[] = []
+    Object.assign(window, { shared: () => Promise.all(files.map(async (f) => ({ name: f.name, text: await f.text() }))) })
+    Object.defineProperty(navigator, 'canShare', { value: () => true })
+    Object.defineProperty(navigator, 'share', { value: async (data: { files: File[] }) => {
+      if (!navigator.userActivation.isActive) throw new DOMException('', 'NotAllowedError')
+      if (files.push(...data.files) === 1) throw new DOMException('', 'AbortError')
+    } })
+  })
+  const shared = () => page.evaluate(() => (window as unknown as { shared: () => Promise<{ name: string; text: string }[]> }).shared())
+  await page.reload()
+  await twoWorkouts(page)
+  const train = async (name: string, kg: string) => {
+    await tap(page, name)
+    await kgField(page).or(button(page, 'Inny wynik')).first().waitFor()
+    if (await kgField(page).count()) await kgField(page).fill(kg)
+    await doSet(page)
+    await tap(page, 'Zakończ trening')
+    await tap(page, 'Tapnij jeszcze raz, aby zakończyć')
+    await expect(page.getByText('Dziś pora na')).toBeVisible()
+  }
+  const reminder = page.getByText(/nie było kopii danych/)
+
+  await train('Zacznij Trening A', '100')
+  await expect.poll(async () => (await shared()).length).toBe(1)
+  await expect(reminder).toBeVisible() // anulowane: kopii nie ma
+  await train('Zacznij Trening B', '80')
+  await expect(reminder).toBeHidden()
+  const [, saved] = await shared()
+  expect(saved.name).toBe('silka-kopia-2027-03-01.json')
+  const copy = JSON.parse(saved.text)
+  expect(copy.sets).toHaveLength(5)
+  expect(copy.workouts.map((w: { end?: number }) => typeof w.end)).toEqual(Array(4).fill('number')) // z właśnie zakończonym treningiem
+  await train('Zacznij Trening A', '100')
+  expect(await shared()).toHaveLength(2) // w tym tygodniu już jest
+
+  await open(page, 'Ustawienia')
+  const weekly = page.getByLabel(/Raz w tygodniu po treningu/)
+  await weekly.click() // zaznaczenie zmienia się dopiero po zapisie
+  await expect(weekly).not.toBeChecked()
+  await checkScreen(page)
+  await page.clock.setSystemTime(new Date('2027-03-09T18:00:00'))
+  await page.reload()
+  await train('Zacznij Trening B', '80')
+  expect(await shared()).toHaveLength(0) // strona wczytana od nowa liczy od zera
+  await expect(reminder).toBeVisible()
+})
+
 test('własny skok zmienia propozycję „Dołóż”', async ({ page }) => {
   await twoWorkouts(page)
   await open(page, 'Ustawienia')

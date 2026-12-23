@@ -87,6 +87,7 @@ export function parseBackup(file: string): Data {
     lastDeload: opt(raw.lastDeload, date),
     deloadStart: opt(raw.deloadStart, date),
     lastExport: opt(raw.lastExport, num),
+    autoBackup: raw.autoBackup === false ? false : undefined,
     plans: opt(raw.plans, ownPlans),
     warmupMinutes: opt(raw.warmupMinutes, (v) => (num(v) >= 1 && num(v) <= WARMUP_MAX ? num(v) : bad())),
     names: opt(raw.names, (v) => Object.fromEntries(Object.entries(object(v)).map(([id, own]) => [exercise(id), name(own)]))),
