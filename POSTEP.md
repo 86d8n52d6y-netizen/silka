@@ -63,9 +63,8 @@
   - [x] Akceptacja „Zrób teraz”, nazw i rozgrzewki: razem w PR #19, scalenie po zielonych testach (2026-12-23)
   - [x] Tydzień deloadu: po 2 serie w każdym ćwiczeniu, 14 z 21 (decyzja 2026-12-23)
   - [x] Poprawka: superseria z różną liczbą serii w parze robi tyle serii, ile jest w planie
-  - [ ] Akceptacja i scalenie deloadu (gałąź `e8-deload`), wcześniej kopia danych na telefonie
   - [x] Kopia raz w tygodniu: okno zapisu samo po treningu (prośba 2026-12-23; iPhone wymaga tapnięcia „Zachowaj w Plikach”)
-  - [ ] Akceptacja i scalenie kopii (gałąź `e8-kopia`)
+  - [x] Akceptacja deloadu i kopii: też w PR #19, scalenie po zielonych testach; wcześniej kopia danych na telefonie (2026-12-23)
   - [ ] Mój tydzień: siłownia, bieg, boks
 - [ ] E9 Pełen test aplikacji, przebieg końcowy i lista na iPhonie
 
