@@ -45,19 +45,27 @@
   - [x] Serie, powtórzenia, RIR, przerwy, dodawanie i usuwanie w limicie 7 × 3, powrót do PDF
   - [x] Po uwagach: kolejność, zwinięte ćwiczenia, superserie, własne ćwiczenia
   - [x] Akceptacja (2026-12-08, start E7)
-- [ ] E7 Test 14 dni na siłowni
+- [x] E7 Test 14 dni na siłowni
   - [x] Start 2026-12-08
-  - [ ] Raport po 7 dniach (ok. 2026-12-15)
-  - [ ] Raport po 14 dniach (ok. 2026-12-22) i akceptacja
-- [ ] E8 Rozszerzenia (opcjonalne)
-- [ ] E9 Pełen test aplikacji
+  - [x] Raport po 14 dniach: działa dobrze, zamknięte (2026-12-23)
+- [ ] E9 Pełen test aplikacji, przebieg 1
+  - [x] Obecne testy: Vitest 45/45, Playwright 39/39
+  - [x] Brakujące testy: cały B i awaryjny, sygnały masy, CSV, pełna kopia, podwójne tapnięcia, 2 lata danych, wygląd każdego ekranu
+  - [x] 10 błędów odtworzonych testem i naprawionych; Playwright 69/69, dwa razy z rzędu
+  - [ ] Akceptacja i scalenie
+- [ ] E8 Rozszerzenia (decyzje 2026-12-23: układ jak GainFlow w naszych kolorach, menu zostaje na górze)
+  - [ ] Makiety na iPhonie
+  - [ ] Wygląd, statystyki ćwiczenia, podsumowanie treningu, większe pola dotyku na wykresie
+  - [ ] Tydzień deloadu
+  - [ ] Mój tydzień: siłownia, bieg, boks
+- [ ] E9 Pełen test aplikacji, przebieg końcowy i lista na iPhonie
 
 ## Środowisko
 
 | Element | Wersja | Sprawdzono |
 | --- | --- | --- |
-| Node.js | v26.13.1 | 2026-12-07 |
-| npm | 11.20.0 | 2026-12-07 |
+| Node.js | v26.13.1 | 2026-12-23 |
+| npm | 11.20.0 | 2026-12-23 |
 | git | 2.54.0 | 2026-12-07 |
 | GitHub CLI | zalogowany | 2026-12-07 |
 | Vite / React / TypeScript | 8.4 / 19.3 / 7.0 | 2026-12-07 |
@@ -91,3 +99,5 @@
 | 2026-12-08 | Edytor | Poprawka: dwie szybkie zmiany w edytorze nie nadpisują się (złapały to testy na GitHubie) |
 | 2026-12-08 | E7 | Start testu 14 dni; poprawki z testu dopisywane tutaj |
 | 2026-12-08 | E7 | Prośba z testu: zakładki na górze, przesuwanie ekranów palcem, mniejszy kafelek startowy, kolory w Ustawieniach |
+| 2026-12-23 | E7 | Test 14 dni zakończony, zaakceptowany |
+| 2026-12-23 | E9 | Pełny test, przebieg 1: naprawione m.in. zła data ważenia rano, ucięty cel z ułamkiem, fałszywe „Przywrócono”, wolna Historia przy 2 latach danych |

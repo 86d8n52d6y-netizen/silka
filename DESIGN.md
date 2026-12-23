@@ -101,7 +101,7 @@ Każdy motyw ma jeden akcent. Nazwy tokenów różnią się tylko przedrostkiem 
 
 ## Typography
 
-Systemowa czcionka iPhone'a, cyfry o stałej szerokości. Wagi 800 tylko dla celu i timera, 700 dla przycisków i wartości, 600 dla etykiet. Rozmiary w `rem`, żeby działał duży tekst z iOS.
+Systemowa czcionka iPhone'a, cyfry o stałej szerokości. Wagi 800 tylko dla celu i timera, 700 dla przycisków i wartości, 600 dla etykiet. Rozmiary w `rem`, żeby działał duży tekst z iOS. Cel maleje, gdy jest dłuższy (`102,5 kg × 10`), żeby zawsze był widoczny w całości.
 
 ## Layout
 
@@ -113,7 +113,7 @@ Dwie warstwy: treść i sterowanie ze szkłem (`.glass`: rozmycie 14px, nasyceni
 
 ## Shapes
 
-Przyciski to pigułki, kafle mają `{rounded.kafel}`, pierścień i jego tarcza to koła. Cele dotyku min. 44px.
+Przyciski to pigułki, kafle mają `{rounded.kafel}`, pierścień i jego tarcza to koła. Cele dotyku min. 44px, także listy wyboru (własna strzałka, bo systemowa lista w Safari jest niższa).
 
 ## Components
 

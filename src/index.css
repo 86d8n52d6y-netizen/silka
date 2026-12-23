@@ -23,7 +23,7 @@ body {
 
 /* zakładki na górze i ekrany przesuwane palcem: zwykłe przewijanie przeglądarki z przyciąganiem */
 .tabs { position: relative; display: flex; flex: none; overflow-x: auto; scrollbar-width: none; margin: max(.5rem, env(safe-area-inset-top)) .5rem .25rem; padding: .2rem; border-radius: 2rem; }
-.tabs button { flex: 1 0 auto; min-height: 44px; padding: 0 .35rem; border: 0; border-radius: 3rem; background: none; font-size: .75rem; font-weight: 600; }
+.tabs button { flex: 1 0 auto; min-width: 44px; min-height: 44px; padding: 0 .35rem; border: 0; border-radius: 3rem; background: none; font-size: .75rem; font-weight: 600; }
 .tabs button[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
 .pager { flex: 1; min-height: 0; display: flex; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
 .page { flex: 0 0 100%; min-width: 0; overflow: hidden auto; scroll-snap-align: start; scroll-snap-stop: always; padding: 0 1rem calc(11rem + env(safe-area-inset-bottom)); }
@@ -42,6 +42,8 @@ details[open] > summary::after { transform: rotate(225deg); }
 input:not([type="checkbox"]), select, textarea {
   width: 100%; min-height: 44px; padding: .5rem .75rem; border-radius: 12px; border: 1px solid var(--edge); background: var(--glass);
 }
+/* własna strzałka: systemowa lista w Safari nie słucha min-height i ma tylko ok. 20 px wysokości */
+select { appearance: none; padding-right: 2rem; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(-45deg, transparent 50%, var(--muted) 50%); background-size: .4rem .4rem; background-position: right 1.15rem center, right .75rem center; background-repeat: no-repeat; }
 .muted { color: var(--muted); }
 .warn, .error { color: var(--warn); font-weight: 600; }
 .error { margin: 0 1rem .5rem; }
@@ -62,16 +64,18 @@ progress::-moz-progress-bar { background: var(--hi); }
 
 .hero, .tile, table { background: var(--glass-bg); border: 1px solid var(--edge); border-radius: 20px; box-shadow: inset 0 1px 0 var(--inner), 0 8px 20px rgb(0 0 0 / .28); }
 .hero, .tile { padding: 1rem; margin-top: .75rem; }
+.hero { container-type: inline-size; }
 :root[data-theme="zolty"] :is(.hero, .tile) { background: none; border: 0; border-block: 4px solid var(--rule); border-radius: 0; box-shadow: none; padding: .75rem 0; }
 .big { font-size: min(2rem, 9vw); font-weight: 800; line-height: 1.1; color: var(--hi); }
-.target { font-size: min(4.5rem, 20vw); font-weight: 800; letter-spacing: -.03em; line-height: 1; white-space: nowrap; color: var(--hi); margin: .25rem 0; }
+/* --chars: liczba znaków celu; im dłuższy (102,5 × 10), tym mniejszy, żeby zawsze był widoczny w całości */
+.target { --em: calc(var(--chars, 3) * .64 + 1.5); font-size: min(4.5rem, 20vw, 100cqi / var(--em)); font-weight: 800; letter-spacing: -.03em; line-height: 1; white-space: nowrap; color: var(--hi); margin: .25rem 0; }
 .target small { font-size: .35em; font-weight: 600; letter-spacing: 0; margin: 0 .35rem 0 .15rem; }
-.ring { position: relative; width: min(100%, 20rem); aspect-ratio: 1; margin: 0 auto; display: grid; place-content: center; text-align: center; font-size: .9rem; }
+.ring { container-type: inline-size; position: relative; width: min(100%, 20rem); aspect-ratio: 1; margin: 0 auto; display: grid; place-content: center; text-align: center; font-size: .9rem; }
 .ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
 .ring circle { fill: none; stroke-width: 7; stroke: var(--track); }
 .ring .arc { stroke: var(--hi); stroke-dasharray: 100; transition: stroke-dashoffset .25s linear; }
 .ring > div { position: relative; padding: 0 1.25rem; }
-.ring .target { font-size: min(3.5rem, 14vw); }
+.ring .target { font-size: min(3.5rem, 14vw, 74cqi / var(--em)); }
 .ring .target.time { font-size: min(5rem, 20vw); }
 .disc { position: absolute; inset: 9%; border-radius: 50%; }
 .advice { margin-top: .75rem; }

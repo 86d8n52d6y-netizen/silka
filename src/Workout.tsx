@@ -111,7 +111,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
           {note}
           <div className="choices"><button onClick={undo}>Cofnij ostatnią serię</button></div>
         </div>
-        {visible && <div className="dock glass"><button className="main" onClick={end}>Zakończ trening</button></div>}
+        {visible && <div className="dock glass"><button className="main" onClick={() => { if (Date.now() - lastTap >= 600) end() }}>Zakończ trening</button></div>}
       </>
     )
   }
@@ -186,10 +186,11 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
   const hint = today.length === 0 ? advice(data.sets.filter((s) => s.workout !== workout.id), item, exercise) : undefined
   const options = [...new Set([item.exercise, ...(exercises[item.exercise].alternatives ?? [])])]
   const goal = <><b>{kgOk ? kgText(kgValue) : '?'}</b><small>kg</small>× <b>{reps}</b></>
+  const goalSize = { '--chars': `${kgOk ? kgText(kgValue) : '?'}${reps}`.length } as CSSProperties
   const seriesLine = <p>Seria <b>{number}</b> z {item.rir.length} · RIR <b>{target.rir}</b></p>
 
   const tap = () => {
-    if (Date.now() - lastTap < 600) return
+    if (Date.now() - Math.max(lastTap, workout.start) < 600) return
     lastTap = Date.now()
     if (resting) return run(() => updateWorkout(workout.id, { restUntil: undefined }))
     if (!kgOk) {
@@ -240,13 +241,13 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
           ) : working ? (
             <Ring fraction={(elapsed % 60) / 60}>
               {seriesLine}
-              <p className="target">{goal}</p>
+              <p className="target" style={goalSize}>{goal}</p>
               <p>Czas serii <b role="timer">{clock(elapsed)}</b></p>
             </Ring>
           ) : (
             <>
               {seriesLine}
-              {target.kg === undefined ? <>{kgField}<p>Cel: <b>{reps}</b> powtórzeń</p></> : <p className="target">{goal}</p>}
+              {target.kg === undefined ? <>{kgField}<p>Cel: <b>{reps}</b> powtórzeń</p></> : <p className="target" style={goalSize}>{goal}</p>}
               <p className="muted">{lastTime ? `Ostatnio: ${lastTime.map((s) => `${kgText(s.kg)}×${s.reps}`).join(', ')}` : 'Pierwszy raz w tym ćwiczeniu'}</p>
               {today.length > 0 && <p className="muted">Dziś: {today.map((s) => `${kgText(s.kg)}×${s.reps}`).join(', ')}</p>}
               {hint && (

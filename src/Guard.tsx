@@ -1,14 +1,14 @@
-import { useState } from 'react'
 import { updateSettings, type Data } from './db'
 import { dayText, isoDate, kgText } from './format'
 import { phaseStatus, protocol14 } from './logic'
 import { Screen } from './ui'
+import { useNow } from './useNow'
 import { warnings } from './warnings'
 
 type Props = { data: Data; run: (write: () => Promise<void>) => void }
 
 export default function Guard({ data, run }: Props) {
-  const [now] = useState(() => Date.now())
+  const now = useNow()
   const { phase, phaseStart, lastDeload } = data.settings
   const status = phase === 'redukcja' && phaseStart ? phaseStatus(phaseStart, now, lastDeload) : undefined
   const check = phase === 'redukcja' && phaseStart ? protocol14(data.weighings, phaseStart, now) : undefined
@@ -58,7 +58,7 @@ export default function Guard({ data, run }: Props) {
           <section className="tile" aria-label="Pierwsze 14 dni">
             <h2>Pierwsze 14 dni</h2>
             {check ? (
-              <p>{check.loss !== undefined && `Zmiana: ${kgText(check.loss)} kg w dół na tydzień. `}<b>{check.meaning}.</b> {check.action}.</p>
+              <p>{check.loss !== undefined && (check.loss === 0 ? 'Masa bez zmian. ' : `Zmiana: ${kgText(Math.abs(check.loss))} kg w ${check.loss > 0 ? 'dół' : 'górę'} na tydzień. `)}<b>{check.meaning}.</b> {check.action}.</p>
             ) : <p>Ocena po 14 dniach: waż się 3–4 razy w tygodniu i nie zmieniaj podaży.</p>}
           </section>
           <details className="workout">
