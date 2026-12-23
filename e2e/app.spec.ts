@@ -213,6 +213,43 @@ test('zamiennik, rozgrzewka, „Inny wynik” i cofnięcie serii', async ({ page
   await expect(main(page)).toHaveText('Seria zrobiona')
 })
 
+test('zajęta maszyna: ćwiczenie poza kolejką, superseria w całości, powrót do pominiętego', async ({ page }) => {
+  await tap(page, 'Zacznij Trening A')
+  const heading = panel(page).getByRole('heading', { level: 1 })
+  const now = (name: string) => tap(page, `Zrób teraz: ${name}`)
+  await expect(button(page, 'Zrób teraz: Wypychanie nóg na suwnicy')).toBeHidden() // to ćwiczenie już trwa
+  await kgField(page).fill('100')
+  await doSet(page)
+
+  // w trakcie przerwy: timer biegnie dalej, a po nim jest wybrane ćwiczenie
+  await now('Uginanie nóg siedząc')
+  await expect(heading).toHaveText('Uginanie nóg siedząc')
+  await expect(heading).toBeInViewport()
+  await expect(page.getByRole('timer')).toHaveText(/2:5\d/)
+  await checkScreen(page)
+  await page.reload()
+  await expect(heading).toHaveText('Uginanie nóg siedząc') // zamknięcie aplikacji nie zmienia kolejności
+  await tap(page, 'Pomiń przerwę')
+  await kgField(page).fill('40')
+  await tap(page, 'Zaczynam serię')
+
+  // w trakcie serii: rozpoczęta seria się nie zapisuje; z pary zaczyna się od pierwszego
+  await now('Ab wheel rollout')
+  await expect(heading).toHaveText('Wznosy bokiem')
+  await expect(main(page)).toHaveText('Zaczynam serię')
+  expect(await savedSets(page)).toHaveLength(1)
+  for (let i = 0; i < 6; i++) {
+    await expect(heading).toHaveText(i % 2 ? 'Ab wheel rollout' : 'Wznosy bokiem')
+    if (await kgField(page).count()) await kgField(page).fill('9')
+    await doSet(page)
+    if (i % 2) await tap(page, 'Pomiń przerwę')
+  }
+  await expect(heading).toHaveText('Wypychanie nóg na suwnicy') // samo wraca do pominiętego
+  await expect(page.getByText('Seria 2 z 3 · RIR 2')).toBeVisible()
+  await expect(progress(page)).toHaveText('7 z 21')
+  await checkScreen(page)
+})
+
 test('trening zakończony bez serii nie zostawia śladu', async ({ page }) => {
   await tap(page, 'Zacznij Trening A')
   await tap(page, 'Zakończ trening')

@@ -144,7 +144,7 @@ Kafle są przełącznikami: wybrany ma ramkę i lekkie tło akcentu, a wykres po
 
 ### Rozkład
 
-Tabela „Kiedy / Następne / Seria”; czas w kolorze akcentu.
+Tabela „Kiedy / Następne / Seria”; czas w kolorze akcentu. Pod nazwą ćwiczenia pigułka „Zrób teraz”, na wypadek zajętej maszyny; nie ma jej ćwiczenie, które już trwa.
 
 ### Zakładki
 

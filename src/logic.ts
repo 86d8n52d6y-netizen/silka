@@ -162,6 +162,16 @@ export function workoutSteps(plan: Plan): { item: PlanItem; set: number; rest: n
   })
 }
 
+/** Czy pozycja to to ćwiczenie albo jego para z superserii. */
+export const together = (item: PlanItem, code: string) => item.code === code || item.superset === code
+
+/** Niezrobione serie po kolei: najpierw ćwiczenie wzięte poza kolejką (superseria w całości), potem reszta planu. */
+export function upcoming(steps: ReturnType<typeof workoutSteps>, done: Set<string>, first?: string) {
+  const left = steps.filter((s) => !done.has(`${s.item.code}.${s.set}`))
+  if (!first) return left
+  return [...left.filter((s) => together(s.item, first)), ...left.filter((s) => !together(s.item, first))]
+}
+
 export const overLimit = (items: PlanItem[]) => items.length > LIMIT.exercises || items.some((i) => i.rir.length > LIMIT.sets)
 
 /** Czy trening B zaczyna się wcześniej niż 48 h po A. */

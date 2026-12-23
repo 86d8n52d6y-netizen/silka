@@ -10,6 +10,7 @@ export type Workout = {
   end?: number
   note?: string
   swaps: Record<string, string> // kod pozycji planu → id zamiennika
+  first?: string // kod ćwiczenia wziętego poza kolejką
   workStart?: number // seria trwa od…
   restUntil?: number // przerwa trwa do…
   restTotal?: number // sekundy

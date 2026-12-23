@@ -155,6 +155,15 @@ describe('5. protokół 14 dni', () => {
 describe('6. i 7. przebieg treningu', () => {
   const steps = L.workoutSteps(A)
   const label = (s: (typeof steps)[number]) => `${s.item.code}.${s.set} ${s.rest}`
+  test('ćwiczenie poza kolejką: najpierw ono (superseria razem), potem powrót do pominiętych', () => {
+    const order = (first?: string, ...done: string[]) => L.upcoming(steps, new Set(done), first).map((s) => `${s.item.code}.${s.set}`)
+    expect(order()).toEqual(steps.map((s) => `${s.item.code}.${s.set}`))
+    expect(order('A4', 'A1.1').slice(0, 6)).toEqual(['A4.1', 'A4.2', 'A4.3', 'A1.2', 'A1.3', 'A2.1'])
+    expect(order('A4', 'A1.1', 'A4.1', 'A4.2', 'A4.3')[0]).toBe('A1.2')
+    for (const code of ['A5', 'A6']) expect(order(code).slice(0, 7)).toEqual(['A5.1', 'A6.1', 'A5.2', 'A6.2', 'A5.3', 'A6.3', 'A1.1'])
+    expect(order('A4')).toHaveLength(21)
+    expect(order('nie ma')).toEqual(order())
+  })
   test('21 serii, timer od dolnej granicy przerwy', () => {
     expect(steps).toHaveLength(21)
     expect(label(steps[3])).toBe('A2.1 150') // 2,5–3 min

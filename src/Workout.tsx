@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { addSet, discardWorkout, removeSet, updateWorkout, type Data, type Draft, type Workout as WorkoutData } from './db'
-import { advice, compare, history, nextTarget, sessionSummary, workoutSteps } from './logic'
+import { advice, compare, history, nextTarget, sessionSummary, together, upcoming, workoutSteps } from './logic'
 import { exercises, plans, type PlanItem } from './plan'
 import { dayText, kgText, parseKg, setText } from './format'
 import Summary from './Summary'
@@ -20,7 +20,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
   const steps = workoutSteps(plan)
   const mine = data.sets.filter((s) => s.workout === workout.id).sort((a, b) => a.time - b.time)
   const doneKeys = new Set(mine.filter((s) => !s.warmup).map((s) => `${s.item}.${s.number}`))
-  const index = steps.findIndex((s) => !doneKeys.has(`${s.item.code}.${s.set}`))
+  const left = upcoming(steps, doneKeys, workout.first)
   const prior = data.sets.filter((s) => s.workout !== workout.id)
   const exerciseOf = (item: PlanItem) => workout.swaps[item.code] ?? item.exercise
 
@@ -69,7 +69,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
   }
   // trening bez żadnej serii się nie odbył: nie może wpływać na propozycję A/B ani ostrzeżenie 48 h
   const end = () => run(() => (mine.length ? updateWorkout(workout.id, { end: Date.now(), restUntil: undefined, workStart: undefined }) : discardWorkout(workout.id)))
-  const done = steps.filter((s) => doneKeys.has(`${s.item.code}.${s.set}`)).length
+  const done = steps.length - left.length
 
   const name = plan.id === 'awaryjny' ? 'Awaryjny' : plan.name
 
@@ -87,7 +87,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
     </label>
   )
 
-  if (index === -1) {
+  if (!left.length) {
     return (
       <>
         <div>
@@ -102,7 +102,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
     )
   }
 
-  const step = steps[index]
+  const step = left[0]
   const exercise = exerciseOf(step.item)
 
   return (
@@ -110,7 +110,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
       <Step
         key={`${step.item.code}.${step.set}.${exercise}`}
         {...{ workout, data, run, now, step, exercise, visible }}
-        isLast={done === steps.length - 1}
+        isLast={left.length === 1}
         header={
           <header className="status">
             <p className="top">{name} · {step.item.code}</p>
@@ -119,7 +119,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
           </header>
         }
       >
-        <Schedule steps={steps} index={index} resting={workout.restUntil !== undefined} restLeft={Math.max(0, Math.ceil(((workout.restUntil ?? now) - now) / 1000))} exerciseOf={exerciseOf} />
+        <Schedule steps={left} onPick={(code) => run(() => updateWorkout(workout.id, { first: code, workStart: undefined }))} resting={workout.restUntil !== undefined} restLeft={Math.max(0, Math.ceil(((workout.restUntil ?? now) - now) / 1000))} exerciseOf={exerciseOf} />
         {note}
         <div className="choices">
           {mine.length > 0 && <button onClick={undo}>Cofnij ostatnią serię</button>}
@@ -340,12 +340,13 @@ function Ring({ fraction, children }: { fraction: number; children: ReactNode })
   )
 }
 
-function Schedule({ steps, index, resting, restLeft, exerciseOf }: { steps: ReturnType<typeof workoutSteps>; index: number; resting: boolean; restLeft: number; exerciseOf: (item: PlanItem) => string }) {
+/** Co po bieżącej serii; `steps` zaczyna się od niej. */
+function Schedule({ steps, onPick, resting, restLeft, exerciseOf }: { steps: ReturnType<typeof workoutSteps>; onPick: (code: string) => void; resting: boolean; restLeft: number; exerciseOf: (item: PlanItem) => string }) {
   // w przerwie bieżąca seria jest dopiero przed nami
-  const from = resting ? index : index + 1
+  const from = resting ? 0 : 1
   const rows: { item: PlanItem; set: number; minutes: number }[] = []
   let seconds = 0
-  for (let i = index; i < steps.length; i++) {
+  for (let i = 0; i < steps.length; i++) {
     const { item, set, rest } = steps[i]
     if (i >= from && !rows.some((r) => r.item.code === item.code)) rows.push({ item, set, minutes: Math.max(1, Math.round(seconds / 60)) })
     seconds += SET_SECONDS + rest
@@ -358,7 +359,20 @@ function Schedule({ steps, index, resting, restLeft, exerciseOf }: { steps: Retu
         {rows.map((r, n) => (
           <tr key={r.item.code}>
             <td>{n === 0 ? (resting ? clock(restLeft) : 'potem') : `ok. ${r.minutes} min`}</td>
-            <td>{exercises[exerciseOf(r.item)].name}<span>{r.item.code} · {r.item.reps.join('–')} powt.</span></td>
+            <td>
+              {exercises[exerciseOf(r.item)].name}<span>{r.item.code} · {r.item.reps.join('–')} powt.</span>
+              {!together(r.item, steps[0].item.code) && (
+                <button
+                  aria-label={`Zrób teraz: ${exercises[exerciseOf(r.item)].name}`}
+                  onClick={(e) => {
+                    e.currentTarget.closest('.page')?.scrollTo({ top: 0 }) // wybrane ćwiczenie jest na górze ekranu
+                    onPick(r.item.code)
+                  }}
+                >
+                  Zrób teraz
+                </button>
+              )}
+            </td>
             <td>{r.set}/{r.item.rir.length}</td>
           </tr>
         ))}

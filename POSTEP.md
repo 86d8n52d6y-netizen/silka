@@ -56,8 +56,9 @@
 - [ ] E8 Rozszerzenia (decyzje 2026-12-23: układ jak GainFlow w naszych kolorach, menu zostaje na górze)
   - [x] Makiety na iPhonie: Start z tygodniem, Trening, Podsumowanie, Statystyki; zaakceptowane (2026-12-23)
   - [x] Wygląd, statystyki ćwiczenia, podsumowanie treningu, wykres z dotykiem w dowolnym miejscu
-  - [ ] Akceptacja i scalenie wyglądu (gałąź `e8-wyglad`)
-  - [ ] Ćwiczenie poza kolejką, gdy maszyna jest zajęta (prośba 2026-12-23)
+  - [x] Akceptacja i scalenie wyglądu (2026-12-23, PR #18)
+  - [x] Ćwiczenie poza kolejką, gdy maszyna jest zajęta: „Zrób teraz” (prośba 2026-12-23)
+  - [ ] Akceptacja i scalenie „Zrób teraz” (gałąź `e8-kolejnosc`)
   - [ ] Tydzień deloadu
   - [ ] Mój tydzień: siłownia, bieg, boks
 - [ ] E9 Pełen test aplikacji, przebieg końcowy i lista na iPhonie
@@ -104,3 +105,4 @@
 | 2026-12-23 | E7 | Test 14 dni zakończony, zaakceptowany |
 | 2026-12-23 | E9 | Pełny test, przebieg 1: naprawione m.in. zła data ważenia rano, ucięty cel z ułamkiem, fałszywe „Przywrócono”, wolna Historia przy 2 latach danych |
 | 2026-12-23 | E8 | Makiety zaakceptowane; tabela „Ostatnio / Dziś”, podsumowanie treningu, statystyki z 1RM i zmianą z 30 dni |
+| 2026-12-23 | E8 | „Zrób teraz”: ćwiczenie poza kolejką, gdy maszyna jest zajęta |
