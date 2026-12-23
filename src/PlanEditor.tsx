@@ -1,7 +1,7 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { updateSettings, type Data } from './db'
 import { kgText } from './format'
-import { exercises, LIMIT, link, move, MUSCLES, newItem, pdfPlans, plans, renumber, resize, unlink, without, type Exercise, type Muscle, type Plan, type PlanItem } from './plan'
+import { exercises, firstName, LIMIT, link, move, MUSCLES, nameTaken, newItem, pdfPlans, plans, renumber, resize, unlink, without, type Exercise, type Muscle, type Plan, type PlanItem } from './plan'
 import { ConfirmButton, Screen } from './ui'
 
 type Props = { data: Data; run: (write: () => Promise<void>) => void }
@@ -67,7 +67,7 @@ export default function PlanEditor({ data, run }: Props) {
         )}
       </section>
 
-      {items.map((item) => <Item key={`${id}.${item.exercise}`} item={item} items={items} save={save} />)}
+      {items.map((item) => <Item key={`${id}.${item.exercise}`} item={item} items={items} save={save} run={run} />)}
 
       <section className="tile" aria-label="Nowa pozycja">
         {full ? (
@@ -92,7 +92,42 @@ export default function PlanEditor({ data, run }: Props) {
   )
 }
 
-function Item({ item, items, save }: { item: PlanItem; items: PlanItem[]; save: Save }) {
+/** Nazwa ćwiczenia w całej aplikacji. */
+function NameField({ id, run }: { id: string; run: Props['run'] }) {
+  const [text, setText] = useState<string>() // tylko w trakcie pisania
+  const before = useRef('')
+  const typed = (value: string) => value.trim() || firstName(id)
+  const taken = text !== undefined && nameTaken(typed(text), id)
+
+  return (
+    <div className="full">
+      <label>
+        Nazwa
+        <input
+          value={text ?? exercises[id].name}
+          placeholder={firstName(id)}
+          maxLength={60}
+          onFocus={() => { before.current = exercises[id].name }}
+          onBlur={() => setText(undefined)}
+          onChange={(e) => {
+            setText(e.target.value)
+            // zajęta nazwa: zostaje ta sprzed pisania, a nie jej urwany początek
+            const name = nameTaken(typed(e.target.value), id) ? before.current : typed(e.target.value)
+            run(() => updateSettings((s) => {
+              const names = { ...s.names }
+              if (name === firstName(id)) delete names[id]
+              else names[id] = name
+              return { names }
+            }))
+          }}
+        />
+      </label>
+      <p className={taken ? 'warn' : 'muted'}>{taken ? 'Ćwiczenie o tej nazwie już jest na liście.' : 'Puste pole przywraca pierwszą nazwę.'}</p>
+    </div>
+  )
+}
+
+function Item({ item, items, save, run }: { item: PlanItem; items: PlanItem[]; save: Save; run: Props['run'] }) {
   const name = exercises[item.exercise].name
   const partner = items.find((i) => i.code === item.superset)
   // w superserii przerwa jest jedna, po drugim ćwiczeniu pary
@@ -111,6 +146,7 @@ function Item({ item, items, save }: { item: PlanItem; items: PlanItem[]; save: 
           </span>
         </summary>
         <div className="fields">
+          <NameField id={item.exercise} run={run} />
           <Pick label="Serie" value={item.rir.length} options={range(1, LIMIT.sets)} onPick={(v) => change((i) => ({ rir: resize(i.rir, Number(v)) }))} />
           <Pick label="Powt. od" value={item.reps[0]} options={range(1, 30)} onPick={(v) => change((i) => ({ reps: [Number(v), Math.max(Number(v), i.reps[1])] }))} />
           <Pick label="Powt. do" value={item.reps[1]} options={range(1, 30)} onPick={(v) => change((i) => ({ reps: [Math.min(Number(v), i.reps[0]), Number(v)] }))} />
@@ -147,7 +183,7 @@ function OwnExercise({ planId, data, run }: { planId: Plan['id']; data: Data; ru
   const [form, setForm] = useState(empty)
   const set = (part: Partial<typeof empty>) => setForm((f) => ({ ...f, ...part }))
   const name = form.name.trim()
-  const taken = Object.values(exercises).some((e) => e.name.toLowerCase() === name.toLowerCase())
+  const taken = nameTaken(name)
   const ready = Object.values({ ...form, name }).every((v) => v !== '') && !taken
 
   const add = () => {

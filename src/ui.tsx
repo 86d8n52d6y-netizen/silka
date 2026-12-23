@@ -46,3 +46,16 @@ export function Trend({ kind, children = kind }: { kind: keyof typeof TRENDS; ch
   const [color, path] = TRENDS[kind]
   return <span className={`trend ${color}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>{children}</span>
 }
+
+export function Ring({ fraction, children }: { fraction: number; children: ReactNode }) {
+  return (
+    <div className="ring">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="46" />
+        <circle className="arc" cx="50" cy="50" r="46" pathLength="100" style={{ strokeDashoffset: 100 - fraction * 100 }} />
+      </svg>
+      <span className="disc glass" />
+      <div>{children}</div>
+    </div>
+  )
+}

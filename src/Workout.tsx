@@ -1,15 +1,18 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { addSet, discardWorkout, removeSet, updateWorkout, type Data, type Draft, type Workout as WorkoutData } from './db'
-import { advice, compare, history, nextTarget, sessionSummary, workoutSteps } from './logic'
+import { backupDue } from './backup'
+import { addSet, discardWorkout, removeSet, updateSettings, updateWorkout, type Data, type Draft, type Workout as WorkoutData } from './db'
+import { advice, compare, deloadPlan, history, nextTarget, sessionSummary, together, upcoming, withoutDeload, workoutSteps } from './logic'
 import { exercises, plans, type PlanItem } from './plan'
-import { dayText, kgText, parseKg, setText } from './format'
+import { clock, dayText, kgText, parseKg, setText } from './format'
+import { saveBackup } from './saveFile'
 import Summary from './Summary'
-import { ConfirmButton, Figures, Trend } from './ui'
+import { ConfirmButton, Figures, Ring, Trend } from './ui'
+import { useFlash } from './useFlash'
+import { useWakeLock } from './useWakeLock'
 
 // shortcut: do szacunku „za ile minut” seria trwa 45 s; liczyć z zapisanych czasów, gdy szacunek zacznie przeszkadzać.
 const SET_SECONDS = 45
 
-const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 // wspólne dla wszystkich serii: dwa szybkie tapnięcia nie mogą przeskoczyć dwóch stanów
 let lastTap = 0
 
@@ -17,15 +20,15 @@ type Props = { workout: WorkoutData; data: Data; run: (write: () => Promise<void
 
 export default function Workout({ workout, data, run, visible }: Props) {
   const plan = plans.find((p) => p.id === workout.plan)!
-  const steps = workoutSteps(plan)
+  const steps = workoutSteps(workout.deload ? deloadPlan(plan) : plan)
   const mine = data.sets.filter((s) => s.workout === workout.id).sort((a, b) => a.time - b.time)
   const doneKeys = new Set(mine.filter((s) => !s.warmup).map((s) => `${s.item}.${s.number}`))
-  const index = steps.findIndex((s) => !doneKeys.has(`${s.item.code}.${s.set}`))
+  const left = upcoming(steps, doneKeys, workout.first)
   const prior = data.sets.filter((s) => s.workout !== workout.id)
   const exerciseOf = (item: PlanItem) => workout.swaps[item.code] ?? item.exercise
 
   const [now, setNow] = useState(() => Date.now())
-  const [flash, setFlash] = useState(false)
+  const [flash, setFlash] = useFlash('Przerwa skończona')
 
   // zegar serii i przerwy; koniec przerwy to błysk (bez dźwięku, decyzja użytkownika)
   useEffect(() => {
@@ -40,38 +43,26 @@ export default function Workout({ workout, data, run, visible }: Props) {
       }
     }, timing ? 250 : 10_000) // między seriami zmieniają się tylko minuty treningu
     return () => clearInterval(id)
-  }, [workout, run])
-  useEffect(() => {
-    if (!flash) return
-    const id = setTimeout(() => setFlash(false), 2000)
-    return () => clearTimeout(id)
-  }, [flash])
-
-  // ekran nie gaśnie w trakcie treningu; po powrocie do aplikacji blokadę trzeba wziąć od nowa
-  useEffect(() => {
-    let lock: WakeLockSentinel | undefined
-    let gone = false
-    const take = () => {
-      if (document.visibilityState === 'visible') navigator.wakeLock?.request('screen').then((l) => { if (gone) l.release(); else lock = l }, () => {})
-    }
-    take()
-    document.addEventListener('visibilitychange', take)
-    return () => {
-      gone = true
-      document.removeEventListener('visibilitychange', take)
-      lock?.release()
-    }
-  }, [])
+  }, [workout, run, setFlash])
+  useWakeLock(true)
 
   const undo = () => {
     const last = mine.at(-1)!
     run(() => removeSet(last.id!, workout.id, { restUntil: undefined, workStart: undefined, draft: undefined }))
   }
   // trening bez żadnej serii się nie odbył: nie może wpływać na propozycję A/B ani ostrzeżenie 48 h
-  const end = () => run(() => (mine.length ? updateWorkout(workout.id, { end: Date.now(), restUntil: undefined, workStart: undefined }) : discardWorkout(workout.id)))
-  const done = steps.filter((s) => doneKeys.has(`${s.item.code}.${s.set}`)).length
+  const end = () => {
+    if (!mine.length) return run(() => discardWorkout(workout.id))
+    const over = { end: Date.now(), restUntil: undefined, workStart: undefined }
+    run(() => updateWorkout(workout.id, over))
+    if (data.settings.autoBackup === false || !backupDue(data, over.end)) return
+    // bez czekania na zapis: okno Plików otwiera się tylko prosto z tapnięcia, a anulowane wróci po następnym treningu
+    saveBackup({ ...data, workouts: data.workouts.map((w) => (w.id === workout.id ? { ...w, ...over } : w)) })
+      .then((saved) => { if (saved) run(() => updateSettings({ lastExport: Date.now() })) })
+  }
+  const done = steps.length - left.length
 
-  const name = plan.id === 'awaryjny' ? 'Awaryjny' : plan.name
+  const name = `${plan.id === 'awaryjny' ? 'Awaryjny' : plan.name}${workout.deload ? ' · deload' : ''}`
 
   const note = (
     <label className="note">
@@ -87,7 +78,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
     </label>
   )
 
-  if (index === -1) {
+  if (!left.length) {
     return (
       <>
         <div>
@@ -97,12 +88,12 @@ export default function Workout({ workout, data, run, visible }: Props) {
           {note}
           <div className="choices"><button onClick={undo}>Cofnij ostatnią serię</button></div>
         </div>
-        {visible && <div className="dock glass"><button className="main" onClick={() => { if (Date.now() - lastTap >= 600) end() }}>Zakończ trening</button></div>}
+        {visible && <div className="dock glass"><button className="main" onClick={() => { if (Date.now() - lastTap >= 600) { lastTap = Date.now(); end() } }}>Zakończ trening</button></div>}
       </>
     )
   }
 
-  const step = steps[index]
+  const step = left[0]
   const exercise = exerciseOf(step.item)
 
   return (
@@ -110,7 +101,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
       <Step
         key={`${step.item.code}.${step.set}.${exercise}`}
         {...{ workout, data, run, now, step, exercise, visible }}
-        isLast={done === steps.length - 1}
+        isLast={left.length === 1}
         header={
           <header className="status">
             <p className="top">{name} · {step.item.code}</p>
@@ -119,7 +110,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
           </header>
         }
       >
-        <Schedule steps={steps} index={index} resting={workout.restUntil !== undefined} restLeft={Math.max(0, Math.ceil(((workout.restUntil ?? now) - now) / 1000))} exerciseOf={exerciseOf} />
+        <Schedule steps={left} onPick={(code) => run(() => updateWorkout(workout.id, { first: code, workStart: undefined }))} resting={workout.restUntil !== undefined} restLeft={Math.max(0, Math.ceil(((workout.restUntil ?? now) - now) / 1000))} exerciseOf={exerciseOf} />
         {note}
         <div className="choices">
           {mine.length > 0 && <button onClick={undo}>Cofnij ostatnią serię</button>}
@@ -127,7 +118,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
         </div>
         {prior.length === 0 && <p className="muted">Pierwszy raz? Wpisz ciężar, aplikacja zapamięta go na następny trening.</p>}
       </Step>
-      {flash && <div className="flash" role="status"><span>Przerwa skończona</span></div>}
+      {flash}
     </>
   )
 }
@@ -149,7 +140,9 @@ type StepProps = {
 function Step({ workout, data, run, now, step, exercise, isLast, header, children, visible }: StepProps) {
   const { item, set: number } = step
   const e = exercises[exercise]
-  const target = nextTarget(data.sets, workout.id, item, exercise, number)
+  const sets = withoutDeload(data.sets, data.workouts, workout.id)
+  const prior = sets.filter((s) => s.workout !== workout.id)
+  const target = nextTarget(sets, workout.id, item, exercise, number, workout.deload)
   const key = `${item.code}.${number}.${exercise}`
   const draft = workout.draft?.key === key ? workout.draft : undefined
   const [values, setValues] = useState<Draft>(() => draft ?? { key, kg: target.kg === undefined ? '' : kgText(target.kg), reps: target.reps, rir: parseInt(target.rir), warmup: false })
@@ -171,11 +164,11 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
   const kgOk = Number.isFinite(kgValue) && kgValue >= 0
   const left = resting ? Math.min(workout.restTotal!, Math.ceil((workout.restUntil! - now) / 1000)) : 0
   const elapsed = working ? Math.max(0, Math.floor((now - workout.workStart!) / 1000)) : 0
-  const lastTime = history(data.sets.filter((s) => s.workout !== workout.id), exercise).at(-1)
+  const lastTime = history(prior, exercise).at(-1)
   const today = data.sets.filter((s) => s.workout === workout.id && s.item === item.code && !s.warmup).sort((a, b) => a.number - b.number)
   const saved = data.sets.filter((s) => s.workout === workout.id && !s.warmup).sort((a, b) => a.time - b.time).at(-1)
-  const savedBefore = saved && history(data.sets.filter((s) => s.workout !== workout.id), saved.exercise).at(-1)?.[saved.number - 1]
-  const hint = today.length === 0 ? advice(data.sets.filter((s) => s.workout !== workout.id), item, exercise) : undefined
+  const savedBefore = saved && history(prior, saved.exercise).at(-1)?.[saved.number - 1]
+  const hint = today.length === 0 && !workout.deload ? advice(prior, item, exercise) : undefined
   const options = [...new Set([item.exercise, ...(exercises[item.exercise].alternatives ?? [])])]
   const goal = <><b>{kgOk ? kgText(kgValue) : '?'}</b><small>kg</small>× <b>{reps}</b></>
   const goalSize = { '--chars': `${kgOk ? kgText(kgValue) : '?'}${reps}`.length } as CSSProperties
@@ -241,6 +234,7 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
               {seriesLine}
               {target.kg === undefined ? <>{kgField}<p>Cel: <b>{reps}</b> powtórzeń</p></> : <p className="target" style={goalSize}>{goal}</p>}
               {!lastTime && <p className="muted">Pierwszy raz w tym ćwiczeniu</p>}
+              {workout.deload && lastTime && <p className="muted">Deload: tyle samo co ostatnio, bez dokładania.</p>}
               {hint && (
                 <div className="advice">
                   <p>
@@ -262,7 +256,7 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
                   <tbody>
                     {item.rir.map((_, i) => {
                       const [prev, done] = [lastTime?.[i], today.find((s) => s.number === i + 1)]
-                      const plan = i + 1 === number ? { kg: kgOk ? kgValue : undefined, reps } : nextTarget(data.sets, workout.id, item, exercise, i + 1)
+                      const plan = i + 1 === number ? { kg: kgOk ? kgValue : undefined, reps } : nextTarget(sets, workout.id, item, exercise, i + 1, workout.deload)
                       return (
                         <tr key={i} aria-current={i + 1 === number ? 'step' : undefined}>
                           <td>{i + 1}</td>
@@ -327,25 +321,13 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
   )
 }
 
-function Ring({ fraction, children }: { fraction: number; children: ReactNode }) {
-  return (
-    <div className="ring">
-      <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle cx="50" cy="50" r="46" />
-        <circle className="arc" cx="50" cy="50" r="46" pathLength="100" style={{ strokeDashoffset: 100 - fraction * 100 }} />
-      </svg>
-      <span className="disc glass" />
-      <div>{children}</div>
-    </div>
-  )
-}
-
-function Schedule({ steps, index, resting, restLeft, exerciseOf }: { steps: ReturnType<typeof workoutSteps>; index: number; resting: boolean; restLeft: number; exerciseOf: (item: PlanItem) => string }) {
+/** Co po bieżącej serii; `steps` zaczyna się od niej. */
+function Schedule({ steps, onPick, resting, restLeft, exerciseOf }: { steps: ReturnType<typeof workoutSteps>; onPick: (code: string) => void; resting: boolean; restLeft: number; exerciseOf: (item: PlanItem) => string }) {
   // w przerwie bieżąca seria jest dopiero przed nami
-  const from = resting ? index : index + 1
+  const from = resting ? 0 : 1
   const rows: { item: PlanItem; set: number; minutes: number }[] = []
   let seconds = 0
-  for (let i = index; i < steps.length; i++) {
+  for (let i = 0; i < steps.length; i++) {
     const { item, set, rest } = steps[i]
     if (i >= from && !rows.some((r) => r.item.code === item.code)) rows.push({ item, set, minutes: Math.max(1, Math.round(seconds / 60)) })
     seconds += SET_SECONDS + rest
@@ -358,7 +340,20 @@ function Schedule({ steps, index, resting, restLeft, exerciseOf }: { steps: Retu
         {rows.map((r, n) => (
           <tr key={r.item.code}>
             <td>{n === 0 ? (resting ? clock(restLeft) : 'potem') : `ok. ${r.minutes} min`}</td>
-            <td>{exercises[exerciseOf(r.item)].name}<span>{r.item.code} · {r.item.reps.join('–')} powt.</span></td>
+            <td>
+              {exercises[exerciseOf(r.item)].name}<span>{r.item.code} · {r.item.reps.join('–')} powt.</span>
+              {!together(r.item, steps[0].item.code) && (
+                <button
+                  aria-label={`Zrób teraz: ${exercises[exerciseOf(r.item)].name}`}
+                  onClick={(e) => {
+                    e.currentTarget.closest('.page')?.scrollTo({ top: 0 }) // wybrane ćwiczenie jest na górze ekranu
+                    onPick(r.item.code)
+                  }}
+                >
+                  Zrób teraz
+                </button>
+              )}
+            </td>
             <td>{r.set}/{r.item.rir.length}</td>
           </tr>
         ))}

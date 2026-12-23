@@ -2,7 +2,7 @@
 import type { Data, Logged, Settings, Workout } from './db'
 import { isoDate, kgText } from './format'
 import type { Weighing } from './logic'
-import { exercises, isBuiltIn, LIMIT, MUSCLES, type Exercise, type Muscle, type OwnPlans, type PlanItem } from './plan'
+import { exercises, isBuiltIn, LIMIT, MUSCLES, WARMUP_MAX, type Exercise, type Muscle, type OwnPlans, type PlanItem } from './plan'
 
 export const toBackup = (data: Data) => JSON.stringify({ app: 'silka', version: 1, ...data }, null, 1)
 
@@ -16,13 +16,14 @@ let ownIds = new Set<string>() // ćwiczenia użytkownika z czytanego właśnie 
 const exercise = (v: unknown) => (typeof v === 'string' && (isBuiltIn(v) || ownIds.has(v)) ? v : bad())
 const opt = <T>(v: unknown, check: (v: unknown) => T) => (v === undefined || v === null ? undefined : check(v))
 
+const name = (v: unknown) => (text(v).trim() && text(v).length <= 60 ? text(v) : bad())
 const pair = (v: unknown): [number, number] => (Array.isArray(v) && v.length === 2 ? [num(v[0]), num(v[1])] : bad())
 const sets = (v: unknown) => (Array.isArray(v) && v.length >= 1 && v.length <= LIMIT.sets ? v.map(text) : bad())
 const custom = (e: Record<string, unknown>): Exercise => {
   const own = object(e.own)
   return {
     id: text(e.id).startsWith('wlasne-') ? text(e.id) : bad(),
-    name: text(e.name).trim() && text(e.name).length <= 60 ? text(e.name) : bad(),
+    name: name(e.name),
     step: text(e.step),
     stepKg: opt(e.stepKg, num),
     direct: Array.isArray(e.direct) ? e.direct.map((m) => ((MUSCLES as readonly unknown[]).includes(m) ? (m as Muscle) : bad())) : bad(),
@@ -61,6 +62,7 @@ export function parseBackup(file: string): Data {
     start: num(w.start),
     end: opt(w.end, num),
     note: opt(w.note, text),
+    ...(w.deload === true && { deload: true }),
     swaps: Object.fromEntries(Object.entries(object(w.swaps)).map(([code, id]) => [code, exercise(id)])),
   }))
   const logged = list(root.sets).map((s): Logged => ({
@@ -83,8 +85,12 @@ export function parseBackup(file: string): Data {
     phase: raw.phase === 'redukcja' || raw.phase === 'masa' ? raw.phase : undefined,
     phaseStart: opt(raw.phaseStart, date),
     lastDeload: opt(raw.lastDeload, date),
+    deloadStart: opt(raw.deloadStart, date),
     lastExport: opt(raw.lastExport, num),
+    autoBackup: raw.autoBackup === false ? false : undefined,
     plans: opt(raw.plans, ownPlans),
+    warmupMinutes: opt(raw.warmupMinutes, (v) => (num(v) >= 1 && num(v) <= WARMUP_MAX ? num(v) : bad())),
+    names: opt(raw.names, (v) => Object.fromEntries(Object.entries(object(v)).map(([id, own]) => [exercise(id), name(own)]))),
     steps: opt(raw.steps, (v) => Object.fromEntries(Object.entries(object(v)).map(([id, kg]) => [exercise(id), num(kg)]))),
   }
   return { workouts, sets: logged, weighings, settings }

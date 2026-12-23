@@ -10,6 +10,8 @@ export type Workout = {
   end?: number
   note?: string
   swaps: Record<string, string> // kod pozycji planu → id zamiennika
+  deload?: true // trening w tygodniu deloadu: mniej serii, nie liczy się do celów
+  first?: string // kod ćwiczenia wziętego poza kolejką
   workStart?: number // seria trwa od…
   restUntil?: number // przerwa trwa do…
   restTotal?: number // sekundy
@@ -21,10 +23,15 @@ export type Settings = {
   phase?: 'redukcja' | 'masa'
   phaseStart?: string // 'rrrr-mm-dd'
   lastDeload?: string
+  deloadStart?: string // tydzień deloadu włączony tego dnia, trwa 7 dni
   lastExport?: number
+  autoBackup?: boolean // okno zapisu kopii raz w tygodniu po treningu; brak = włączone
   steps?: Record<string, number> // własny skok kg dla ćwiczenia
   plans?: OwnPlans // zmiany z edytora planu
   custom?: Exercise[] // ćwiczenia dodane przez użytkownika
+  names?: Record<string, string> // zmienione nazwy ćwiczeń
+  warmupMinutes?: number // domyślny czas rozgrzewki; brak = z PDF
+  warmupUntil?: number // rozgrzewka trwa do…
 }
 export type Data = { workouts: Workout[]; sets: Logged[]; weighings: Weighing[]; settings: Settings }
 

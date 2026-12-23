@@ -155,12 +155,26 @@ describe('5. protokół 14 dni', () => {
 describe('6. i 7. przebieg treningu', () => {
   const steps = L.workoutSteps(A)
   const label = (s: (typeof steps)[number]) => `${s.item.code}.${s.set} ${s.rest}`
+  test('ćwiczenie poza kolejką: najpierw ono (superseria razem), potem powrót do pominiętych', () => {
+    const order = (first?: string, ...done: string[]) => L.upcoming(steps, new Set(done), first).map((s) => `${s.item.code}.${s.set}`)
+    expect(order()).toEqual(steps.map((s) => `${s.item.code}.${s.set}`))
+    expect(order('A4', 'A1.1').slice(0, 6)).toEqual(['A4.1', 'A4.2', 'A4.3', 'A1.2', 'A1.3', 'A2.1'])
+    expect(order('A4', 'A1.1', 'A4.1', 'A4.2', 'A4.3')[0]).toBe('A1.2')
+    for (const code of ['A5', 'A6']) expect(order(code).slice(0, 7)).toEqual(['A5.1', 'A6.1', 'A5.2', 'A6.2', 'A5.3', 'A6.3', 'A1.1'])
+    expect(order('A4')).toHaveLength(21)
+    expect(order('nie ma')).toEqual(order())
+  })
   test('21 serii, timer od dolnej granicy przerwy', () => {
     expect(steps).toHaveLength(21)
     expect(label(steps[3])).toBe('A2.1 150') // 2,5–3 min
   })
   test('superseria: A5, od razu A6, potem 90 s', () => {
     expect(steps.slice(12, 18).map(label)).toEqual(['A5.1 0', 'A6.1 90', 'A5.2 0', 'A6.2 90', 'A5.3 0', 'A6.3 90'])
+  })
+  test('superseria z różną liczbą serii: każde ćwiczenie ma tyle, ile w planie', () => {
+    const pair = (a5: number, a6: number) => L.workoutSteps({ ...A, items: A.items.filter((i) => ['A5', 'A6'].includes(i.code)).map((i) => ({ ...i, rir: i.rir.slice(0, i.code === 'A5' ? a5 : a6) })) }).map(label)
+    expect(pair(3, 2)).toEqual(['A5.1 0', 'A6.1 90', 'A5.2 0', 'A6.2 90', 'A5.3 90'])
+    expect(pair(1, 3)).toEqual(['A5.1 0', 'A6.1 90', 'A6.2 90', 'A6.3 90'])
   })
   test('zmiana przerwy w planie zmienia timer; 8. ćwiczenie lub 4. seria = ostrzeżenie', () => {
     const changed = { ...A, items: [{ ...A.items[0], rest: [120, 120] as [number, number] }] }
@@ -232,5 +246,32 @@ describe('cel w trakcie treningu', () => {
   })
   test('ćwiczenie bez kg startuje od 0', () => {
     expect(L.nextTarget([], 't8', item('A6'), 'ab-wheel', 1).kg).toBe(0)
+  })
+})
+
+describe('tydzień deloadu', () => {
+  test('o serię mniej w każdym ćwiczeniu, najmniej jedna', () => {
+    expect([A, B].map((p) => L.workoutSteps(L.deloadPlan(p)).length)).toEqual([14, 14])
+    expect(L.deloadPlan(A).items[0].rir).toEqual(['2', '2'])
+    expect(L.deloadPlan({ ...A, items: [{ ...A.items[0], rir: ['1'] }] }).items[0].rir).toEqual(['1'])
+    expect(L.workoutSteps(A)).toHaveLength(21) // plan zostaje nietknięty
+  })
+  test('trwa 7 dni od startu', () => {
+    const end = Date.parse('2027-03-07')
+    expect([at(1, 0), at(7, 23)].map((now) => L.deloadEnd('2027-03-01', now))).toEqual([end, end])
+    expect([at(8, 0), new Date(2027, 1, 28, 23).getTime()].map((now) => L.deloadEnd('2027-03-01', now))).toEqual([undefined, undefined])
+    expect(L.deloadEnd(undefined, at(1))).toBeUndefined()
+  })
+  test('w deloadzie to samo co ostatnio, a po nim cele z ostatniego zwykłego treningu', () => {
+    const log = [...sets(1, 'suwnica', 100, 10, 10, 10), ...sets(8, 'suwnica', 90, 8, 8)] // t8 to deload, lżejszy niż zwykle
+    const workouts = [{ id: 't1' }, { id: 't8', deload: true as const }, { id: 't15' }]
+    const during = L.withoutDeload(log, workouts, 't8')
+    expect(during).toHaveLength(5)
+    expect(L.nextTarget(log.slice(0, 3), 't8', L.deloadPlan(A).items[0], 'suwnica', 1, true)).toEqual({ kg: 100, reps: 10, rir: '2' })
+    const after = L.withoutDeload(log, workouts, 't15')
+    expect(L.nextTarget(after, 't15', item('A1'), 'suwnica', 1)).toEqual({ kg: 105, reps: 6, rir: '2' })
+  })
+  test('deload sprzed startu fazy nie przyspiesza przypomnienia', () => {
+    expect(L.phaseStatus('2027-03-01', at(1), '2026-12-01')?.deload).toBe('jeszcze nie')
   })
 })

@@ -101,27 +101,28 @@ export function weeklyVolume(sets: SetLog[], now: number): Partial<Record<Muscle
 /**
  * Cele na następny trening. Wszystkie serie w górnej granicy → +skok i dolna granica.
  * W przeciwnym razie ten sam ciężar i o 1 powtórzenie więcej niż ostatnio (decyzja użytkownika).
+ * W deloadzie dokładnie to, co ostatnio.
  */
-export function targets(sets: SetLog[], item: PlanItem, exercise = item.exercise) {
+export function targets(sets: SetLog[], item: PlanItem, exercise = item.exercise, deload = false) {
   const [lo, hi] = item.reps
   const last = history(sets, exercise).at(-1)
   if (!last) return { progressed: false, sets: item.rir.map((rir) => ({ kg: undefined as number | undefined, reps: lo, rir })) }
   const top = Math.max(...last.map((s) => s.kg))
-  const progressed = last.filter((s) => s.kg === top && s.reps >= hi).length >= item.rir.length
+  const progressed = !deload && last.filter((s) => s.kg === top && s.reps >= hi).length >= item.rir.length
   return {
     progressed,
     sets: item.rir.map((rir, i) => {
       const prev = last[i] ?? last[last.length - 1]
       return progressed
         ? { kg: top + (exercises[exercise].stepKg ?? 0) as number | undefined, reps: lo, rir }
-        : { kg: prev.kg as number | undefined, reps: Math.min(prev.reps + 1, hi), rir }
+        : { kg: prev.kg as number | undefined, reps: deload ? prev.reps : Math.min(prev.reps + 1, hi), rir }
     }),
   }
 }
 
 /** Cel kolejnej serii w trwającym treningu. Jeśli dziś ciężar odbiegł od celu, trzyma się dzisiejszego. */
-export function nextTarget(sets: SetLog[], workout: string, item: PlanItem, exercise: string, number: number) {
-  const planned = targets(sets.filter((s) => s.workout !== workout), item, exercise).sets
+export function nextTarget(sets: SetLog[], workout: string, item: PlanItem, exercise: string, number: number, deload?: boolean) {
+  const planned = targets(sets.filter((s) => s.workout !== workout), item, exercise, deload).sets
   const base = planned[number - 1]
   const today = working(sets).filter((s) => s.workout === workout && s.exercise === exercise)
   const last = today.at(-1)
@@ -158,8 +159,36 @@ export function workoutSteps(plan: Plan): { item: PlanItem; set: number; rest: n
     const partner = plan.items.find((i) => i.code === item.superset)
     if (!partner) return item.rir.map((_, n) => ({ item, set: n + 1, rest: item.rest[0] }))
     if (plan.items.indexOf(partner) < plan.items.indexOf(item)) return [] // dodane razem z pierwszym z pary
-    return item.rir.flatMap((_, n) => [{ item, set: n + 1, rest: 0 }, { item: partner, set: n + 1, rest: partner.rest[0] }])
+    const rounds = Array.from({ length: Math.max(item.rir.length, partner.rir.length) }, (_, n) => n + 1)
+    const has = (i: PlanItem, set: number) => set <= i.rir.length // w edytorze para może mieć różną liczbę serii
+    return rounds.flatMap((set) => [{ item, set, rest: has(partner, set) ? 0 : partner.rest[0] }, { item: partner, set, rest: partner.rest[0] }].filter((s) => has(s.item, set)))
   })
+}
+
+/** Czy pozycja to to ćwiczenie albo jego para z superserii. */
+export const together = (item: PlanItem, code: string) => item.code === code || item.superset === code
+
+/** Niezrobione serie po kolei: najpierw ćwiczenie wzięte poza kolejką (superseria w całości), potem reszta planu. */
+export function upcoming(steps: ReturnType<typeof workoutSteps>, done: Set<string>, first?: string) {
+  const left = steps.filter((s) => !done.has(`${s.item.code}.${s.set}`))
+  if (!first) return left
+  return [...left.filter((s) => together(s.item, first)), ...left.filter((s) => !together(s.item, first))]
+}
+
+// ---- tydzień deloadu ----
+/** O serię mniej w każdym ćwiczeniu, najmniej jedna (decyzja użytkownika: 14 z 21; PDF mówi o połowie). */
+export const deloadPlan = (plan: Plan): Plan => ({ ...plan, items: plan.items.map((i) => ({ ...i, rir: i.rir.slice(0, Math.max(1, i.rir.length - 1)) })) })
+
+/** Ostatni dzień deloadu, który trwa 7 dni; undefined, gdy go nie ma. */
+export function deloadEnd(start: string | undefined, now: number): number | undefined {
+  const day = start ? dayOf(now) - dayOfDate(start) : -1
+  return day >= 0 && day < 7 ? (dayOfDate(start!) + 6) * DAY : undefined
+}
+
+/** Serie, z których liczą się cele: bez deloadów, bo mniej serii to nie słabszy wynik. Trwający trening zostaje. */
+export function withoutDeload<S extends SetLog>(sets: S[], workouts: { id: string; deload?: true }[], current: string): S[] {
+  const skip = new Set(workouts.filter((w) => w.deload && w.id !== current).map((w) => w.id))
+  return skip.size ? sets.filter((s) => !skip.has(s.workout)) : sets
 }
 
 export const overLimit = (items: PlanItem[]) => items.length > LIMIT.exercises || items.some((i) => i.rir.length > LIMIT.sets)
@@ -239,7 +268,7 @@ export function phaseStatus(phaseStart: string, now: number, lastDeload?: string
   if (today < dayOfDate(phaseStart)) return
   const weekFrom = (date: string) => Math.floor((today - dayOfDate(date)) / 7) + 1
   const week = weekFrom(phaseStart)
-  const since = weekFrom(lastDeload ?? phaseStart)
+  const since = weekFrom(lastDeload && lastDeload > phaseStart ? lastDeload : phaseStart) // deload sprzed fazy się nie liczy
   return {
     week,
     deload: since > 8 ? 'zaległy' : since >= 6 ? 'czas na deload' : 'jeszcze nie',

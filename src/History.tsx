@@ -106,7 +106,7 @@ function WorkoutRow({ workout: w, sets: all, data, run }: { workout: Workout; se
   const { sets: count, volume } = sessionSummary(sets, w.id)
   return (
     <details className="workout" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary><span>{dayText(w.start)} · {w.plan === 'awaryjny' ? 'Awaryjny' : plans.find((p) => p.id === w.plan)!.name}<small className="muted">serie: {count} · {volume} kg</small></span></summary>
+      <summary><span>{dayText(w.start)} · {w.plan === 'awaryjny' ? 'Awaryjny' : plans.find((p) => p.id === w.plan)!.name}{w.deload && ' · deload'}<small className="muted">serie: {count} · {volume} kg</small></span></summary>
       {open && (
         <>
           <Summary workout={w} data={data} />
