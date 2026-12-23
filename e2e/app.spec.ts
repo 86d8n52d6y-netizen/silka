@@ -588,6 +588,52 @@ test('edytor planu: kolejność, superseria i własne ćwiczenie działają w tr
   await expect(region('A1 Uginanie ramion na ławce skośnej')).toBeVisible()
 })
 
+test('zmiana nazwy ćwiczenia: widać ją w treningu i historii, wyniki zostają, puste pole ją cofa', async ({ page }) => {
+  await twoWorkouts(page)
+  const before = await savedSets(page)
+  await open(page, 'Plan')
+  const item = page.locator('details[open]')
+  const summary = item.locator('summary')
+  await page.getByRole('region', { name: 'A1 Wypychanie nóg na suwnicy' }).locator('summary').click()
+  const field = item.getByLabel('Nazwa')
+  await expect(field).toHaveValue('Wypychanie nóg na suwnicy')
+  await field.fill('Prasa pod oknem')
+  await expect(summary).toContainText('A1 Prasa pod oknem')
+
+  // nazwa innego ćwiczenia jest zajęta: zostaje ta sprzed pisania
+  await field.blur()
+  await field.pressSequentially('X')
+  await field.fill('wznosy bokiem')
+  await expect(item.getByText('Ćwiczenie o tej nazwie już jest na liście.')).toBeVisible()
+  await checkScreen(page)
+  await expect(summary).toContainText('A1 Prasa pod oknem')
+  await field.blur()
+  await expect(field).toHaveValue('Prasa pod oknem')
+
+  await page.reload()
+  await open(page, 'Historia')
+  await expect(panel(page).getByRole('combobox').first()).toContainText('Prasa pod oknem')
+  await open(page, 'Trening')
+  await tap(page, 'Zacznij Trening A')
+  await expect(panel(page).getByRole('heading', { level: 1 })).toHaveText('Prasa pod oknem')
+  await expect(button(page, 'Dołóż: 110 kg')).toBeVisible() // cel liczony z tej samej historii
+  expect(await savedSets(page)).toEqual(before)
+  await tap(page, 'Zakończ trening') // plan zmienia się tylko poza treningiem
+  await tap(page, 'Tapnij jeszcze raz, aby zakończyć')
+
+  await open(page, 'Plan')
+  await page.getByRole('region', { name: 'A1 Prasa pod oknem' }).locator('summary').click()
+  await field.fill('')
+  await expect(summary).toContainText('A1 Wypychanie nóg na suwnicy')
+  await field.fill('Bardzo długa nazwa ćwiczenia na maszynie pod samym oknem, 60')
+  await expect(summary).toContainText('oknem, 60')
+  await page.addStyleTag({ content: 'html{font:150% system-ui !important}' })
+  await checkScreen(page)
+  await open(page, 'Trening')
+  await tap(page, 'Zacznij Trening A')
+  await checkScreen(page)
+})
+
 test('zakładki na górze: dotknięcie i przesunięcie palcem przełączają ekrany', async ({ page }) => {
   await expect(page.getByRole('tab')).toHaveText(['Trening', 'Historia', 'Waga', 'Redukcja', 'Plan', 'Ustawienia'])
   const title = panel(page).getByRole('heading', { level: 1 })

@@ -159,6 +159,7 @@ td button { min-height: 44px; margin-top: .4rem; padding: 0 1rem; border-radius:
 .fields { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; margin-top: .5rem; align-items: end; }
 .fields label { font-size: .85rem; font-weight: 600; }
 .fields .full { grid-column: 1 / -1; }
+.fields p { margin-top: .4rem; }
 :is(.tile, .workout) summary { justify-content: space-between; }
 .workout summary { padding-block: .5rem; }
 summary small { display: block; font-weight: 400; font-size: .85rem; }

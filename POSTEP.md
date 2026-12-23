@@ -58,7 +58,9 @@
   - [x] Wygląd, statystyki ćwiczenia, podsumowanie treningu, wykres z dotykiem w dowolnym miejscu
   - [x] Akceptacja i scalenie wyglądu (2026-12-23, PR #18)
   - [x] Ćwiczenie poza kolejką, gdy maszyna jest zajęta: „Zrób teraz” (prośba 2026-12-23)
-  - [ ] Akceptacja i scalenie „Zrób teraz” (gałąź `e8-kolejnosc`)
+  - [x] Zmiana nazw ćwiczeń w zakładce Plan (prośba 2026-12-23)
+  - [ ] Akceptacja i scalenie „Zrób teraz” i nazw (gałąź `e8-kolejnosc`, PR #19)
+  - [ ] Timer rozgrzewki przed treningiem, z domyślnym czasem do ustawienia (prośba 2026-12-23, po wdrożeniu PR #19)
   - [ ] Tydzień deloadu
   - [ ] Mój tydzień: siłownia, bieg, boks
 - [ ] E9 Pełen test aplikacji, przebieg końcowy i lista na iPhonie
@@ -106,3 +108,4 @@
 | 2026-12-23 | E9 | Pełny test, przebieg 1: naprawione m.in. zła data ważenia rano, ucięty cel z ułamkiem, fałszywe „Przywrócono”, wolna Historia przy 2 latach danych |
 | 2026-12-23 | E8 | Makiety zaakceptowane; tabela „Ostatnio / Dziś”, podsumowanie treningu, statystyki z 1RM i zmianą z 30 dni |
 | 2026-12-23 | E8 | „Zrób teraz”: ćwiczenie poza kolejką, gdy maszyna jest zajęta |
+| 2026-12-23 | E8 | Zmiana nazw ćwiczeń w zakładce Plan; historia i rekordy zostają |

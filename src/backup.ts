@@ -16,13 +16,14 @@ let ownIds = new Set<string>() // ćwiczenia użytkownika z czytanego właśnie 
 const exercise = (v: unknown) => (typeof v === 'string' && (isBuiltIn(v) || ownIds.has(v)) ? v : bad())
 const opt = <T>(v: unknown, check: (v: unknown) => T) => (v === undefined || v === null ? undefined : check(v))
 
+const name = (v: unknown) => (text(v).trim() && text(v).length <= 60 ? text(v) : bad())
 const pair = (v: unknown): [number, number] => (Array.isArray(v) && v.length === 2 ? [num(v[0]), num(v[1])] : bad())
 const sets = (v: unknown) => (Array.isArray(v) && v.length >= 1 && v.length <= LIMIT.sets ? v.map(text) : bad())
 const custom = (e: Record<string, unknown>): Exercise => {
   const own = object(e.own)
   return {
     id: text(e.id).startsWith('wlasne-') ? text(e.id) : bad(),
-    name: text(e.name).trim() && text(e.name).length <= 60 ? text(e.name) : bad(),
+    name: name(e.name),
     step: text(e.step),
     stepKg: opt(e.stepKg, num),
     direct: Array.isArray(e.direct) ? e.direct.map((m) => ((MUSCLES as readonly unknown[]).includes(m) ? (m as Muscle) : bad())) : bad(),
@@ -85,6 +86,7 @@ export function parseBackup(file: string): Data {
     lastDeload: opt(raw.lastDeload, date),
     lastExport: opt(raw.lastExport, num),
     plans: opt(raw.plans, ownPlans),
+    names: opt(raw.names, (v) => Object.fromEntries(Object.entries(object(v)).map(([id, own]) => [exercise(id), name(own)]))),
     steps: opt(raw.steps, (v) => Object.fromEntries(Object.entries(object(v)).map(([id, kg]) => [exercise(id), num(kg)]))),
   }
   return { workouts, sets: logged, weighings, settings }

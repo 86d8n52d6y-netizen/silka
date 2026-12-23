@@ -26,6 +26,7 @@ export type Settings = {
   steps?: Record<string, number> // własny skok kg dla ćwiczenia
   plans?: OwnPlans // zmiany z edytora planu
   custom?: Exercise[] // ćwiczenia dodane przez użytkownika
+  names?: Record<string, string> // zmienione nazwy ćwiczeń
 }
 export type Data = { workouts: Workout[]; sets: Logged[]; weighings: Weighing[]; settings: Settings }
 

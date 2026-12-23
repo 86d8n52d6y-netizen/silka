@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { applyCustom, applyPlans, exercises, formatRest, LIMIT, link, move, newItem, pdfPlans, plans, renumber, resize, unlink, without } from './plan'
+import { applyCustom, applyNames, applyPlans, exercises, firstName, formatRest, LIMIT, link, move, nameTaken, newItem, pdfPlans, plans, renumber, resize, unlink, without } from './plan'
 
 // Wiersze przepisane ręcznie z tabel w PLAN.md (A, B) i z PDF str. 11 (awaryjny):
 // kod | ćwiczenie | serie | powt. | RIR | przerwa | skok
@@ -113,4 +113,18 @@ test('własne ćwiczenie: trafia na listę i wraca ze swoimi liczbami; znika po 
   expect(newItem('B', 'wlasne-1', [])).toEqual({ code: 'B1', exercise: 'wlasne-1', reps: [7, 9], rir: ['1'], rest: [60, 60] })
   applyCustom()
   expect(exercises['wlasne-1']).toBeUndefined()
+})
+
+test('zmieniona nazwa: także własnego ćwiczenia, bez powtórek, z powrotem do pierwszej', () => {
+  const own = [{ id: 'wlasne-1', name: 'Test', step: '+1 kg', stepKg: 1, direct: ['biceps' as const], own: { reps: [7, 9] as [number, number], rir: ['1'], rest: [60, 60] as [number, number] } }]
+  applyCustom(own)
+  applyNames({ suwnica: 'Moja suwnica', 'wlasne-1': 'Inny test' })
+  expect([exercises.suwnica.name, exercises['wlasne-1'].name]).toEqual(['Moja suwnica', 'Inny test'])
+  expect([firstName('suwnica'), firstName('wlasne-1')]).toEqual(['Wypychanie nóg na suwnicy', 'Test'])
+  expect(nameTaken('moja SUWNICA')).toBe(true)
+  expect(nameTaken('Moja suwnica', 'suwnica')).toBe(false)
+  applyCustom(own)
+  applyNames()
+  expect([exercises.suwnica.name, exercises['wlasne-1'].name]).toEqual(['Wypychanie nóg na suwnicy', 'Test'])
+  applyCustom()
 })

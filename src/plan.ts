@@ -183,8 +183,21 @@ const builtIn = new Set(Object.keys(exercises))
 export const isBuiltIn = (id: string) => builtIn.has(id)
 export function applyCustom(custom: Exercise[] = []) {
   for (const id of Object.keys(exercises)) if (!builtIn.has(id)) delete exercises[id]
-  for (const e of custom) exercises[e.id] = { ...e }
+  for (const e of custom) {
+    exercises[e.id] = { ...e }
+    firstNames[e.id] = e.name
+  }
 }
+
+// nazwy zmienione w edytorze; id zostaje, więc historia, rekordy i cele też
+const firstNames = Object.fromEntries(Object.values(exercises).map((e) => [e.id, e.name]))
+export const firstName = (id: string) => firstNames[id]
+export function applyNames(own: Record<string, string> = {}) {
+  for (const e of Object.values(exercises)) e.name = own[e.id] ?? firstNames[e.id]
+}
+/** Czy inne ćwiczenie ma już tę nazwę: na listach nie dałoby się ich odróżnić. */
+export const nameTaken = (name: string, id?: string) =>
+  Object.values(exercises).some((e) => e.id !== id && e.name.toLowerCase() === name.toLowerCase())
 
 /** Pozycje w blokach: pojedyncze ćwiczenie albo para z superserii (druga idzie za pierwszą). */
 function blocks(items: PlanItem[]): PlanItem[][] {
