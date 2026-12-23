@@ -48,13 +48,13 @@
 - [x] E7 Test 14 dni na siłowni
   - [x] Start 2026-12-08
   - [x] Raport po 14 dniach: działa dobrze, zamknięte (2026-12-23)
-- [ ] E9 Pełen test aplikacji, przebieg 1
+- [x] E9 Pełen test aplikacji, przebieg 1
   - [x] Obecne testy: Vitest 45/45, Playwright 39/39
   - [x] Brakujące testy: cały B i awaryjny, sygnały masy, CSV, pełna kopia, podwójne tapnięcia, 2 lata danych, wygląd każdego ekranu
   - [x] 10 błędów odtworzonych testem i naprawionych; Playwright 69/69, dwa razy z rzędu
-  - [ ] Akceptacja i scalenie
+  - [x] Akceptacja i scalenie (2026-12-23, PR #17)
 - [ ] E8 Rozszerzenia (decyzje 2026-12-23: układ jak GainFlow w naszych kolorach, menu zostaje na górze)
-  - [ ] Makiety na iPhonie
+  - [ ] Makiety na iPhonie: 4 ekrany gotowe (Start z tygodniem, Trening, Podsumowanie, Statystyki), czekają na akceptację
   - [ ] Wygląd, statystyki ćwiczenia, podsumowanie treningu, większe pola dotyku na wykresie
   - [ ] Tydzień deloadu
   - [ ] Mój tydzień: siłownia, bieg, boks
