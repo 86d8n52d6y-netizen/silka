@@ -27,3 +27,22 @@ export function Screen({ title, children }: { title: string; children: ReactNode
     </>
   )
 }
+
+/** Kilka liczb w rzędzie: wartość nad opisem. */
+export function Figures({ items }: { items: [label: string, value: number, unit?: string][] }) {
+  return (
+    <dl className="figures">
+      {items.map(([label, value, unit]) => <div key={label}><dt>{label}</dt><dd>{value}{unit && <> <small>{unit}</small></>}</dd></div>)}
+    </dl>
+  )
+}
+
+const UP = 'M12 19V5M6 11l6-6 6 6', SAME = 'M5 9h14M5 15h14', DOWN = 'M12 5v14M6 13l6 6 6-6'
+// utrzymanie wyniku na redukcji to sukces, dlatego jest zielone; ostrzega dopiero spadek ciężaru
+const TRENDS = { lepiej: ['ok', UP], utrzymane: ['ok', SAME], 'mniej powtórzeń': ['muted', DOWN], spadek: ['warn', DOWN] } as const
+
+/** Ocena wobec poprzedniego wyniku: ikona i słowo, nie sam kolor. */
+export function Trend({ kind, children = kind }: { kind: keyof typeof TRENDS; children?: ReactNode }) {
+  const [color, path] = TRENDS[kind]
+  return <span className={`trend ${color}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>{children}</span>
+}

@@ -54,8 +54,9 @@
   - [x] 10 błędów odtworzonych testem i naprawionych; Playwright 69/69, dwa razy z rzędu
   - [x] Akceptacja i scalenie (2026-12-23, PR #17)
 - [ ] E8 Rozszerzenia (decyzje 2026-12-23: układ jak GainFlow w naszych kolorach, menu zostaje na górze)
-  - [ ] Makiety na iPhonie: 4 ekrany gotowe (Start z tygodniem, Trening, Podsumowanie, Statystyki), czekają na akceptację
-  - [ ] Wygląd, statystyki ćwiczenia, podsumowanie treningu, większe pola dotyku na wykresie
+  - [x] Makiety na iPhonie: Start z tygodniem, Trening, Podsumowanie, Statystyki; zaakceptowane (2026-12-23)
+  - [x] Wygląd, statystyki ćwiczenia, podsumowanie treningu, wykres z dotykiem w dowolnym miejscu
+  - [ ] Akceptacja i scalenie wyglądu (gałąź `e8-wyglad`)
   - [ ] Tydzień deloadu
   - [ ] Mój tydzień: siłownia, bieg, boks
 - [ ] E9 Pełen test aplikacji, przebieg końcowy i lista na iPhonie
@@ -101,3 +102,4 @@
 | 2026-12-08 | E7 | Prośba z testu: zakładki na górze, przesuwanie ekranów palcem, mniejszy kafelek startowy, kolory w Ustawieniach |
 | 2026-12-23 | E7 | Test 14 dni zakończony, zaakceptowany |
 | 2026-12-23 | E9 | Pełny test, przebieg 1: naprawione m.in. zła data ważenia rano, ucięty cel z ułamkiem, fałszywe „Przywrócono”, wolna Historia przy 2 latach danych |
+| 2026-12-23 | E8 | Makiety zaakceptowane; tabela „Ostatnio / Dziś”, podsumowanie treningu, statystyki z 1RM i zmianą z 30 dni |

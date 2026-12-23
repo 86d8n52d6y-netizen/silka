@@ -5,7 +5,7 @@ export type Point = { time: number; value: number; label: string }
 
 const W = 340, H = 180, LEFT = 40, RIGHT = 12, TOP = 12, BOTTOM = 22
 
-/** Jedna seria danych w czasie; oś w okrągłych liczbach co `tick`. */
+/** Jedna seria danych w czasie; oś w okrągłych liczbach co `tick`. Tapnięcie gdziekolwiek wybiera najbliższy punkt. */
 export default function Chart({ points, caption, tick = 5 }: { points: Point[]; caption: string; tick?: number }) {
   const [picked, setPicked] = useState<number>()
   const values = points.map((p) => p.value)
@@ -15,7 +15,9 @@ export default function Chart({ points, caption, tick = 5 }: { points: Point[]; 
   const [first, last] = [points[0].time, points[points.length - 1].time]
   const x = (t: number) => (first === last ? (LEFT + W - RIGHT) / 2 : LEFT + ((t - first) / (last - first)) * (W - LEFT - RIGHT))
   const y = (v: number) => TOP + (1 - (v - low) / (high - low)) * (H - TOP - BOTTOM)
-  const current = points[Math.min(picked ?? points.length - 1, points.length - 1)]
+  const index = Math.min(picked ?? points.length - 1, points.length - 1)
+  const current = points[index]
+  const line = points.map((p) => `${x(p.time)},${y(p.value)}`).join(' ')
 
   return (
     <figure className="chart">
@@ -23,7 +25,26 @@ export default function Chart({ points, caption, tick = 5 }: { points: Point[]; 
         <b>{current.label}</b>
         <span className="muted">{caption}</span>
       </figcaption>
-      <svg viewBox={`0 0 ${W} ${H}`} role="group" aria-label="Wykres postępu">
+      <svg
+        viewBox={`0 0 ${W} ${H}`}
+        role="slider"
+        tabIndex={0}
+        aria-label="Wykres postępu"
+        aria-valuemin={0}
+        aria-valuemax={points.length - 1}
+        aria-valuenow={index}
+        aria-valuetext={current.label}
+        onClick={(e) => {
+          const box = e.currentTarget.getBoundingClientRect()
+          const at = ((e.clientX - box.left) / box.width) * W
+          setPicked(points.reduce((best, p, i) => (Math.abs(x(p.time) - at) < Math.abs(x(points[best].time) - at) ? i : best), 0))
+        }}
+        onKeyDown={(e) => {
+          const by = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0
+          if (by) setPicked(Math.min(points.length - 1, Math.max(0, index + by)))
+        }}
+      >
+        <defs><linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="var(--hi)" stopOpacity=".38" /><stop offset="1" stopColor="var(--hi)" stopOpacity="0" /></linearGradient></defs>
         {[low, (low + high) / 2, high].map((v) => (
           <g key={v}>
             <line className="grid" x1={LEFT} x2={W - RIGHT} y1={y(v)} y2={y(v)} />
@@ -32,13 +53,10 @@ export default function Chart({ points, caption, tick = 5 }: { points: Point[]; 
         ))}
         <text x={LEFT} y={H - 4}>{dayText(first)}</text>
         {first !== last && <text x={W - RIGHT} y={H - 4} textAnchor="end">{dayText(last)}</text>}
-        <polyline className="line" points={points.map((p) => `${x(p.time)},${y(p.value)}`).join(' ')} />
-        {points.map((p, i) => (
-          <g key={p.time}>
-            <circle className="dot" cx={x(p.time)} cy={y(p.value)} r={p === current ? 6 : 4} />
-            <circle className="hit" cx={x(p.time)} cy={y(p.value)} r="16" role="button" tabIndex={0} aria-label={p.label} onClick={() => setPicked(i)} onFocus={() => setPicked(i)} />
-          </g>
-        ))}
+        <polygon className="area" points={`${x(first)},${H - BOTTOM} ${line} ${x(last)},${H - BOTTOM}`} />
+        <polyline className="line" points={line} />
+        <line className="grid" x1={x(current.time)} x2={x(current.time)} y1={y(current.value)} y2={H - BOTTOM} />
+        <circle className="dot" cx={x(current.time)} cy={y(current.value)} r="6" />
       </svg>
     </figure>
   )

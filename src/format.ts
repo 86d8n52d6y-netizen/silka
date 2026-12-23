@@ -1,5 +1,7 @@
 export const kgText = (kg: number) => String(kg).replace('.', ',')
 export const parseKg = (text: string) => (text.trim() === '' ? NaN : Number(text.replace(',', '.')))
+/** Jedna seria w tabelach: bez obciążenia same powtórzenia. */
+export const setText = (s: { kg: number; reps: number }) => (s.kg ? `${kgText(s.kg)} × ${s.reps}` : `${s.reps} powt.`)
 export const dayText = (t: number) => new Date(t).toLocaleDateString('pl-PL', { day: 'numeric', month: 'long' })
 /** Dzisiejsza data lokalna jako 'rrrr-mm-dd'. */
 export const isoDate = (t: number) => {

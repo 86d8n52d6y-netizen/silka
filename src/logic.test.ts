@@ -19,7 +19,7 @@ describe('1. seria: historia, rekord, objętość, podsumowanie', () => {
   })
   test('objętość i podsumowanie tylko z tego tygodnia i treningu', () => {
     expect(L.weeklyVolume(log, at(10))).toEqual({ czworogłowe: 1, pośladki: 0.5, klatka: 1, 'bark przedni': 0.5, triceps: 0.5 })
-    expect(L.sessionSummary(log, 't8')).toEqual({ sets: 2, exercises: 2 })
+    expect(L.sessionSummary(log, 't8')).toEqual({ sets: 2, volume: 105 * 6 + 20 * 9, last: at(8) })
   })
   test('pełny tydzień A + B daje sumy z tabeli 7 × 3 w planie', () => {
     const week = [A, B].flatMap((p, d) => p.items.flatMap((i) => sets(1 + d * 3, i.exercise, 10, 8, 8, 8)))
@@ -27,6 +27,50 @@ describe('1. seria: historia, rekord, objętość, podsumowanie', () => {
       klatka: 6, najszerszy: 4.5, 'górne plecy': 4.5, 'bark boczny': 6, 'bark przedni': 3, 'bark tylny': 3,
       biceps: 6, triceps: 6, czworogłowe: 6, dwugłowe: 6, pośladki: 3, core: 9,
     })
+  })
+})
+
+describe('26. podsumowanie treningu', () => {
+  const log = [
+    ...sets(1, 'suwnica', 100, 8, 8, 7), ...sets(1, 'wznosy', 9, 12, 12), ...sets(1, 'uginanie-nog', 40, 10),
+    ...sets(8, 'suwnica', 100, 9, 8, 7), ...sets(8, 'wznosy', 9, 12, 12), ...sets(8, 'uginanie-nog', 37.5, 12), ...sets(8, 'ab-wheel', 0, 10),
+    ...sets(15, 'suwnica', 105, 6),
+  ]
+  test('rekord to więcej kg albo więcej powtórzeń; pierwszy i wyrównany się nie liczą, późniejsze treningi też nie', () => {
+    expect(L.newRecords(log, 't1')).toEqual([])
+    expect(L.newRecords(log, 't8').map((r) => [r.exercise, r.now.reps, r.was.reps])).toEqual([['suwnica', 9, 8]])
+    expect(L.newRecords(log, 't15').map((r) => [r.exercise, r.now.kg, r.was.kg])).toEqual([['suwnica', 105, 100]])
+    expect(L.newRecords(log, 'nie ma')).toEqual([])
+  })
+  test('rozgrzewka nie ustanawia rekordu', () => {
+    expect(L.newRecords([...log, { workout: 't15', exercise: 'wznosy', kg: 20, reps: 5, time: at(15) + 9, warmup: true }], 't15')).toHaveLength(1)
+  })
+  test('porównanie z poprzednim treningiem; bez poprzedniego nie ma oceny', () => {
+    expect(L.compareSessions(log, 't8', 't1').map((c) => [c.exercise, c.verdict])).toEqual([['suwnica', 'lepiej'], ['wznosy', 'utrzymane'], ['uginanie-nog', 'spadek'], ['ab-wheel', undefined]])
+    expect(L.compareSessions(log, 't1').map((c) => c.verdict)).toEqual([undefined, undefined, undefined])
+  })
+})
+
+describe('27. statystyki ćwiczenia', () => {
+  test('1RM z serii 1–12 powtórzeń, najlepsza nie musi być najcięższa', () => {
+    // 100 × (1 + 12/30) = 140 > 110 × (1 + 3/30) = 121; 13 powtórzeń się nie liczy
+    expect(L.exerciseStats([...sets(1, 'suwnica', 110, 3), ...sets(1, 'suwnica', 100, 12, 13)], 'suwnica')).toMatchObject([{ oneRm: 140, top: { kg: 110 }, volume: 330 + 1200 + 1300, reps: 28 }])
+    expect(L.exerciseStats(sets(1, 'suwnica', 100, 1), 'suwnica')[0].oneRm).toBe(100)
+    expect(L.exerciseStats(sets(1, 'wznosy', 9, 13, 15), 'wznosy')[0].oneRm).toBeUndefined()
+    expect(L.exerciseStats(sets(1, 'ab-wheel', 0, 10), 'ab-wheel')[0].oneRm).toBeUndefined()
+  })
+  test('bez 1RM i objętości w kg: podciąganie i ćwiczenia bez skoku ciężaru', () => {
+    expect(['podciaganie', 'ab-wheel', 'unoszenie-nog', 'suwnica', 'sciaganie'].map(L.bodyweight)).toEqual([true, true, true, false, false])
+  })
+  test('zmiana: ostatnie 30 dni wobec poprzednich 30, na granicy dnia', () => {
+    const now = at(61)
+    const p = (daysBack: number, value: number) => ({ time: at(61 - daysBack), value })
+    expect(L.monthChange([p(59, 100), p(30, 90), p(29, 110), p(0, 105)], now)).toBe(10)
+    expect(L.monthChange([p(60, 200), p(31, 100), p(3, 100)], now)).toBe(0) // sprzed 60 dni już się nie liczy
+    expect(L.monthChange([p(40, 100), p(2, 90)], now)).toBe(-10)
+    expect(L.monthChange([p(3, 100)], now)).toBeUndefined()
+    expect(L.monthChange([p(40, 100)], now)).toBeUndefined()
+    expect(L.monthChange([], now)).toBeUndefined()
   })
 })
 

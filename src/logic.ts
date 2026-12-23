@@ -24,12 +24,65 @@ export function history(sets: SetLog[], exercise: string): SetLog[][] {
 
 /** Najcięższa seria; przy remisie ta z większą liczbą powtórzeń. */
 export function record(sets: SetLog[], exercise: string): SetLog | undefined {
-  return working(sets).filter((s) => s.exercise === exercise).sort((a, b) => b.kg - a.kg || b.reps - a.reps)[0]
+  return working(sets.filter((s) => s.exercise === exercise)).sort((a, b) => b.kg - a.kg || b.reps - a.reps)[0]
 }
 
+const volumeOf = (sets: SetLog[]) => Math.round(sets.reduce((sum, s) => sum + s.kg * s.reps, 0))
+const repsOf = (sets: SetLog[]) => sets.reduce((sum, s) => sum + s.reps, 0)
+
+/** Liczba serii, objętość (kg × powtórzenia) i godzina ostatniej serii w treningu. */
 export function sessionSummary(sets: SetLog[], workout: string) {
-  const done = working(sets).filter((s) => s.workout === workout)
-  return { sets: done.length, exercises: new Set(done.map((s) => s.exercise)).size }
+  const done = working(sets.filter((s) => s.workout === workout))
+  return { sets: done.length, volume: volumeOf(done), last: done.at(-1)?.time }
+}
+
+/** Rekordy pobite w treningu. Pierwszy wynik w ćwiczeniu i wyrównany rekord się nie liczą. */
+export function newRecords(sets: SetLog[], workout: string) {
+  const mine = working(sets.filter((s) => s.workout === workout))
+  const before = mine.length ? sets.filter((s) => s.workout !== workout && s.time < mine[0].time) : []
+  return [...new Set(mine.map((s) => s.exercise))].flatMap((exercise) => {
+    const now = record(mine, exercise)!
+    const was = record(before, exercise)
+    return was && (now.kg > was.kg || (now.kg === was.kg && now.reps > was.reps)) ? [{ exercise, now, was }] : []
+  })
+}
+
+/** Ćwiczenia z treningu na tle wcześniejszego: największy ciężar, a przy równym suma powtórzeń. */
+export function compareSessions(sets: SetLog[], workout: string, previous?: string) {
+  const byExercise = (id?: string) => Map.groupBy(working(sets.filter((s) => s.workout === id)), (s) => s.exercise)
+  const total = (done: SetLog[]) => ({ kg: Math.max(...done.map((s) => s.kg)), reps: repsOf(done) })
+  const before = byExercise(previous)
+  return [...byExercise(workout)].map(([exercise, done]) => {
+    const was = before.get(exercise)
+    return { exercise, sets: done, verdict: was && compare(total(was), total(done)) }
+  })
+}
+
+// ---- statystyki ćwiczenia ----
+/** Masa ciała też pracuje, a jej nie znamy: przy tych ćwiczeniach 1RM i objętość w kg byłyby zmyślone. */
+export const bodyweight = (exercise: string) => exercise === 'podciaganie' || !exercises[exercise].stepKg
+
+/** Wyniki z każdego treningu. 1RM ze wzoru Epleya, tylko z serii 1–12 powtórzeń (dłuższe zawyżają), do 0,5 kg. */
+export function exerciseStats(sets: SetLog[], exercise: string) {
+  return history(sets, exercise).map((done) => {
+    const max = done.filter((s) => s.kg > 0 && s.reps >= 1 && s.reps <= 12).map((s) => (s.reps === 1 ? s.kg : s.kg * (1 + s.reps / 30)))
+    return {
+      time: done[0].time,
+      top: record(done, exercise)!,
+      oneRm: max.length ? Math.round(Math.max(...max) * 2) / 2 : undefined,
+      volume: volumeOf(done),
+      reps: repsOf(done),
+    }
+  })
+}
+
+export const daysAgo = (time: number, now: number) => dayOf(now) - dayOf(time)
+
+/** Najlepszy wynik z ostatnich 30 dni wobec poprzednich 30, w procentach. Pusty okres = brak porównania. */
+export function monthChange(points: { time: number; value: number }[], now: number): number | undefined {
+  const best = (from: number) => Math.max(0, ...points.filter((p) => { const d = daysAgo(p.time, now); return d >= from && d < from + 30 }).map((p) => p.value))
+  const [cur, prev] = [best(0), best(30)]
+  return cur && prev ? Math.round((cur / prev - 1) * 100) : undefined
 }
 
 /** Serie efektywne na grupę w tygodniu: bezpośrednie + 0,5 × pośrednie. */
@@ -92,7 +145,7 @@ export function advice(sets: SetLog[], item: PlanItem, exercise: string) {
 }
 
 /** Ocena serii względem tej samej serii ostatnio. Regresja to dopiero spadek ciężaru. */
-export function compare(prev: { kg: number; reps: number }, cur: { kg: number; reps: number }) {
+export function compare(prev: { kg: number; reps: number }, cur: { kg: number; reps: number }): 'lepiej' | 'utrzymane' | 'mniej powtórzeń' | 'spadek' {
   if (cur.kg !== prev.kg) return cur.kg > prev.kg ? 'lepiej' : 'spadek'
   if (cur.reps === prev.reps) return 'utrzymane'
   return cur.reps > prev.reps ? 'lepiej' : 'mniej powtórzeń'
