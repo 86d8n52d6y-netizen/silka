@@ -28,7 +28,7 @@ export default function App() {
   const [error, setError] = useState('')
   const [tab, setTab] = useState(0)
   const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('silka-motyw') === 'zolty' ? 'zolty' : 'granat'))
-  const saving = useRef(Promise.resolve())
+  const saving = useRef<Promise<unknown>>(Promise.resolve())
   const pager = useRef<HTMLElement>(null)
   const current = useRef(0) // zakładka, na której mamy być
   const swiping = useRef(false) // czy ostatni dotyk przesuwał palcem
@@ -60,18 +60,22 @@ export default function App() {
     return () => removeEventListener('resize', align)
   }, [tab])
 
-  // Zapisy idą po kolei; ekran zmienia się dopiero, gdy dane są już w telefonie.
+  // Zapisy idą po kolei; ekran zmienia się dopiero, gdy dane są już w telefonie. Wynik mówi, czy zapis się udał.
   // shortcut: po każdym zapisie czyta całą bazę, zmienić, gdy lata treningów spowolnią ekran.
   const run = useCallback((write: () => Promise<void>) => {
-    saving.current = saving.current.then(async () => {
+    const saved = saving.current.then(async () => {
       try {
         await write()
         setData(await load())
         setError('')
+        return true
       } catch {
         setError('Nie udało się zapisać. Spróbuj jeszcze raz.')
+        return false
       }
     })
+    saving.current = saved
+    return saved
   }, [])
 
   if (data) {

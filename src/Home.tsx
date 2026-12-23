@@ -4,22 +4,26 @@ import { createWorkout, type Data } from './db'
 import { tooSoonAfterA } from './logic'
 import { exercises, formatRest, plans, type Plan } from './plan'
 import { requestPersist, type PersistState } from './storage'
+import { useNow } from './useNow'
 import { warnings } from './warnings'
 
 const day = (t: number) => new Date(t).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })
 
 export default function Home({ data, run, visible }: { data: Data; run: (write: () => Promise<void>) => void; visible: boolean }) {
   const [persist, setPersist] = useState<PersistState | null>(null)
-  const [now] = useState(() => Date.now())
+  const now = useNow()
   useEffect(() => { requestPersist().then(setPersist, () => setPersist('nieobsługiwane')) }, [])
 
   const last = data.workouts.filter((w) => w.plan !== 'awaryjny').at(-1)
   const next = last?.plan === 'A' ? 'B' : 'A'
   const other = next === 'A' ? 'B' : 'A'
   const lastA = data.workouts.filter((w) => w.plan === 'A').at(-1)
-  const tooSoon = !!lastA && tooSoonAfterA(lastA.start, now)
-  const start = (plan: Plan['id']) => run(() => createWorkout({ id: crypto.randomUUID(), plan, start: Date.now(), swaps: {} }))
+  const tooSoon = next === 'B' && !!lastA && tooSoonAfterA(lastA.start, now)
   const previous = data.workouts.at(-1)
+  const start = (plan: Plan['id']) => {
+    if (Date.now() - (previous?.end ?? 0) < 600) return // drugie tapnięcie „Zakończ trening” trafia już tutaj
+    run(() => createWorkout({ id: crypto.randomUUID(), plan, start: Date.now(), swaps: {} }))
+  }
 
   return (
     <>

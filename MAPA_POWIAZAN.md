@@ -16,19 +16,19 @@ Przyjęte w E4: skok = najmniejszy z zakresu PDF (dokładny w E6); „spadek” 
 
 | # | Dana (gdzie wpisujesz) | Co przelicza | Gdzie musi się pojawić | Test |
 | --- | --- | --- | --- | --- |
-| 1 | Seria: kg, powtórzenia, RIR (trening na żywo) | Historię ćwiczenia, rekord, objętość tygodnia, podsumowanie sesji | Trening (następna seria), Historia, wykres, Pulpit tygodnia, eksport | Zapis 3 serii, potem wartości sprawdzone w 5 miejscach |
+| 1 | Seria: kg, powtórzenia, RIR (trening na żywo) | Historię ćwiczenia, rekord, objętość tygodnia, podsumowanie sesji | Trening (następna seria), Historia, wykres, Pulpit tygodnia, eksport | `e2e/app.spec.ts`: 3 serie sprawdzone w 5 miejscach; 2 lata danych nie spowalniają zapisu |
 | 2 | Wszystkie serie w górnej granicy zakresu | Propozycję +skok według ćwiczenia; wybór „zostaw / dołóż” | Cel i podpowiedź przed 1. serią w następnej sesji tego ćwiczenia | Granice: 10/10/9 = bez zmian, 10/10/10 = +skok |
 | 3 | Spadek ciężaru w ćwiczeniu głównym | Sygnał Strażnika (2 ćwiczenia, 2 tygodnie z rzędu) | Pulpit tygodnia, ekran Strażnika | Dane z 3 tygodni: sygnał pojawia się dokładnie w 2. tygodniu |
-| 4 | Ważenie (ekran Waga) | Średnia tygodniowa (min. 3 pomiary), tempo kg/tydz., sygnał powyżej 0,7 kg/tydz. | Waga, Pulpit, Strażnik | Średnie liczone ręcznie w teście vs aplikacja |
+| 4 | Ważenie (ekran Waga) | Średnia tygodniowa (min. 3 pomiary), tempo kg/tydz., sygnał powyżej 0,7 kg/tydz. | Waga, Pulpit, Strażnik | Średnie liczone ręcznie w teście vs aplikacja; `e2e/app.spec.ts`: aplikacja otwarta od wczoraj proponuje dzisiejszą datę, a zastąpienie wpisu widać przed zapisem |
 | 5 | Pierwsze 14 dni fazy | Porównanie średnich tygodnia 1 i 2, wiersz tabeli korekty | Strażnik po 14. dniu | 4 przypadki: 0,8 / 0,5 / 0,3 / 0,1 kg |
 | 6 | Pozycja planu: serie, zakres, RIR, przerwa | Cele serii, czas timera, limit 7 × 3 | Trening na żywo, timer, edytor planu | Zmiana przerwy zmienia timer w następnej serii; 8. ćwiczenie = ostrzeżenie |
 | 7 | Superseria (A5 + A6, B5 + B6) | Kolejność serii i moment startu timera | Trening na żywo | Kolejność A5 s1 → A6 s1 → przerwa |
 | 8 | Zamiennik ćwiczenia | Osobną historię i cel z historii zamiennika | Trening, Historia | Zamiana A1 na hack squat nie miesza historii suwnicy |
 | 9 | Seria rozgrzewkowa | Nic: nie liczy się do objętości ani rekordów | Tylko lista serii | Rozgrzewka nie zmienia sum |
-| 10 | Data treningu A i B | Ostrzeżenie, gdy B wypada wcześniej niż 48 h po A | Pulpit | Daty 24 h, 48 h, 72 h |
+| 10 | Data treningu A i B | Ostrzeżenie, gdy B wypada wcześniej niż 48 h po A | Pulpit, tylko gdy następny jest B | Daty 24 h, 48 h, 72 h |
 | 11 | Start fazy | Tydzień fazy, deload co 6–8 tygodni, koniec po 8–12 tygodniach | Pulpit, Strażnik | Daty graniczne |
 | 12 | Edycja lub usunięcie serii po fakcie | Wszystko z wierszy 1–5 od nowa | Wszystkie ekrany powyżej | Edycja serii sprzed 2 tygodni zmienia sygnał |
-| 13 | Eksport i import | Pełną kopię serii, ważeń i planu | Plik w aplikacji Pliki | Eksport → usunięcie danych → import → te same sumy |
+| 13 | Eksport i import | Pełną kopię serii, ważeń i planu | Plik w aplikacji Pliki | Eksport → usunięcie danych → import → te same sumy, ważenia, plan i skoki; nieudane przywrócenie nic nie zmienia i nie udaje sukcesu |
 | 14 | Plan z PDF: ćwiczenia, plany A, B, awaryjny (`src/plan.ts`) | Cele serii, przerwy, skoki, zamienniki, superserie | Ekran planu; później trening na żywo i timer (wiersze 6–8) | `src/plan.test.ts`: wiersze przepisane z tabel PDF; `e2e/start.spec.ts`: 7 / 7 / 6 ćwiczeń na ekranie |
 | 15 | Motyw: Granat albo Żółty (zakładka Ustawienia) | Kolory; zapamiętany wybór, zawsze ciemny | Wszystkie ekrany | `e2e/app.spec.ts`: wybór zostaje po ponownym otwarciu |
 | 16 | Stan treningu: seria trwa / przerwa do godziny, wybrany zamiennik | Co widać na ekranie po ponownym otwarciu | Ekran treningu, timer, błysk | `e2e/app.spec.ts`: zamknięcie w trakcie przerwy i serii |
@@ -39,3 +39,5 @@ Przyjęte w E4: skok = najmniejszy z zakresu PDF (dokładny w E6); „spadek” 
 | 21 | Data ostatniej kopii | Przypomnienie po 7 dniach | Start, „Kopia i skoki” | `src/backup.test.ts`: granice 7 dni |
 | 22 | Własny plan z edytora (`src/PlanEditor.tsx`): serie, powtórzenia, RIR, przerwa, lista, kolejność i superserie, własne ćwiczenia (`settings.custom`, nigdy nie kasowane) | Cele, kolejność serii, timer, limit 7 × 3; PDF zostaje do przywrócenia | Trening, „Zobacz plan”, kopia danych | `src/plan.test.ts`, `src/backup.test.ts`, `e2e/app.spec.ts`: zmiana serii i przerwy widoczna w treningu |
 | 23 | Wybrana zakładka (dotknięcie lub przesunięcie palcem; nie jest zapisywana) | Który ekran widać i czy jest dok treningu; trening, timer i błysk działają na każdej zakładce | Pasek zakładek | `e2e/app.spec.ts`: przesunięcie zmienia zakładkę, przerwa kończy się błyskiem poza zakładką Trening, planu nie da się edytować w treningu |
+| 24 | Bieżący czas (`src/useNow.ts`), odświeżany po powrocie do aplikacji | „Dziś” w ważeniu, ostrzeżenia, tydzień fazy, objętość tygodnia | Start, Waga, Redukcja, Historia | `e2e/app.spec.ts`: aplikacja otwarta przez noc |
+| 25 | Trwający trening: najwyżej jeden | Podwójne tapnięcie nie zaczyna drugiego treningu, serii ani nie zamyka podsumowania | Start, Trening | `e2e/app.spec.ts`: podwójne tapnięcia |

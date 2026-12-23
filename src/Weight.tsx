@@ -4,6 +4,7 @@ import { deleteWeighing, saveWeighing, type Data } from './db'
 import { dayText, isoDate, kgText, parseKg } from './format'
 import { weeklyAverages, weekOf, weightRate } from './logic'
 import { ConfirmButton, Screen } from './ui'
+import { useNow } from './useNow'
 
 type Props = { data: Data; run: (write: () => Promise<void>) => void }
 
@@ -12,9 +13,11 @@ const weekStart = (week: number) => (week * 7 - 3) * DAY // odwrotność weekOf:
 const one = (kg: number) => kgText(Math.round(kg * 10) / 10)
 
 export default function Weight({ data, run }: Props) {
-  const [now] = useState(() => Date.now())
+  const now = useNow()
   const today = isoDate(now)
-  const [date, setDate] = useState(today)
+  const [picked, setPicked] = useState<string>()
+  const date = picked ?? today // bez wyboru zawsze dziś, także gdy aplikacja jest otwarta od wczoraj
+  const replaced = data.weighings.find((w) => w.date === date)
   const [kg, setKg] = useState('')
   const [problem, setProblem] = useState('')
   const averages = [...weeklyAverages(data.weighings)].sort(([a], [b]) => a - b)
@@ -23,17 +26,19 @@ export default function Weight({ data, run }: Props) {
 
   const save = () => {
     const value = parseKg(kg)
-    if (!(value > 0 && value < 400) || !date) return setProblem('Wpisz wagę w kg.')
+    if (!(value > 0 && value < 400)) return setProblem('Wpisz wagę w kg.')
     setProblem('')
     run(() => saveWeighing({ date, kg: value }))
     setKg('')
+    setPicked(undefined)
   }
 
   return (
     <Screen title="Waga">
       <form className="tile" aria-label="Nowe ważenie" onSubmit={(e) => { e.preventDefault(); save() }}>
         <label className="swap">Waga w kg<input inputMode="decimal" autoComplete="off" value={kg} onChange={(e) => setKg(e.target.value)} /></label>
-        <label className="swap">Dzień<input type="date" max={today} value={date} onChange={(e) => setDate(e.target.value)} /></label>
+        <label className="swap">Dzień<input type="date" max={today} value={date} onChange={(e) => setPicked(e.target.value || undefined)} /></label>
+        {replaced && <p className="muted">Zapis zastąpi wpis z tego dnia: {kgText(replaced.kg)} kg.</p>}
         {problem && <p className="warn" role="alert">{problem}</p>}
         <div className="choices"><button>Zapisz wagę</button></div>
         <p className="muted">Rano, 3–4 razy w tygodniu. W tym tygodniu: {thisWeek}.</p>
@@ -48,7 +53,7 @@ export default function Weight({ data, run }: Props) {
               caption="Średnia tygodniowa (kg)"
               tick={1}
             />
-            {rate !== undefined && <p>Tempo: <b>{rate > 0 ? '−' : '+'}{kgText(Math.abs(rate))} kg</b> na tydzień. Cel z planu: 0,4–0,55 kg w dół.</p>}
+            {rate !== undefined && <p>Tempo: {rate === 0 ? <b>bez zmian</b> : <><b>{rate > 0 ? '−' : '+'}{kgText(Math.abs(rate))} kg</b> na tydzień</>}. Cel z planu: 0,4–0,55 kg w dół.</p>}
           </>
         )}
       </section>

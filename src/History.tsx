@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import Chart from './Chart'
-import { deleteSet, deleteWorkout, updateSet, type Data, type Logged } from './db'
+import { deleteSet, deleteWorkout, updateSet, type Data, type Logged, type Workout } from './db'
 import { history, record, weeklyVolume } from './logic'
 import { exercises, plans } from './plan'
 import { dayText, kgText, parseKg } from './format'
 import { ConfirmButton, Screen } from './ui'
+import { useNow } from './useNow'
 
 type Props = { data: Data; run: (write: () => Promise<void>) => void }
 
@@ -17,7 +18,8 @@ export default function History({ data, run }: Props) {
   // ćwiczenia bez obciążenia pokazują powtórzenia zamiast kg
   const byReps = tops.every((s) => s.kg === 0)
   const points = tops.map((s) => ({ time: s.time, value: byReps ? s.reps : s.kg, label: `${byReps ? `${s.reps} powt.` : `${kgText(s.kg)} kg × ${s.reps}`}, ${dayText(s.time)}` }))
-  const [now] = useState(() => Date.now())
+  const now = useNow()
+  const byWorkout = Map.groupBy(data.sets, (s) => s.workout)
   const volume = Object.entries(weeklyVolume(data.sets, now))
   const best = exercise ? record(data.sets, exercise) : undefined
 
@@ -42,26 +44,33 @@ export default function History({ data, run }: Props) {
           <ul>{volume.map(([muscle, n]) => <li key={muscle}>{muscle}: <b>{kgText(n)}</b></li>)}</ul>
         </details>
       )}
-      {data.workouts.filter((w) => w.end).reverse().map((w) => {
-        const sets = data.sets.filter((s) => s.workout === w.id).sort((a, b) => a.time - b.time)
-        const name = plans.find((p) => p.id === w.plan)!.name
-        return (
-          <details className="workout" key={w.id}>
-            <summary>{dayText(w.start)} · {w.plan === 'awaryjny' ? 'Awaryjny' : name} · serie: {sets.filter((s) => !s.warmup).length}</summary>
-            {[...new Set(sets.map((s) => s.exercise))].map((id) => (
-              <section key={id} aria-label={exercises[id].name}>
-                <h2>{exercises[id].name}</h2>
-                {sets.filter((s) => s.exercise === id).map((s) => <SetRow key={s.id} set={s} run={run} />)}
-              </section>
-            ))}
-            {w.note && <p className="muted">Notatka: {w.note}</p>}
-            <div className="choices">
-              <ConfirmButton confirm="Tapnij jeszcze raz: usuń na stałe" onConfirm={() => run(() => deleteWorkout(w.id))}>Usuń ten trening</ConfirmButton>
-            </div>
-          </details>
-        )
-      })}
+      {data.workouts.filter((w) => w.end).reverse().map((w) => <WorkoutRow key={w.id} workout={w} sets={byWorkout.get(w.id) ?? []} run={run} />)}
     </Screen>
+  )
+}
+
+/** Wnętrze powstaje dopiero po rozwinięciu: lata treningów to tysiące pól, które spowalniałyby zapis serii. */
+function WorkoutRow({ workout: w, sets: all, run }: { workout: Workout; sets: Logged[]; run: Props['run'] }) {
+  const [open, setOpen] = useState(false)
+  const sets = [...all].sort((a, b) => a.time - b.time)
+  return (
+    <details className="workout" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>{dayText(w.start)} · {w.plan === 'awaryjny' ? 'Awaryjny' : plans.find((p) => p.id === w.plan)!.name} · serie: {sets.filter((s) => !s.warmup).length}</summary>
+      {open && (
+        <>
+          {[...new Set(sets.map((s) => s.exercise))].map((id) => (
+            <section key={id} aria-label={exercises[id].name}>
+              <h2>{exercises[id].name}</h2>
+              {sets.filter((s) => s.exercise === id).map((s) => <SetRow key={s.id} set={s} run={run} />)}
+            </section>
+          ))}
+          {w.note && <p className="muted">Notatka: {w.note}</p>}
+          <div className="choices">
+            <ConfirmButton confirm="Tapnij jeszcze raz: usuń na stałe" onConfirm={() => run(() => deleteWorkout(w.id))}>Usuń ten trening</ConfirmButton>
+          </div>
+        </>
+      )}
+    </details>
   )
 }
 

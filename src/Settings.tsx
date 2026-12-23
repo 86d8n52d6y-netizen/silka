@@ -5,7 +5,7 @@ import { dayText, isoDate, kgText, parseKg } from './format'
 import { exercises, pdfStep } from './plan'
 import { ConfirmButton, Screen } from './ui'
 
-type Props = { data: Data; run: (write: () => Promise<void>) => void; themeSwitch: ReactNode }
+type Props = { data: Data; run: (write: () => Promise<void>) => Promise<boolean>; themeSwitch: ReactNode }
 
 /** Arkusz udostępniania iOS („Zachowaj w Plikach”), a gdy go nie ma, zwykłe pobranie. */
 async function saveFile(name: string, content: string, type: string) {
@@ -27,6 +27,7 @@ async function saveFile(name: string, content: string, type: string) {
 export default function Settings({ data, run, themeSwitch }: Props) {
   const [found, setFound] = useState<Data>()
   const [message, setMessage] = useState('')
+  const [restored, setRestored] = useState(0) // po przywróceniu kopii pola skoków czytają liczby od nowa
   const exportAs = async (kind: 'json' | 'csv') => {
     const saved = await saveFile(`silka-${kind === 'json' ? 'kopia' : 'tabela'}-${isoDate(Date.now())}.${kind}`, kind === 'json' ? toBackup(data) : toCsv(data), kind === 'json' ? 'application/json' : 'text/csv')
     if (saved && kind === 'json') run(() => updateSettings({ lastExport: Date.now() }))
@@ -72,9 +73,10 @@ export default function Settings({ data, run, themeSwitch }: Props) {
             <div className="choices">
               <ConfirmButton
                 confirm="Tapnij jeszcze raz: zastąp dane"
-                onConfirm={() => {
-                  run(() => replaceAll(found))
+                onConfirm={async () => {
+                  if (!(await run(() => replaceAll(found)))) return
                   setFound(undefined)
+                  setRestored((n) => n + 1)
                   setMessage('Przywrócono dane z kopii.')
                 }}
               >
@@ -89,7 +91,7 @@ export default function Settings({ data, run, themeSwitch }: Props) {
         <h2>Skoki ciężaru</h2>
         <p className="muted">O ile aplikacja ma proponować więcej. Puste pole to najmniejszy skok z planu.</p>
         {Object.values(exercises).filter((e) => pdfStep(e.id) !== undefined).map((e) => (
-          <StepField key={e.id} id={e.id} data={data} run={run} />
+          <StepField key={`${e.id}.${restored}`} id={e.id} data={data} run={run} />
         ))}
       </section>
     </Screen>

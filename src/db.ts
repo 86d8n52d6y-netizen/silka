@@ -76,8 +76,12 @@ export async function replaceAll(data: Data) {
   await Promise.all([...writes, tx.done])
 }
 
+/** Trwa najwyżej jeden trening: drugie szybkie tapnięcie startu nic nie dodaje. */
 export async function createWorkout(workout: Workout) {
-  await (await db()).add('workouts', workout)
+  const tx = (await db()).transaction('workouts', 'readwrite')
+  const all: Workout[] = await tx.store.getAll()
+  if (all.every((w) => w.end)) await tx.store.add(workout)
+  await tx.done
 }
 
 // Zmiany scalają się z zapisanym treningiem, więc szybkie zapisy po sobie nie kasują się nawzajem.
