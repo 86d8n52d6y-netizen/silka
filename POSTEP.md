@@ -53,7 +53,7 @@
   - [x] Brakujące testy: cały B i awaryjny, sygnały masy, CSV, pełna kopia, podwójne tapnięcia, 2 lata danych, wygląd każdego ekranu
   - [x] 10 błędów odtworzonych testem i naprawionych; Playwright 69/69, dwa razy z rzędu
   - [x] Akceptacja i scalenie (2026-12-23, PR #17)
-- [ ] E8 Rozszerzenia (decyzje 2026-12-23: układ jak GainFlow w naszych kolorach; 2026-12-24 zastąpione wersją „Pierścienie” z menu na dole)
+- [x] E8 Rozszerzenia (decyzje 2026-12-23: układ jak GainFlow w naszych kolorach; 2026-12-24 zastąpione wersją „Pierścienie” z menu na dole)
   - [x] Makiety na iPhonie: Start z tygodniem, Trening, Podsumowanie, Statystyki; zaakceptowane (2026-12-23)
   - [x] Wygląd, statystyki ćwiczenia, podsumowanie treningu, wykres z dotykiem w dowolnym miejscu
   - [x] Akceptacja i scalenie wyglądu (2026-12-23, PR #18)
@@ -77,8 +77,15 @@
   - [x] Nowa wersja włącza się sama po powrocie do aplikacji, nigdy w treningu (2026-12-24)
   - [x] Publikacja obu zmian (2026-12-24, PR #22), opublikowana aplikacja sprawdzona
   - [x] Mój tydzień: kalendarz miesiąca z siłownią, biegiem i boksem (na prośbę użytkownika), dopisywanie tapnięciem dnia, ostrzeżenia z PDF, serie na mięśnie z celem (zgoda 2026-12-24)
-  - [ ] Kopia danych na telefonie, akceptacja i scalenie „Mojego tygodnia”
+  - [x] Kopia danych na telefonie, akceptacja i scalenie „Mojego tygodnia” (2026-12-24, PR #23), opublikowana aplikacja sprawdzona
 - [ ] E9 Pełen test aplikacji, przebieg końcowy i lista na iPhonie
+  - [x] Przegląd całego kodu i robot tapiący losowo po całej aplikacji w obu przeglądarkach
+  - [x] Naprawione: seria zapisana dwa razy przy wolnym zapisie (wysoki priorytet)
+  - [x] Naprawione: po zerwaniu połączenia z bazą żaden zapis się nie udawał (wysoki)
+  - [x] Naprawione: to samo ćwiczenie dwa razy w planie, gdy zapis trwa (niski); to samo ostrzeżenie o boksie dwa razy (niski)
+  - [x] Praca bez internetu sprawdzana też w przeglądarce iPhone'a (wcześniej pomijana)
+  - [ ] Akceptacja raportu, scalenie poprawek
+  - [ ] Lista na prawdziwym iPhonie: tryb samolotowy, ekran nie gaśnie, błysk po przerwie, obsługa kciukiem, kopia do Plików
 
 ## Środowisko
 
@@ -130,3 +137,4 @@
 | 2026-12-24 | E8 | Rozgrzewka jest częścią treningu: rusza sama po „Zacznij Trening” i liczy się do jego czasu |
 | 2026-12-24 | E8 | Nowy wygląd „Pierścienie”: menu na dole, sztanga tygodnia, poprawianie serii przez kafle |
 | 2026-12-24 | E8 | „Mój tydzień”: kalendarz z siłownią, biegiem i boksem, ostrzeżenia z zasad PDF, serie na mięśnie przeniesione z Historii |
+| 2026-12-24 | E9 | Test końcowy: 4 błędy znalezione i naprawione, m.in. zdublowana seria przy wolnym zapisie i zapis po długim uśpieniu aplikacji |

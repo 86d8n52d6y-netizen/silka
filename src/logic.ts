@@ -147,7 +147,7 @@ export function weekRules(activities: Activity[], workouts: Session[], now: numb
   }
   const km = round(activities.filter((a) => week.includes(a.date)).reduce((sum, a) => sum + (a.km ?? 0), 0))
   if (km > KM_MAX) out.push(`W tym tygodniu ${kgText(km)} km biegu. Plan: najwyżej ${KM_MAX} km.`)
-  return out
+  return [...new Set(out)] // boks dziś i jutro po tym samym treningu A to jedno ostrzeżenie
 }
 
 /** Dzień po długim lub szybkim biegu nie jest dniem na siłownię. */

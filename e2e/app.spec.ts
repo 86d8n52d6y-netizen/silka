@@ -1,4 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import AxeBuilder from '@axe-core/playwright'
 import { expect, test, type Page } from '@playwright/test'
 
@@ -65,6 +67,7 @@ const savedDraft = (page: Page) =>
 const doSet = async (page: Page) => {
   await tap(page, 'Zaczynam serię')
   await tap(page, 'Seria zrobiona')
+  await expect(button(page, 'Seria zrobiona')).toBeHidden() // zapis się skończył
 }
 
 test('start: Trening A, plan do wglądu', async ({ page }) => {
@@ -414,17 +417,92 @@ test('nowa wersja włącza się sama na ekranie startu, ale nie w treningu ani n
   await expect(page.getByText(/Ostatnio: Trening A/)).toBeVisible()
 })
 
-test('działa bez internetu', async ({ page, context, browserName }) => {
-  test.skip(browserName === 'webkit', 'Playwright WebKit nie obsługuje przeładowania offline; sprawdzane na iPhonie')
+test('działa bez internetu: otwarcie, seria i zakończony trening, a po powrocie sieci wszystko zostaje', async ({ page }) => {
+  // własny serwer, który naprawdę znika: tryb offline z Playwrighta nie działa w WebKit
+  const types: Record<string, string> = { html: 'text/html', js: 'text/javascript', css: 'text/css', png: 'image/png', webmanifest: 'application/manifest+json' }
+  const server = createServer((request, response) => {
+    const path = `dist/${request.url!.replace('/silka/', '') || 'index.html'}`
+    if (!existsSync(path)) return response.writeHead(404).end()
+    response.writeHead(200, { 'content-type': types[path.split('.').at(-1)!] }).end(readFileSync(path))
+  })
+  await new Promise<void>((ok) => { server.listen(0, ok) })
+  const { port } = server.address() as AddressInfo
+  await page.goto(`http://localhost:${port}/silka/`)
   await page.evaluate(() => navigator.serviceWorker.ready)
   await page.reload()
-  await context.setOffline(true)
+  await expect(next(page)).toHaveText('Trening A')
+  server.closeAllConnections()
+  await new Promise((ok) => { server.close(ok) })
+
   await page.reload()
   await start(page, 'Zacznij Trening A')
   await kgField(page).fill('40')
   await doSet(page)
   await page.reload()
   await expect(progress(page)).toHaveText('1 z 21')
+  await finish(page)
+  await page.reload()
+  await expect(next(page)).toHaveText('Trening B')
+
+  await new Promise<void>((ok) => { server.listen(port, ok) })
+  await page.reload()
+  await expect(next(page)).toHaveText('Trening B')
+  expect(await savedSets(page)).toHaveLength(1)
+  server.closeAllConnections()
+  server.close()
+})
+
+test('wolny zapis: ponowne tapnięcie nie dubluje serii, a „Zakończ trening” jej nie gubi', async ({ page }) => {
+  await start(page, 'Zacznij Trening A')
+  await kgField(page).fill('50')
+  await tap(page, 'Zaczynam serię')
+  await expect(button(page, 'Seria zrobiona')).toBeVisible() // początek serii już zapisany
+  // drugie tapnięcie już po blokadzie 0,6 s, ale jeszcze przed końcem zapisu
+  await page.evaluate(() => {
+    const seria = document.querySelector<HTMLElement>('.dock .main')!, now = Date.now
+    seria.click()
+    Date.now = () => now() + 700
+    seria.click()
+    Date.now = now
+  })
+  await page.clock.runFor(1500)
+  await tap(page, 'Pomiń przerwę')
+  await expect(button(page, 'Zaczynam serię')).toBeVisible()
+  expect(await savedSets(page)).toHaveLength(1)
+  await finish(page)
+
+  await start(page, 'Zacznij Trening B')
+  await kgField(page).fill('60')
+  await tap(page, 'Zaczynam serię')
+  await expect(button(page, 'Seria zrobiona')).toBeVisible()
+  await tap(page, 'Zakończ trening')
+  await page.evaluate(() => {
+    document.querySelector<HTMLElement>('.dock .main')!.click()
+    const koniec = [...document.querySelectorAll('button')].find((b) => b.textContent === 'Tapnij jeszcze raz, aby zakończyć')!
+    koniec.click()
+  })
+  await expect(next(page)).toHaveText('Trening A') // B się odbył, bo ma serię
+  expect((await savedSets(page)).map((s) => s.kg)).toEqual([50, 60])
+  expect(await stored(page, 'workouts')).toHaveLength(2)
+})
+
+test('zerwane połączenie z bazą (iPhone po długim uśpieniu): następny zapis się udaje', async ({ page }) => {
+  await page.addInitScript(() => {
+    const transaction = IDBDatabase.prototype.transaction
+    IDBDatabase.prototype.transaction = function (...args) { Object.assign(window, { baza: this }); return transaction.apply(this, args) }
+  })
+  await page.reload()
+  await start(page, 'Zacznij Trening A')
+  await kgField(page).fill('50')
+  await page.evaluate(() => {
+    const { baza } = window as unknown as { baza: IDBDatabase }
+    baza.close()
+    baza.dispatchEvent(new Event('close'))
+  })
+  await doSet(page)
+  await expect(progress(page)).toHaveText('1 z 21')
+  await expect(page.getByText('Nie udało się zapisać')).toBeHidden()
+  expect(await savedSets(page)).toHaveLength(1)
 })
 
 test('manifest i ikona są dostępne', async ({ request }) => {
@@ -921,6 +999,31 @@ test('edytor planu: kolejność, superseria i własne ćwiczenie działają w tr
   await expect(region('A1 Uginanie ramion na ławce skośnej')).toBeVisible()
 })
 
+test('edytor planu: to samo ćwiczenie nie wejdzie do planu dwa razy, gdy zapis trwa', async ({ page }) => {
+  await open(page, 'Plan')
+  for (const name of ['A6 Ab wheel rollout', 'A6 Uginanie ramion na ławce skośnej']) {
+    const item = page.getByRole('region', { name })
+    await item.locator('summary').click()
+    await item.getByRole('button', { name: 'Usuń z planu' }).click()
+    await item.getByRole('button', { name: 'Tapnij jeszcze raz: usuń z planu' }).click()
+    await expect(item).toBeHidden()
+  }
+  await page.evaluate(async () => {
+    const select = [...document.querySelectorAll('label')].find((l) => l.textContent!.startsWith('Dodaj ćwiczenie'))!.querySelector('select')!
+    for (let i = 0; i < 2; i++) {
+      select.value = 'hack-squat'
+      select.dispatchEvent(new Event('change', { bubbles: true }))
+      await Promise.resolve()
+      ;[...document.querySelectorAll('button')].find((b) => b.textContent === 'Dodaj na koniec')!.click()
+      await Promise.resolve()
+    }
+  })
+  await expect(page.getByRole('region', { name: 'A6 Hack squat' })).toBeVisible()
+  await tap(page, 'Trening B') // zapis obu tapnięć na pewno się skończył
+  await tap(page, 'Trening A')
+  await expect(page.getByRole('region', { name: /Hack squat/ })).toHaveCount(1)
+})
+
 test('zmiana nazwy ćwiczenia: widać ją w treningu i historii, wyniki zostają, puste pole ją cofa', async ({ page }) => {
   await twoWorkouts(page)
   const before = await savedSets(page)
@@ -1098,6 +1201,7 @@ test('podwójne tapnięcia: jeden trening, bez przypadkowej serii, bez zamknięc
     await expect(main(page)).toHaveText('Zaczynam serię')
   }
   await tap(page, 'Zaczynam serię')
+  await expect(main(page)).toHaveText('Seria zrobiona')
   await main(page).click() // ostatnia „Seria zrobiona”
   await expect(main(page)).toHaveText('Zakończ trening')
   await main(page).click()

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { backupDue } from './backup'
-import { addSet, discardWorkout, removeSet, updateSet, updateSettings, updateWorkout, type Data, type Draft, type Logged, type Workout as WorkoutData } from './db'
+import { addSet, endWorkout, removeSet, updateSet, updateSettings, updateWorkout, type Data, type Draft, type Logged, type Workout as WorkoutData } from './db'
 import { advice, compare, deloadPlan, history, nextTarget, sessionSummary, together, upcoming, withoutDeload, workoutSteps } from './logic'
 import { Pic } from './Pic'
 import { exercises, plans, type PlanItem } from './plan'
@@ -51,12 +51,10 @@ export default function Workout({ workout, data, run, visible }: Props) {
     const last = mine.at(-1)!
     run(() => removeSet(last.id!, workout.id, { restUntil: undefined, workStart: undefined }))
   }
-  // trening bez żadnej serii się nie odbył: nie może wpływać na propozycję A/B ani ostrzeżenie 48 h
   const end = () => {
-    if (!mine.length) return run(() => discardWorkout(workout.id))
     const over = { end: Date.now(), restUntil: undefined, workStart: undefined }
-    run(() => updateWorkout(workout.id, over))
-    if (data.settings.autoBackup === false || !backupDue(data, over.end)) return
+    run(() => endWorkout(workout.id, over))
+    if (!mine.length || data.settings.autoBackup === false || !backupDue(data, over.end)) return
     // bez czekania na zapis: okno Plików otwiera się tylko prosto z tapnięcia, a anulowane wróci po następnym treningu
     saveBackup({ ...data, workouts: data.workouts.map((w) => (w.id === workout.id ? { ...w, ...over } : w)) })
       .then((saved) => { if (saved) run(() => updateSettings({ lastExport: Date.now() })) })
