@@ -80,7 +80,7 @@ export default function PlanEditor({ data, run }: Props) {
               </select>
             </label>
             <div className="choices">
-              <button disabled={!adding} onClick={() => { save((list) => (list.length < LIMIT.exercises ? [...list, newItem(id, adding, list)] : list)); setAdding('') }}>Dodaj na koniec</button>
+              <button disabled={!adding} onClick={() => { save((list) => (list.length < LIMIT.exercises && !list.some((i) => i.exercise === adding) ? [...list, newItem(id, adding, list)] : list)); setAdding('') }}>Dodaj na koniec</button>
             </div>
             <OwnExercise planId={id} data={data} run={run} />
           </>

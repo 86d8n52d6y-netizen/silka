@@ -49,6 +49,8 @@ const db = () =>
       }
       if (oldVersion < 3) d.createObjectStore('activities', { keyPath: 'id', autoIncrement: true }) // bieg i boks
     },
+    // iPhone potrafi zerwać połączenie, gdy aplikacja długo śpi w tle: następny zapis otwiera nowe
+    terminated() { connection = undefined },
   }))
 
 export async function load(): Promise<Data> {
@@ -103,15 +105,25 @@ type Patch = Partial<Workout> | ((current: Workout) => Partial<Workout>)
 async function write(id: string, patch: Patch, setChange?: { add: Logged } | { remove: number }) {
   const tx = (await db()).transaction(['sets', 'workouts'], 'readwrite')
   const workouts = tx.objectStore('workouts')
-  if (setChange && 'add' in setChange) await tx.objectStore('sets').add(setChange.add)
-  if (setChange && 'remove' in setChange) await tx.objectStore('sets').delete(setChange.remove)
   const current: Workout = await workouts.get(id)
+  if (setChange && 'add' in setChange) {
+    if (current.workStart === undefined) return // przy wolnym zapisie drugie tapnięcie trafia w serię już zapisaną
+    await tx.objectStore('sets').add(setChange.add)
+  }
+  if (setChange && 'remove' in setChange) await tx.objectStore('sets').delete(setChange.remove)
   await workouts.put({ ...current, ...(typeof patch === 'function' ? patch(current) : patch) })
   await tx.done
 }
 
-export async function discardWorkout(id: string) {
-  await (await db()).delete('workouts', id)
+/** Trening bez żadnej serii się nie odbył: nie może wpływać na propozycję A/B ani ostrzeżenie 48 h. */
+export async function endWorkout(id: string, patch: Partial<Workout>) {
+  const tx = (await db()).transaction(['sets', 'workouts'], 'readwrite')
+  const workouts = tx.objectStore('workouts')
+  // pytamy bazę, nie ekran: ostatnia seria mogła się zapisać przed chwilą
+  const sets: Logged[] = await tx.objectStore('sets').getAll()
+  if (sets.some((s) => s.workout === id)) await workouts.put({ ...await workouts.get(id), ...patch })
+  else await workouts.delete(id)
+  await tx.done
 }
 
 export async function deleteWorkout(id: string) {

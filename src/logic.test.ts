@@ -323,6 +323,10 @@ describe('36. bieg i boks: zasady tygodnia z PDF', () => {
     expect(L.hardRunYesterday([run(7, 14, true)], [], at(9))).toBe(false)
     expect(L.hardRunYesterday([run(7, 8), box(7)], [], at(8))).toBe(false)
   })
+  test('dwa wpisy z tym samym ostrzeżeniem dają je raz', () => {
+    const a = [{ plan: 'A' as const, start: at(1, 17), end: at(1, 18) }]
+    expect(L.weekRules([box(1), box(2)], a, at(1, 19))).toHaveLength(1)
+  })
   test('boks 24 h po Treningu A z dokładną godziną; po B wolno od razu', () => {
     expect(L.weekRules([box(3)], [train(2, 'A')], at(3, 9))).toEqual(['Boks najwcześniej 3 marca o 19:00, czyli 24 h po Treningu A.'])
     expect(L.weekRules([box(3)], [train(2, 'A')], at(3, 20))).toEqual([])
