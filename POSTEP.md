@@ -78,14 +78,14 @@
   - [x] Publikacja obu zmian (2026-12-24, PR #22), opublikowana aplikacja sprawdzona
   - [x] Mój tydzień: kalendarz miesiąca z siłownią, biegiem i boksem (na prośbę użytkownika), dopisywanie tapnięciem dnia, ostrzeżenia z PDF, serie na mięśnie z celem (zgoda 2026-12-24)
   - [x] Kopia danych na telefonie, akceptacja i scalenie „Mojego tygodnia” (2026-12-24, PR #23), opublikowana aplikacja sprawdzona
-- [ ] E9 Pełen test aplikacji, przebieg końcowy i lista na iPhonie
+- [x] E9 Pełen test aplikacji, przebieg końcowy i lista na iPhonie
   - [x] Przegląd całego kodu i robot tapiący losowo po całej aplikacji w obu przeglądarkach
   - [x] Naprawione: seria zapisana dwa razy przy wolnym zapisie (wysoki priorytet)
   - [x] Naprawione: po zerwaniu połączenia z bazą żaden zapis się nie udawał (wysoki)
   - [x] Naprawione: to samo ćwiczenie dwa razy w planie, gdy zapis trwa (niski); to samo ostrzeżenie o boksie dwa razy (niski)
   - [x] Praca bez internetu sprawdzana też w przeglądarce iPhone'a (wcześniej pomijana)
   - [x] Akceptacja raportu, scalenie poprawek (2026-12-24, PR #24), opublikowana aplikacja sprawdzona
-  - [ ] Lista na prawdziwym iPhonie: tryb samolotowy, ekran nie gaśnie, błysk po przerwie, obsługa kciukiem, kopia do Plików
+  - [x] Lista na prawdziwym iPhonie: tryb samolotowy, ekran nie gaśnie, błysk po przerwie, obsługa kciukiem, kopia do Plików (potwierdzone przez użytkownika 2026-12-24)
 
 ## Środowisko
 
@@ -138,3 +138,4 @@
 | 2026-12-24 | E8 | Nowy wygląd „Pierścienie”: menu na dole, sztanga tygodnia, poprawianie serii przez kafle |
 | 2026-12-24 | E8 | „Mój tydzień”: kalendarz z siłownią, biegiem i boksem, ostrzeżenia z zasad PDF, serie na mięśnie przeniesione z Historii |
 | 2026-12-24 | E9 | Test końcowy: 4 błędy znalezione i naprawione, m.in. zdublowana seria przy wolnym zapisie i zapis po długim uśpieniu aplikacji |
+| 2026-12-24 | E9 | Poprawki opublikowane (PR #24), lista na iPhonie potwierdzona, etap zamknięty |
