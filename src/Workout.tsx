@@ -28,7 +28,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
   const exerciseOf = (item: PlanItem) => workout.swaps[item.code] ?? item.exercise
 
   const [now, setNow] = useState(() => Date.now())
-  const [flash, setFlash] = useFlash('Przerwa skończona')
+  const [flash, setFlash] = useFlash(mine.length ? 'Przerwa skończona' : 'Rozgrzewka skończona')
 
   // zegar serii i przerwy; koniec przerwy to błysk (bez dźwięku, decyzja użytkownika)
   useEffect(() => {
@@ -167,6 +167,7 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
   const lastTime = history(prior, exercise).at(-1)
   const today = data.sets.filter((s) => s.workout === workout.id && s.item === item.code && !s.warmup).sort((a, b) => a.number - b.number)
   const saved = data.sets.filter((s) => s.workout === workout.id && !s.warmup).sort((a, b) => a.time - b.time).at(-1)
+  const warming = resting && !data.sets.some((s) => s.workout === workout.id) // przerwa przed pierwszą serią
   const savedBefore = saved && history(prior, saved.exercise).at(-1)?.[saved.number - 1]
   const hint = today.length === 0 && !workout.deload ? advice(prior, item, exercise) : undefined
   const options = [...new Set([item.exercise, ...(exercises[item.exercise].alternatives ?? [])])]
@@ -219,9 +220,9 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
         <section className="hero" aria-label="Aktualna seria">
           {resting ? (
             <Ring fraction={left / workout.restTotal!}>
-              <p>Przerwa</p>
+              <p>{warming ? 'Rozgrzewka' : 'Przerwa'}</p>
               <p className="target time" role="timer">{clock(left)}</p>
-              <p>Następna: seria {number},<br />{kgOk ? `${kgText(kgValue)} kg × ${reps}` : `${reps} powt.`}</p>
+              <p>{warming ? 'Potem' : 'Następna'}: seria {number},<br />{kgOk ? `${kgText(kgValue)} kg × ${reps}` : `${reps} powt.`}</p>
             </Ring>
           ) : working ? (
             <Ring fraction={(elapsed % 60) / 60}>
@@ -313,7 +314,7 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
           </div>
         )}
         <button className="main" onClick={tap} style={resting ? ({ '--left': left / workout.restTotal! } as CSSProperties) : undefined}>
-          <span>{resting ? 'Pomiń przerwę' : working ? (warmup ? 'Rozgrzewka zrobiona' : 'Seria zrobiona') : 'Zaczynam serię'}</span>
+          <span>{warming ? 'Przejdź do ćwiczeń' : resting ? 'Pomiń przerwę' : working ? (warmup ? 'Rozgrzewka zrobiona' : 'Seria zrobiona') : 'Zaczynam serię'}</span>
         </button>
         {!resting && <button className="alt" aria-expanded={editing} aria-controls="edit" onClick={() => setEditing(!editing)}>Inny wynik</button>}
       </div>}

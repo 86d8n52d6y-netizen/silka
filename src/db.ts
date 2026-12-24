@@ -13,7 +13,7 @@ export type Workout = {
   deload?: true // trening w tygodniu deloadu: mniej serii, nie liczy się do celów
   first?: string // kod ćwiczenia wziętego poza kolejką
   workStart?: number // seria trwa od…
-  restUntil?: number // przerwa trwa do…
+  restUntil?: number // przerwa trwa do…; przed pierwszą serią to rozgrzewka
   restTotal?: number // sekundy
   draft?: Draft // wpisane, jeszcze niezaliczone liczby bieżącej serii
 }
@@ -31,7 +31,6 @@ export type Settings = {
   custom?: Exercise[] // ćwiczenia dodane przez użytkownika
   names?: Record<string, string> // zmienione nazwy ćwiczeń
   warmupMinutes?: number // domyślny czas rozgrzewki; brak = z PDF
-  warmupUntil?: number // rozgrzewka trwa do…
 }
 export type Data = { workouts: Workout[]; sets: Logged[]; weighings: Weighing[]; settings: Settings }
 

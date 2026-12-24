@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
 import { backupDue } from './backup'
-import { createWorkout, updateSettings, type Data } from './db'
+import { createWorkout, type Data } from './db'
 import { dayText } from './format'
 import { deloadEnd, tooSoonAfterA } from './logic'
-import { exercises, formatRest, plans, type Plan } from './plan'
+import { exercises, formatRest, plans, WARMUP, type Plan } from './plan'
 import { requestPersist, type PersistState } from './storage'
 import { useNow } from './useNow'
-import Warmup from './Warmup'
 import { warnings } from './warnings'
 
 const day = (t: number) => new Date(t).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -25,10 +24,10 @@ export default function Home({ data, run, visible }: { data: Data; run: (write: 
   const deload = deloadEnd(data.settings.deloadStart, now)
   const start = (plan: Plan['id']) => {
     if (Date.now() - (previous?.end ?? 0) < 600) return // drugie tapnięcie „Zakończ trening” trafia już tutaj
-    run(async () => {
-      await createWorkout({ id: crypto.randomUUID(), plan, start: Date.now(), swaps: {}, ...(deloadEnd(data.settings.deloadStart, Date.now()) && { deload: true }) })
-      await updateSettings({ warmupUntil: undefined })
-    })
+    const time = Date.now()
+    const warmup = (data.settings.warmupMinutes ?? WARMUP) * 60
+    // trening zaczyna się rozgrzewką: to przerwa przed pierwszą serią
+    run(() => createWorkout({ id: crypto.randomUUID(), plan, start: time, swaps: {}, restUntil: time + warmup * 1000, restTotal: warmup, ...(deloadEnd(data.settings.deloadStart, time) && { deload: true }) }))
   }
 
   return (
@@ -42,7 +41,6 @@ export default function Home({ data, run, visible }: { data: Data; run: (write: 
         {warnings(data, now).map((text) => <p className="warn" key={text}>{text}</p>)}
         {backupDue(data, now) && <p className="warn">Od tygodnia nie było kopii danych. Zrób ją w Ustawieniach.</p>}
       </section>
-        <Warmup data={data} run={run} next={`Trening ${next}`} />
         <div className="choices">
           <button onClick={() => start(other)}>Zacznij Trening {other}</button>
           <button onClick={() => start('awaryjny')}>W tym tygodniu tylko jeden trening</button>
