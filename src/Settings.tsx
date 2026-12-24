@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import { parseBackup, toCsv } from './backup'
 import { replaceAll, updateSettings, type Data } from './db'
 import { dayText, isoDate, kgText, parseKg } from './format'
@@ -6,19 +6,15 @@ import { exercises, pdfStep, WARMUP, WARMUP_MAX } from './plan'
 import { saveBackup, saveFile } from './saveFile'
 import { ConfirmButton, Screen } from './ui'
 
-type Props = { data: Data; run: (write: () => Promise<void>) => Promise<boolean>; themeSwitch: ReactNode }
+type Props = { data: Data; run: (write: () => Promise<void>) => Promise<boolean> }
 
-export default function Settings({ data, run, themeSwitch }: Props) {
+export default function Settings({ data, run }: Props) {
   const [found, setFound] = useState<Data>()
   const [message, setMessage] = useState('')
   const [restored, setRestored] = useState(0) // po przywróceniu kopii pola skoków czytają liczby od nowa
 
   return (
     <Screen title="Ustawienia">
-      <section className="tile" aria-label="Wygląd">
-        <h2>Kolory aplikacji</h2>
-        {themeSwitch}
-      </section>
       <section className="tile" aria-label="Rozgrzewka">
         <h2>Rozgrzewka</h2>
         <label className="swap">

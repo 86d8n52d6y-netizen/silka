@@ -4,19 +4,20 @@ import { deleteSet, deleteWorkout, updateSet, type Data, type Logged, type Worko
 import { bodyweight, daysAgo, exerciseStats, monthChange, record, sessionSummary, weeklyVolume } from './logic'
 import { exercises, plans } from './plan'
 import { dayText, kgText, parseKg } from './format'
+import { Pic } from './Pic'
 import Summary from './Summary'
-import { ConfirmButton, Screen, Trend } from './ui'
+import { ConfirmButton, Screen, Trend, type Tone } from './ui'
 import { useNow } from './useNow'
 
 type Props = { data: Data; run: (write: () => Promise<void>) => void }
 
 type Stats = ReturnType<typeof exerciseStats>[number]
-type Metric = { name: string; caption: string; unit: string; tick: number; value: (s: Stats) => number | undefined; label?: (s: Stats) => string }
-const ONE_RM: Metric = { name: 'Szacowane 1RM', caption: 'Szacowany ciężar na 1 powtórzenie', unit: 'kg', tick: 5, value: (s) => s.oneRm }
-const TOP: Metric = { name: 'Największy ciężar', caption: 'Najcięższa seria w treningu', unit: 'kg', tick: 5, value: (s) => s.top.kg, label: (s) => `${kgText(s.top.kg)} kg × ${s.top.reps}` }
-const VOLUME: Metric = { name: 'Najlepsza objętość', caption: 'Ciężar × powtórzenia w treningu', unit: 'kg', tick: 50, value: (s) => s.volume }
-const REPS: Metric = { name: 'Najlepsza seria', caption: 'Najwięcej powtórzeń w jednej serii', unit: 'powt.', tick: 5, value: (s) => s.top.reps }
-const ALL_REPS: Metric = { name: 'Suma powtórzeń', caption: 'Powtórzenia w całym treningu', unit: 'powt.', tick: 5, value: (s) => s.reps }
+type Metric = { name: string; tone: Tone; caption: string; unit: string; tick: number; value: (s: Stats) => number | undefined; label?: (s: Stats) => string }
+const ONE_RM: Metric = { name: 'Szacowane 1RM', tone: 'orange', caption: 'Szacowany ciężar na 1 powtórzenie', unit: 'kg', tick: 5, value: (s) => s.oneRm }
+const TOP: Metric = { name: 'Największy ciężar', tone: 'lime', caption: 'Najcięższa seria w treningu', unit: 'kg', tick: 5, value: (s) => s.top.kg, label: (s) => `${kgText(s.top.kg)} kg × ${s.top.reps}` }
+const VOLUME: Metric = { name: 'Najlepsza objętość', tone: 'cyan', caption: 'Ciężar × powtórzenia w treningu', unit: 'kg', tick: 50, value: (s) => s.volume }
+const REPS: Metric = { name: 'Najlepsza seria', tone: 'lime', caption: 'Najwięcej powtórzeń w jednej serii', unit: 'powt.', tick: 5, value: (s) => s.top.reps }
+const ALL_REPS: Metric = { name: 'Suma powtórzeń', tone: 'cyan', caption: 'Powtórzenia w całym treningu', unit: 'powt.', tick: 5, value: (s) => s.reps }
 const PERIODS = [['30 dni', 30], ['90 dni', 90], ['Wszystko', Infinity]] as const
 
 /** Kafle z najlepszymi wynikami; tapnięty kafel pokazuje się na wykresie. */
@@ -40,7 +41,7 @@ function Progress({ sets, exercise, now }: { sets: Logged[]; exercise: string; n
         {metrics.map((m, i) => {
           const change = changes[i]
           return (
-            <button key={m.metric.name} aria-pressed={m.metric === metric} onClick={() => setPicked(m.metric)}>
+            <button key={m.metric.name} className={m.metric.tone} aria-pressed={m.metric === metric} onClick={() => setPicked(m.metric)}>
               <span>{m.metric.name}</span>
               <b>{kgText(Math.max(...m.points.map((p) => p.value)))} {m.metric.unit}</b>
               {change === 0 && <Trend kind="utrzymane" />}
@@ -50,9 +51,9 @@ function Progress({ sets, exercise, now }: { sets: Logged[]; exercise: string; n
         })}
       </div>
       {shown.length > 0
-        ? <Chart key={`${metric.name}.${days}`} points={shown} caption={metric.caption} tick={metric.tick} />
+        ? <div className={metric.tone}><Chart key={`${metric.name}.${days}`} points={shown} caption={metric.caption} tick={metric.tick} /></div>
         : <p className="muted empty">Brak treningów z tym ćwiczeniem w tym okresie.</p>}
-      <div className="themes wide" role="group" aria-label="Okres">
+      <div className="segments" role="group" aria-label="Okres">
         {PERIODS.map(([name, n]) => <button key={name} aria-pressed={days === n} onClick={() => setDays(n)}>{name}</button>)}
       </div>
       <p className="muted fine">
@@ -63,10 +64,9 @@ function Progress({ sets, exercise, now }: { sets: Logged[]; exercise: string; n
   )
 }
 
-export default function History({ data, run }: Props) {
+export default function History({ data, run, chosen, onChoose }: Props & { chosen?: string; onChoose: (exercise: string) => void }) {
   // ćwiczenia z historią, ostatnio robione na początku
   const done = [...new Set(data.sets.filter((s) => !s.warmup).sort((a, b) => b.time - a.time).map((s) => s.exercise))]
-  const [chosen, setChosen] = useState<string>()
   const exercise = chosen && done.includes(chosen) ? chosen : done[0]
   const now = useNow()
   const byWorkout = Map.groupBy(data.sets, (s) => s.workout)
@@ -77,19 +77,19 @@ export default function History({ data, run }: Props) {
     <Screen title="Historia">
       {!data.workouts.some((w) => w.end) && <p className="muted">Tu pojawią się Twoje treningi i wykresy po pierwszej zapisanej serii.</p>}
       {exercise && (
+        <div className="circles" role="group" aria-label="Ćwiczenie">
+          {done.map((id) => <button key={id} aria-pressed={id === exercise} onClick={() => onChoose(id)}><Pic exercise={id} /><span>{exercises[id].name}</span></button>)}
+        </div>
+      )}
+      {exercise && (
         <section className="tile" aria-label="Postęp w ćwiczeniu">
-          <label className="swap">
-            Ćwiczenie
-            <select value={exercise} onChange={(e) => setChosen(e.target.value)}>
-              {done.map((id) => <option key={id} value={id}>{exercises[id].name}</option>)}
-            </select>
-          </label>
+          <h2>{exercises[exercise].name}</h2>
           <Progress key={exercise} sets={data.sets} exercise={exercise} now={now} />
           {best && <p>Rekord: <b>{kgText(best.kg)} kg × {best.reps}</b>, {dayText(best.time)}</p>}
         </section>
       )}
       {volume.length > 0 && (
-        <details className="workout">
+        <details className="tile">
           <summary>Serie w tym tygodniu na mięśnie</summary>
           <ul>{volume.map(([muscle, n]) => <li key={muscle}>{muscle}: <b>{kgText(n)}</b></li>)}</ul>
         </details>
@@ -105,8 +105,8 @@ function WorkoutRow({ workout: w, sets: all, data, run }: { workout: Workout; se
   const sets = [...all].sort((a, b) => a.time - b.time)
   const { sets: count, volume } = sessionSummary(sets, w.id)
   return (
-    <details className="workout" onToggle={(e) => setOpen(e.currentTarget.open)}>
-      <summary><span>{dayText(w.start)} · {w.plan === 'awaryjny' ? 'Awaryjny' : plans.find((p) => p.id === w.plan)!.name}{w.deload && ' · deload'}<small className="muted">serie: {count} · {volume} kg</small></span></summary>
+    <details className="tile workout" onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary><i className={`letter plan-${w.plan}`} aria-hidden="true">{w.plan === 'awaryjny' ? '1×' : w.plan}</i><span>{dayText(w.start)} · {w.plan === 'awaryjny' ? 'Awaryjny' : plans.find((p) => p.id === w.plan)!.name}{w.deload && ' · deload'}<small className="muted">serie: {count} · {volume} kg</small></span></summary>
       {open && (
         <>
           <Summary workout={w} data={data} />

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Chart from './Chart'
 import { deleteWeighing, saveWeighing, type Data } from './db'
 import { dayText, isoDate, kgText, parseKg } from './format'
+import Guard from './Guard'
 import { weeklyAverages, weekOf, weightRate } from './logic'
 import { ConfirmButton, Screen } from './ui'
 import { useNow } from './useNow'
@@ -43,7 +44,7 @@ export default function Weight({ data, run }: Props) {
         <div className="choices"><button>Zapisz wagę</button></div>
         <p className="muted">Rano, 3–4 razy w tygodniu. W tym tygodniu: {thisWeek}.</p>
       </form>
-      <section className="tile" aria-label="Średnie tygodniowe">
+      <section className="tile blue" aria-label="Średnie tygodniowe">
         {averages.length === 0 ? (
           <p className="muted">Średnia tygodniowa pojawi się po 3 ważeniach w jednym tygodniu.</p>
         ) : (
@@ -57,7 +58,9 @@ export default function Weight({ data, run }: Props) {
           </>
         )}
       </section>
-      <ul className="results">
+      <Guard data={data} run={run} />
+      {data.weighings.length > 0 && <h2 className="part">Ważenia</h2>}
+      <ul className="tile">
         {[...data.weighings].sort((a, b) => b.date.localeCompare(a.date)).map((w) => (
           <li className="weighing" key={w.date}>
             <span>{dayText(Date.parse(w.date))}</span>

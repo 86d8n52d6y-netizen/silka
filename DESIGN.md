@@ -1,46 +1,45 @@
 ---
 name: Siłka
-description: Tablica odjazdów dla treningu, zawsze ciemna, ze szkłem na sterowaniu
+description: Pierścienie i sztanga na czerni; jeden kolor na jedną miarę
 colors:
-  granat-tlo: "#08161f"
-  granat-tekst: "#e6f1fa"
-  granat-akcent: "#38bdf8"
-  granat-na-akcencie: "#06202f"
-  granat-przygaszony: "#8ca3b6"
-  granat-linia: "#1d3548"
-  granat-powierzchnia: "#0f2433"
-  granat-tor: "#12384f"
-  granat-wypelnienie: "#1f5675"
-  granat-dobrze: "#6ee7b7"
-  zolty-tlo: "#000000"
-  zolty-tekst: "#ffffff"
-  zolty-akcent: "#ffd60a"
-  zolty-na-akcencie: "#000000"
-  zolty-przygaszony: "#b8b8bd"
-  zolty-linia: "#2c2c2e"
-  zolty-powierzchnia: "#1c1c1e"
-  zolty-tor: "#2c2c2e"
-  zolty-wypelnienie: "#48484a"
-  zolty-dobrze: "#86efac"
+  tlo: "#000000"
+  tekst: "#ffffff"
+  przygaszony: "#a5a5ad"
+  kafel: "#1c1c1f"
+  kafel-wyzej: "#2b2b2f"
+  linia: "#37373c"
+  akcent: "#c6f432"
+  na-akcencie: "#0c1000"
+  akcent-tlo: "#33401a"
+  biezaca-seria: "#3a4512"
+  serie: "#c6f432"
+  objetosc: "#4fe3e3"
+  czas: "#ffd60a"
+  ciezar: "#ff9a3d"
+  waga: "#63bdff"
+  uwaga: "#ffb340"
+  trening-a: "#ff6b4d"
+  trening-b: "#5aa2ff"
+  trening-awaryjny: "#3fd99a"
 typography:
-  cel:
-    fontFamily: "system-ui, -apple-system, sans-serif"
-    fontSize: "min(4.5rem, 20vw)"
-    fontWeight: 800
+  liczba-w-pierscieniu:
+    fontFamily: "ui-rounded, system-ui, sans-serif"
+    fontSize: "min(24cqi, 70cqi / długość)"
+    fontWeight: 700
     lineHeight: 1
-    letterSpacing: "-0.03em"
-    fontFeature: "tnum"
-  timer:
-    fontFamily: "system-ui, -apple-system, sans-serif"
-    fontSize: "min(5rem, 20vw)"
-    fontWeight: 800
-    lineHeight: 1
-    fontFeature: "tnum"
+  liczba:
+    fontFamily: "ui-rounded, system-ui, sans-serif"
+    fontSize: "1.6rem"
+    fontWeight: 600
   tytul:
     fontFamily: "system-ui, -apple-system, sans-serif"
-    fontSize: "1.35rem"
+    fontSize: "2rem"
+    fontWeight: 800
+    letterSpacing: "-0.02em"
+  tytul-kafla:
+    fontFamily: "system-ui, -apple-system, sans-serif"
+    fontSize: "1.2rem"
     fontWeight: 700
-    lineHeight: 1.15
   tekst:
     fontFamily: "system-ui, -apple-system, sans-serif"
     fontSize: "1rem"
@@ -48,126 +47,112 @@ typography:
   drobny:
     fontFamily: "system-ui, -apple-system, sans-serif"
     fontSize: "0.85rem"
-    lineHeight: 1.35
 rounded:
-  kafel: "20px"
-  pigulka: "3rem"
-  pasek: "1.5rem"
-  dok: "2.5rem"
+  kafel: "1.9rem"
+  kafel-maly: "1.3rem"
+  przycisk: "1.4rem"
+  glowny: "2rem"
 spacing:
-  xs: "0.25rem"
   sm: "0.5rem"
   md: "0.75rem"
-  lg: "1rem"
+  lg: "1.2rem"
 components:
-  przycisk-serii:
-    backgroundColor: "{colors.granat-akcent}"
-    textColor: "{colors.granat-na-akcencie}"
-    rounded: "{rounded.pigulka}"
+  przycisk-glowny:
+    backgroundColor: "{colors.akcent}"
+    textColor: "{colors.na-akcencie}"
+    rounded: "{rounded.glowny}"
     height: "4rem"
-  kapsula-przerwy:
-    backgroundColor: "{colors.granat-tor}"
-    textColor: "{colors.granat-tekst}"
-    rounded: "{rounded.pigulka}"
-    height: "3.25rem"
+  przycisk:
+    backgroundColor: "{colors.akcent-tlo}"
+    textColor: "{colors.akcent}"
+    rounded: "{rounded.przycisk}"
+    height: "44px"
   kafel:
-    backgroundColor: "{colors.granat-powierzchnia}"
-    textColor: "{colors.granat-tekst}"
+    backgroundColor: "{colors.kafel}"
+    textColor: "{colors.tekst}"
     rounded: "{rounded.kafel}"
-    padding: "1rem"
+    padding: "1.1rem 1.2rem"
 ---
 
 # Design System: Siłka
 
 ## Overview
 
-**Creative North Star: „Tablica odjazdów”**
+**Creative North Star: „Pierścienie”**
 
-Trening czyta się jak rozkład: co teraz, co za chwilę, która seria. Liczby są duże i stoją na spokojnym tle, a sterowanie unosi się nad nimi jako szkło. Wdrożenie: `src/index.css`, `src/Workout.tsx` (makieta zaakceptowana 2026-12-08).
+Czarny ekran, duże zaokrąglone kafle i mocne kolory, z których każdy coś znaczy. Serię i przerwę pokazuje pierścień, a zrobioną pracę sztanga. Wybrane przez użytkownika 2026-12-24 z trzech makiet, na wzór Apple Fitness; zastępuje „Tablicę odjazdów” z motywami Granat i Żółty. Wdrożenie: `src/index.css`, `src/ui.tsx`, `src/Pic.tsx`.
 
 **Key Characteristics:**
 
-- Zawsze ciemny, bez względu na ustawienie telefonu.
-- Dwa motywy do wyboru: **Granat** (domyślny) i **Żółty** (czerń z żółtym).
-- Obsługa jednym kciukiem: główne działanie na dole ekranu.
-- Duży pierścień od „Zaczynam serię” do końca przerwy; taki sam odlicza rozgrzewkę, od której zaczyna się każdy trening.
+- Zawsze ciemny, jeden zestaw kolorów.
+- Kolor to miara: ta sama liczba ma ten sam kolor na każdym ekranie.
+- Obsługa jednym kciukiem: menu i główny przycisk na dole.
 
 ## Colors
 
-Każdy motyw ma jeden akcent. Nazwy tokenów różnią się tylko przedrostkiem (`granat-` / `zolty-`); przykłady komponentów używają Granatu.
-
-- **Akcent**: cel serii, pierścień, czas w rozkładzie, przycisk serii, zaznaczony motyw.
-- **Tekst i przygaszony**: treść i opisy drugorzędne.
-- **Dobrze** (zielony): tylko ocena wyniku, „lepiej” i „utrzymane”, zawsze z ikoną i słowem. Mniej powtórzeń jest przygaszone, ostrzega dopiero spadek ciężaru.
-- **Granat**: tło z trzema miękkimi plamami niebieskiego (radialne gradienty), treść w kaflach.
-- **Żółty**: czysta czerń bez plam i bez kafli, sekcje rozdzielone jedną linią 2px.
+- **Miary**: serie limonkowe, objętość turkusowa, czas żółty, ciężar i 1RM pomarańczowe, waga błękitna.
+- **Treningi**: A czerwono-pomarańczowy, B niebieski, awaryjny zielony. Ten sam kolor ma kafel startu, talerze na sztandze i litera w Historii.
+- **Akcent** (limonkowy): przyciski, wybrana zakładka, wybrana opcja, ocena „lepiej” i „utrzymane”. Mniej powtórzeń jest przygaszone, ostrzega dopiero spadek ciężaru.
+- **Stany treningu**: rozgrzewka żółta, seria pomarańczowa, przerwa turkusowa.
+- Gradienty tylko na kaflach startu i na kaflu rekordów, dość ciemne dla białego tekstu.
 
 ## Typography
 
-Systemowa czcionka iPhone'a, cyfry o stałej szerokości. Wagi 800 tylko dla celu i timera, 700 dla przycisków i wartości, 600 dla etykiet. Rozmiary w `rem`, żeby działał duży tekst z iOS. Cel maleje, gdy jest dłuższy (`102,5 kg × 10`), żeby zawsze był widoczny w całości.
+Systemowa czcionka iPhone'a; liczby w odmianie zaokrąglonej (`ui-rounded`), o stałej szerokości cyfr. Rozmiary w `rem`, żeby działał duży tekst z iOS; tekst w pierścieniu rośnie razem z pierścieniem. Ciężar maleje, gdy jest dłuższy (`102,5`), żeby zawsze był widoczny w całości.
 
 ## Layout
 
-Jedna kolumna, marginesy `{spacing.lg}`. Na górze stały szklany pasek zakładek (Trening, Historia, Waga, Redukcja, Plan, Ustawienia); ekrany przesuwa się palcem w lewo i prawo. W treningu pod zakładkami: nazwa treningu, trzy liczby (czas, objętość, serie) z paskiem postępu, nazwa ćwiczenia, pole serii, rozkład następnych ćwiczeń. Na dole stały dok z przyciskiem serii i „Inny wynik”, tylko na zakładce Trening.
+Jedna kolumna, marginesy 1rem, kafle co `{spacing.md}`, małe kafle po dwa w rzędzie (przy dużym tekście jeden pod drugim). Na dole pływające menu z czterema zakładkami: Trening, Historia, Waga (razem z redukcją i masą), Plan. Ustawienia otwiera ikona w prawym górnym rogu. Ekrany przesuwa się palcem. W trakcie treningu menu chowa się za okrągłym przyciskiem obok głównego.
 
 ## Elevation & Depth
 
-Dwie warstwy: treść i sterowanie ze szkłem (`.glass`: rozmycie 14px, nasycenie 1.7, jasna cienka krawędź, neutralny cień). Szkło jest imitacją Liquid Glass bez efektu soczewki. Przy zwiększonym kontraście i ograniczonej przezroczystości szkło staje się pełnym kolorem. Przy ograniczonym ruchu nie ma animacji.
+Treść leży płasko na czerni. Unosi się tylko sterowanie: szklane menu (`.glass`: rozmycie 22px, cienka jasna krawędź, neutralny cień) i pełny, nieprzezroczysty panel poprawki. Treść gaśnie pod sterowaniem. Przy zwiększonym kontraście i ograniczonej przezroczystości szkło staje się pełnym kolorem, przy ograniczonym ruchu nie ma animacji.
 
 ## Shapes
 
-Przyciski to pigułki, kafle mają `{rounded.kafel}`, pierścień i jego tarcza to koła. Cele dotyku min. 44px, także listy wyboru (własna strzałka, bo systemowa lista w Safari jest niższa).
+Kafle `{rounded.kafel}`, małe kafle `{rounded.kafel-maly}`, przyciski jako pigułki, ikony i piktogramy w kołach. Cele dotyku min. 44px, także listy wyboru (własna strzałka, bo systemowa lista w Safari jest niższa).
 
 ## Components
 
-### Przycisk serii i kapsuła przerwy
+### Pierścień
 
-Jeden element w trzech stanach: **Zaczynam serię** → **Seria zrobiona** → **Pomiń przerwę**. W przerwie zmienia się w niższą kapsułę, której wypełnienie ubywa razem z czasem.
-
-### Pole serii i pierścień
-
-- Gotowość: „Seria 2 z 3 · RIR 2”, duży cel `kg × powtórzenia`, przed pierwszą serią wybór „Zostaw / Dołóż”, pod nim tabela „Seria / Ostatnio / Dziś” z zaznaczoną bieżącą serią.
-- Seria: pierścień ze szklaną tarczą, w środku cel i czas serii; jedno okrążenie to minuta.
-- Przerwa: pierścień ubywa, w środku odliczanie i następna seria.
+- Gotowość i seria (`SetRing`): tyle części, ile serii ma ćwiczenie; zrobione limonkowe, bieżąca pomarańczowa. W środku ciężar i powtórzenia.
+- Rozgrzewka i przerwa (`Ring`): ubywa razem z czasem, w środku odliczanie i następna seria.
 
 Czas liczony od znacznika zegara, więc nie gubi się po uśpieniu ekranu.
 
-### Liczby, ocena i porównanie
+### Sztanga
 
-- **Liczby** (`Figures`): wartość `tytul` nad opisem `drobny`, do trzech w rzędzie; przy dużym tekście schodzą do nowego wiersza.
-- **Ocena** (`Trend`): ikona strzałki albo znaku równości i słowo lub procent.
-- **Podsumowanie** (`Summary`): liczby, nowe rekordy, lista ćwiczeń z oceną; to samo na końcu treningu i w Historii.
+`Barbell`: talerz to ćwiczenie, każda jego część to seria. Na starcie lewa strona to pierwszy trening tygodnia, prawa drugi; w podsumowaniu obie strony to ten sam trening. Zastąpiła trzy pierścienie jeden w drugim (prośba użytkownika 2026-12-24).
 
-### Kafle statystyk i wykres
+### Kafle serii i poprawka
 
-Kafle są przełącznikami: wybrany ma ramkę i lekkie tło akcentu, a wykres pokazuje jego miarę. Wykres ma wypełnienie gasnące ku osi i jeden punkt; tapnięcie gdziekolwiek wybiera najbliższy trening. Okres: 30 dni, 90 dni, wszystko.
+Każdy kafel jest przyciskiem: zrobiona seria do poprawienia, bieżąca i przyszła do zaplanowania. Panel z kg, powtórzeniami i RIR otwiera się nad głównym przyciskiem i zapisuje od razu. „Inny wynik” otwiera bieżącą serię, a „Popraw” w przerwie ostatnią zapisaną.
 
-### Rozkład
+### Główny przycisk
 
-Tabela „Kiedy / Następne / Seria”; czas w kolorze akcentu. Pod nazwą ćwiczenia pigułka „Zrób teraz”, na wypadek zajętej maszyny; nie ma jej ćwiczenie, które już trwa.
+Jeden element w trzech stanach: **Zaczynam serię** (limonkowy) → **Seria zrobiona** (pomarańczowy) → **Pomiń przerwę** (turkusowe wypełnienie ubywa z czasem).
 
-### Zakładki
+### Piktogramy
 
-Sześć pigułek w szklanym pasku, wybrana w kolorze akcentu; przy dużym tekście pasek przewija się w bok.
+`Pic`: postać z jednej kreski, osobna dla ćwiczeń z planu, a dla pozostałych według głównego mięśnia. Zawsze obok nazwy, nigdy zamiast niej.
 
-### Przełącznik motywu
+### Liczby, ocena i słupki
 
-Dwa przyciski w pigułce w zakładce Ustawienia, wybór zapamiętany.
-
-### „Inny wynik”
-
-Rozwija w doku przyciski −/+ dla kg i powtórzeń. Treść gaśnie pod dokiem, żeby nie prześwitywała przez szkło.
+- **Liczby** (`Figures`): wartość w kolorze miary nad opisem.
+- **Ocena** (`Trend`): strzałka albo znak równości i słowo lub procent.
+- **Wykres** (`Chart`): słupek to jeden trening albo tydzień, oś z liczbami, tapnięcie wybiera najbliższy. **Spark**: 12 ostatnich wartości bez osi, obok zawsze stoi liczba.
 
 ## Do's and Don'ts
 
 ### Do:
 
-- **Do** trzymać jeden akcent na motyw i jeden komponent szkła.
-- **Do** sprawdzać zrzutami oba motywy i duży tekst (zamiast pary jasny/ciemny).
+- **Do** używać koloru miary zgodnie z tabelą; nowa miara to nowy kolor.
+- **Do** sprawdzać zrzutami zwykły i duży tekst oraz szerokość 360 px.
 - **Do** pokazywać cel serii jako największy element; w przerwie jego miejsce zajmuje timer.
 
 ### Don't:
 
-- **Don't** dodawać trybu jasnego.
-- **Don't** kłaść szkła na tabeli rozkładu ani na celu w stanie gotowości.
-- **Don't** używać kolorowych poświat zamiast cieni.
+- **Don't** dodawać trybu jasnego ani drugiego motywu bez prośby użytkownika.
+- **Don't** pokazywać wyniku samym kolorem: zawsze jest przy nim liczba, słowo albo ikona.
+- **Don't** używać zdjęć ani cudzych znaków: aplikacja działa bez internetu, a repo jest publiczne.

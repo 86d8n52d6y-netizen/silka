@@ -53,7 +53,7 @@
   - [x] Brakujące testy: cały B i awaryjny, sygnały masy, CSV, pełna kopia, podwójne tapnięcia, 2 lata danych, wygląd każdego ekranu
   - [x] 10 błędów odtworzonych testem i naprawionych; Playwright 69/69, dwa razy z rzędu
   - [x] Akceptacja i scalenie (2026-12-23, PR #17)
-- [ ] E8 Rozszerzenia (decyzje 2026-12-23: układ jak GainFlow w naszych kolorach, menu zostaje na górze)
+- [ ] E8 Rozszerzenia (decyzje 2026-12-23: układ jak GainFlow w naszych kolorach; 2026-12-24 zastąpione wersją „Pierścienie” z menu na dole)
   - [x] Makiety na iPhonie: Start z tygodniem, Trening, Podsumowanie, Statystyki; zaakceptowane (2026-12-23)
   - [x] Wygląd, statystyki ćwiczenia, podsumowanie treningu, wykres z dotykiem w dowolnym miejscu
   - [x] Akceptacja i scalenie wyglądu (2026-12-23, PR #18)
@@ -67,7 +67,12 @@
   - [x] Akceptacja deloadu i kopii: też w PR #19, scalenie po zielonych testach; wcześniej kopia danych na telefonie (2026-12-23)
   - [x] Nowości z PR #18 i #19 sprawdzone na iPhonie: działa wszystko (2026-12-24)
   - [x] Rozgrzewka jako pierwszy krok treningu: rusza sama po starcie, potem ćwiczenia (prośba 2026-12-24)
-  - [ ] Akceptacja i scalenie rozgrzewki w treningu
+  - [x] Akceptacja i scalenie rozgrzewki w treningu (2026-12-24, PR #20), opublikowana aplikacja sprawdzona
+  - [x] Trzy makiety całkowicie nowego wyglądu na wzór Apple Fitness; wybrana wersja 1 „Pierścienie” (2026-12-24)
+  - [x] Nowy wygląd: kolorowe kafle, pierścień serii, piktogramy ćwiczeń, menu na dole, jeden zestaw kolorów, Redukcja w zakładce Waga
+  - [x] Kafle serii do tapnięcia: poprawka kg i powtórzeń także w zapisanej serii (prośba 2026-12-24)
+  - [x] Sztanga zamiast wykresu kołowego w „Ten tydzień” i w podsumowaniu (prośba 2026-12-24)
+  - [ ] Akceptacja i scalenie nowego wyglądu
   - [ ] Mój tydzień: siłownia, bieg, boks
 - [ ] E9 Pełen test aplikacji, przebieg końcowy i lista na iPhonie
 
@@ -119,3 +124,4 @@
 | 2026-12-23 | E8 | Tydzień deloadu włączany w zakładce Redukcja; poprawiona superseria z różną liczbą serii |
 | 2026-12-23 | E8 | Raz w tygodniu po treningu samo otwiera się okno zapisu kopii |
 | 2026-12-24 | E8 | Rozgrzewka jest częścią treningu: rusza sama po „Zacznij Trening” i liczy się do jego czasu |
+| 2026-12-24 | E8 | Nowy wygląd „Pierścienie”: menu na dole, sztanga tygodnia, poprawianie serii przez kafle |
