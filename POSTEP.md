@@ -77,7 +77,7 @@
   - [x] Nowa wersja włącza się sama po powrocie do aplikacji, nigdy w treningu (2026-12-24)
   - [x] Publikacja obu zmian (2026-12-24, PR #22), opublikowana aplikacja sprawdzona
   - [x] Mój tydzień: kalendarz miesiąca z siłownią, biegiem i boksem (na prośbę użytkownika), dopisywanie tapnięciem dnia, ostrzeżenia z PDF, serie na mięśnie z celem (zgoda 2026-12-24)
-  - [ ] Kopia danych na telefonie, akceptacja i scalenie „Mojego tygodnia”
+  - [x] Kopia danych na telefonie, akceptacja i scalenie „Mojego tygodnia” (2026-12-24, PR #23), opublikowana aplikacja sprawdzona
 - [ ] E9 Pełen test aplikacji, przebieg końcowy i lista na iPhonie
 
 ## Środowisko
