@@ -72,7 +72,7 @@
   - [x] Nowy wygląd: kolorowe kafle, pierścień serii, piktogramy ćwiczeń, menu na dole, jeden zestaw kolorów, Redukcja w zakładce Waga
   - [x] Kafle serii do tapnięcia: poprawka kg i powtórzeń także w zapisanej serii (prośba 2026-12-24)
   - [x] Sztanga zamiast wykresu kołowego w „Ten tydzień” i w podsumowaniu (prośba 2026-12-24)
-  - [ ] Akceptacja i scalenie nowego wyglądu
+  - [x] Akceptacja i scalenie nowego wyglądu (2026-12-24, PR #21), opublikowana aplikacja sprawdzona
   - [ ] Mój tydzień: siłownia, bieg, boks
 - [ ] E9 Pełen test aplikacji, przebieg końcowy i lista na iPhonie
 
