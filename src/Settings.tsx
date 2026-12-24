@@ -55,7 +55,7 @@ export default function Settings({ data, run }: Props) {
         </label>
         {found && (
           <>
-            <p>W pliku: treningi {found.workouts.length}, serie {found.sets.length}, ważenia {found.weighings.length}. Zastąpi to, co jest teraz w telefonie.</p>
+            <p>W pliku: treningi {found.workouts.length}, serie {found.sets.length}, ważenia {found.weighings.length}, bieg i boks {found.activities.length}. Zastąpi to, co jest teraz w telefonie.</p>
             <div className="choices">
               <ConfirmButton
                 confirm="Tapnij jeszcze raz: zastąp dane"

@@ -1,6 +1,6 @@
 // Dane tylko na telefonie (IndexedDB). Seria i stan treningu zapisują się w jednej transakcji.
 import { openDB, type IDBPDatabase } from 'idb'
-import type { SetLog, Weighing } from './logic'
+import type { Activity, SetLog, Weighing } from './logic'
 import type { Exercise, OwnPlans, Plan } from './plan'
 
 export type Workout = {
@@ -32,11 +32,11 @@ export type Settings = {
   names?: Record<string, string> // zmienione nazwy ćwiczeń
   warmupMinutes?: number // domyślny czas rozgrzewki; brak = z PDF
 }
-export type Data = { workouts: Workout[]; sets: Logged[]; weighings: Weighing[]; settings: Settings }
+export type Data = { workouts: Workout[]; sets: Logged[]; weighings: Weighing[]; activities: Activity[]; settings: Settings }
 
 let connection: Promise<IDBPDatabase> | undefined
 const db = () =>
-  (connection ??= openDB('silka', 2, {
+  (connection ??= openDB('silka', 3, {
     // tylko dokładamy brakujące magazyny: istniejące dane na telefonie muszą zostać
     upgrade(d, oldVersion) {
       if (oldVersion < 1) {
@@ -47,13 +47,14 @@ const db = () =>
         d.createObjectStore('weighings', { keyPath: 'date' }) // jedno ważenie dziennie
         d.createObjectStore('settings')
       }
+      if (oldVersion < 3) d.createObjectStore('activities', { keyPath: 'id', autoIncrement: true }) // bieg i boks
     },
   }))
 
 export async function load(): Promise<Data> {
   const d = await db()
-  const [workouts, sets, weighings, settings] = await Promise.all([d.getAll('workouts'), d.getAll('sets'), d.getAll('weighings'), d.get('settings', 'app')])
-  return { workouts: workouts.sort((a, b) => a.start - b.start), sets, weighings, settings: settings ?? {} }
+  const [workouts, sets, weighings, activities, settings] = await Promise.all([d.getAll('workouts'), d.getAll('sets'), d.getAll('weighings'), d.getAll('activities'), d.get('settings', 'app')])
+  return { workouts: workouts.sort((a, b) => a.start - b.start), sets, weighings, activities, settings: settings ?? {} }
 }
 
 export async function saveWeighing(weighing: Weighing) {
@@ -61,6 +62,12 @@ export async function saveWeighing(weighing: Weighing) {
 }
 export async function deleteWeighing(date: string) {
   await (await db()).delete('weighings', date)
+}
+export async function addActivity(activity: Activity) {
+  await (await db()).add('activities', activity)
+}
+export async function deleteActivity(id: number) {
+  await (await db()).delete('activities', id)
 }
 // Zmiana zależna od poprzedniej wartości musi być funkcją: dwie szybkie zmiany nie mogą się nadpisać.
 export async function updateSettings(change: Partial<Settings> | ((current: Settings) => Partial<Settings>)) {
@@ -72,12 +79,13 @@ export async function updateSettings(change: Partial<Settings> | ((current: Sett
 
 /** Przywrócenie kopii: wszystko albo nic (jedna transakcja). */
 export async function replaceAll(data: Data) {
-  const tx = (await db()).transaction(['workouts', 'sets', 'weighings', 'settings'], 'readwrite')
+  const tx = (await db()).transaction(['workouts', 'sets', 'weighings', 'activities', 'settings'], 'readwrite')
   const writes: Promise<unknown>[] = []
-  for (const name of ['workouts', 'sets', 'weighings', 'settings'] as const) writes.push(tx.objectStore(name).clear())
+  for (const name of ['workouts', 'sets', 'weighings', 'activities', 'settings'] as const) writes.push(tx.objectStore(name).clear())
   for (const w of data.workouts) writes.push(tx.objectStore('workouts').add(w))
   for (const s of data.sets) writes.push(tx.objectStore('sets').add(s))
   for (const w of data.weighings) writes.push(tx.objectStore('weighings').add(w))
+  for (const a of data.activities) writes.push(tx.objectStore('activities').add(a))
   writes.push(tx.objectStore('settings').put(data.settings, 'app'))
   await Promise.all([...writes, tx.done])
 }

@@ -1,8 +1,10 @@
 // Obliczenia z zasad PDF. Nic tu nie jest zapisywane: wszystko liczy się z serii i ważeń przy każdym użyciu.
+import { dayText, kgText } from './format'
 import { exercises, LIMIT, type Muscle, type Plan, type PlanItem } from './plan'
 
 export type SetLog = { workout: string; exercise: string; kg: number; reps: number; time: number; warmup?: boolean }
 export type Weighing = { date: string; kg: number } // date: 'rrrr-mm-dd'
+export type Activity = { id?: number; date: string; kind: 'bieg' | 'boks'; km?: number; hard?: true } // hard: długi lub szybki bieg
 
 // ---- daty: numer dnia kalendarzowego, żeby zmiana czasu nie przesuwała tygodni ----
 const DAY = 86_400_000
@@ -85,17 +87,20 @@ export function monthChange(points: { time: number; value: number }[], now: numb
   return cur && prev ? Math.round((cur / prev - 1) * 100) : undefined
 }
 
-/** Serie efektywne na grupę w tygodniu: bezpośrednie + 0,5 × pośrednie. */
-export function weeklyVolume(sets: SetLog[], now: number): Partial<Record<Muscle, number>> {
+/** Serie efektywne na grupę mięśni: bezpośrednie + 0,5 × pośrednie; każda seria to jedno ćwiczenie na liście. */
+function effective(done: string[]): Partial<Record<Muscle, number>> {
   const out: Partial<Record<Muscle, number>> = {}
-  for (const s of working(sets)) {
-    if (weekOf(dayOf(s.time)) !== weekOf(dayOf(now))) continue
-    const e = exercises[s.exercise]
+  for (const id of done) {
+    const e = exercises[id]
     for (const m of e.direct) out[m] = (out[m] ?? 0) + 1
     for (const m of e.indirect ?? []) out[m] = (out[m] ?? 0) + 0.5
   }
   return out
 }
+export const weeklyVolume = (sets: SetLog[], now: number) =>
+  effective(sets.filter((s) => !s.warmup && weekOf(dayOf(s.time)) === weekOf(dayOf(now))).map((s) => s.exercise))
+/** Tyle samo liczone z planu: cel tygodnia. */
+export const planVolume = (plans: Plan[]) => effective(plans.flatMap((p) => p.items.flatMap((i) => i.rir.map(() => i.exercise))))
 
 /** Ten tydzień od poniedziałku; objętość poprzedniego tygodnia jest dla niej tłem. */
 export function weekTotals(sets: SetLog[], now: number) {
@@ -108,6 +113,39 @@ export function weekTotals(sets: SetLog[], now: number) {
 /** Ile serii z każdej pozycji planu jest zrobionych w treningu (talerze na sztandze). */
 export const platesOf = (plan: Plan, sets: (SetLog & { item: string })[], workout?: string) =>
   plan.items.map((i) => ({ done: Math.min(i.rir.length, sets.filter((s) => s.workout === workout && s.item === i.code && !s.warmup).length), of: i.rir.length }))
+
+// ---- bieg i boks (zasady tygodnia z PDF, str. 8) ----
+export const KM_MAX = 30 // „30 km to sufit, nie punkt wyjścia”
+
+/** Daty bieżącego tygodnia od poniedziałku do niedzieli. */
+export function weekDates(now: number): string[] {
+  const monday = weekOf(dayOf(now)) * 7 - 3
+  return Array.from({ length: 7 }, (_, i) => new Date((monday + i) * DAY).toISOString().slice(0, 10))
+}
+
+type Session = { plan: Plan['id']; start: number; end?: number }
+
+/** Ostrzeżenia do biegu i boksu dziś i w następnych dniach; na to, co minęło, nie ma już wpływu. */
+export function weekRules(activities: Activity[], workouts: Session[], now: number): string[] {
+  const out: string[] = []
+  const week = weekDates(now)
+  for (const a of [...activities].sort((x, y) => x.date.localeCompare(y.date))) {
+    const day = dayOfDate(a.date)
+    if (day < dayOf(now)) continue
+    const near = workouts.filter((w) => dayOf(w.start) === day || dayOf(w.start) === day - 1)
+    if (a.hard && near.length) out.push(`Bieg ${dayText(day * DAY)} jest za blisko siłowni. Długi lub szybki: nigdy do 24 h po treningu ani dzień przed nim.`)
+    const lastA = near.filter((w) => w.plan === 'A').at(-1)
+    const from = lastA && (lastA.end ?? lastA.start) + DAY
+    if (a.kind === 'boks' && from && from > now) out.push(`Boks najwcześniej ${dayText(from)} o ${new Date(from).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })}, czyli 24 h po Treningu A.`)
+  }
+  const km = round(activities.filter((a) => week.includes(a.date)).reduce((sum, a) => sum + (a.km ?? 0), 0))
+  if (km > KM_MAX) out.push(`W tym tygodniu ${kgText(km)} km biegu. Plan: najwyżej ${KM_MAX} km.`)
+  return out
+}
+
+/** Dzień po długim lub szybkim biegu nie jest dniem na siłownię. */
+export const hardRunYesterday = (activities: Activity[], workouts: Session[], now: number) =>
+  activities.some((a) => a.hard && dayOfDate(a.date) === dayOf(now) - 1) && !workouts.some((w) => dayOf(w.start) === dayOf(now))
 
 // ---- cele i podwójna progresja ----
 /**

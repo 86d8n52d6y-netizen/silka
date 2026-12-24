@@ -1,17 +1,16 @@
 import { useEffect, useState } from 'react'
 import { backupDue } from './backup'
 import { createWorkout, type Data } from './db'
-import { dayText, kgText } from './format'
-import { deloadEnd, deloadPlan, platesOf, tooSoonAfterA, weekTotals, workoutSteps } from './logic'
+import { dayText } from './format'
+import { deloadEnd, deloadPlan, hardRunYesterday, tooSoonAfterA, workoutSteps } from './logic'
 import { Pic } from './Pic'
 import { exercises, formatRest, plans, WARMUP, type Plan } from './plan'
 import { requestPersist, type PersistState } from './storage'
-import { Barbell, Figures, type Side } from './ui'
 import { useNow } from './useNow'
 import { warnings } from './warnings'
+import Week from './Week'
 
 const day = (t: number) => new Date(t).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })
-const tons = (kg: number) => kgText(Math.round(kg / 100) / 10)
 
 type Props = { data: Data; run: (write: () => Promise<void>) => void }
 
@@ -32,18 +31,10 @@ export default function Home({ data, run }: Props) {
   const items = planOf(next).items
   const alerts = [
     ...(tooSoon ? ['Trening A był mniej niż 48 h temu. Plan zakłada min. 48 h przerwy przed B.'] : []),
+    ...(hardRunYesterday(data.activities, data.workouts, now) ? ['Wczoraj był długi lub szybki bieg. Plan: siłownia najwcześniej jutro.'] : []),
     ...warnings(data, now),
     ...(backupDue(data, now) ? ['Od tygodnia nie było kopii danych. Zrób ją w Ustawieniach.'] : []),
   ]
-  const week = weekTotals(data.sets, now)
-  const weekSets = setsIn('A') + setsIn('B')
-  // sztanga: ostatnie dwa treningi tygodnia, a za brakujące te, które są przed nami
-  const loaded = week.workouts.slice(-2).map((id): Side => {
-    const w = data.workouts.find((x) => x.id === id)!
-    const plan = plans.find((p) => p.id === w.plan)!
-    return { plan: w.plan, plates: platesOf(w.deload ? deloadPlan(plan) : plan, data.sets, id) }
-  })
-  const [left, right] = [...loaded, ...[next, other].map((id): Side => ({ plan: id as Plan['id'], plates: platesOf(planOf(id as Plan['id']), []) }))]
 
   const start = (plan: Plan['id']) => {
     if (Date.now() - (previous?.end ?? 0) < 600) return // drugie tapnięcie „Zakończ trening” trafia już tutaj
@@ -70,12 +61,7 @@ export default function Home({ data, run }: Props) {
         <button className={`start plan-${other}`} onClick={() => start(other)}>Zacznij Trening {other}<Pic exercise={planOf(other).items[0].exercise} /></button>
         <button className="start plan-awaryjny" onClick={() => start('awaryjny')}>W tym tygodniu tylko jeden trening<Pic exercise="uginanie-skos" /></button>
       </div>
-      <section className="tile" aria-label="Ten tydzień">
-        <h2>Ten tydzień</h2>
-        <Barbell left={left} right={right} />
-        <Figures items={[['treningi', week.workouts.length, 'z 2'], ['serie', week.sets, `z ${weekSets}`], ['objętość', tons(week.volume), 't']]} />
-        {week.previousVolume > 0 && <p className="muted fine">W zeszłym tygodniu {tons(week.previousVolume)} t.</p>}
-      </section>
+      <Week data={data} run={run} now={now} ahead={[planOf(next), planOf(other)]} />
       <details className="tile plan">
         <summary>Zobacz plan</summary>
         {plans.map((p) => (

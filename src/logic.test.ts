@@ -23,10 +23,12 @@ describe('1. seria: historia, rekord, objętość, podsumowanie', () => {
   })
   test('pełny tydzień A + B daje sumy z tabeli 7 × 3 w planie', () => {
     const week = [A, B].flatMap((p, d) => p.items.flatMap((i) => sets(1 + d * 3, i.exercise, 10, 8, 8, 8)))
-    expect(L.weeklyVolume(week, at(5))).toEqual({
+    const sums = {
       klatka: 6, najszerszy: 4.5, 'górne plecy': 4.5, 'bark boczny': 6, 'bark przedni': 3, 'bark tylny': 3,
       biceps: 6, triceps: 6, czworogłowe: 6, dwugłowe: 6, pośladki: 3, core: 9,
-    })
+    }
+    expect(L.weeklyVolume(week, at(5))).toEqual(sums)
+    expect(L.planVolume([A, B])).toEqual(sums) // cel tygodnia to ten sam rachunek
   })
 })
 
@@ -292,5 +294,38 @@ describe('tydzień na starcie', () => {
     const sets = [1, 2, 3, 4].map((n) => set('w1', 'A1', n)).concat(set('w1', 'A2', 5), set('w1', 'A2', 6, { warmup: true }), set('inny', 'A3', 7))
     expect(L.platesOf(plan, sets, 'w1').map((p) => p.done)).toEqual([3, 1, 0, 0, 0, 0, 0])
     expect(L.platesOf(plan, []).every((p) => p.done === 0 && p.of === 3)).toBe(true)
+  })
+})
+
+describe('36. bieg i boks: zasady tygodnia z PDF', () => {
+  const d = (n: number) => `2027-03-${String(n).padStart(2, '0')}`
+  const run = (n: number, km: number, hard?: true): L.Activity => ({ date: d(n), kind: 'bieg', km, ...(hard && { hard }) })
+  const box = (n: number): L.Activity => ({ date: d(n), kind: 'boks' })
+  const train = (n: number, plan: 'A' | 'B') => ({ plan, start: at(n), end: at(n, 19) })
+
+  test('tydzień od poniedziałku, także w niedzielę i przy zmianie czasu', () => {
+    expect(L.weekDates(at(7, 23))).toEqual([1, 2, 3, 4, 5, 6, 7].map(d))
+    expect(L.weekDates(at(28, 23))).toEqual([22, 23, 24, 25, 26, 27, 28].map(d)) // 28.03.2027: zmiana czasu
+  })
+  test('ciężki bieg: ostrzeżenie w dniu treningu i dzień po, dwa dni po już nie; spokojny wolno', () => {
+    const rules = (a: L.Activity) => L.weekRules([a], [train(2, 'B')], at(2)).length
+    expect([run(2, 14, true), run(3, 14, true), run(4, 14, true), run(3, 8)].map(rules)).toEqual([1, 1, 0, 0])
+  })
+  test('siłownia dzień po ciężkim biegu, także przez granicę tygodnia; po zrobionym treningu już nie przypomina', () => {
+    expect(L.hardRunYesterday([run(7, 14, true)], [], at(8))).toBe(true)
+    expect(L.hardRunYesterday([run(7, 14, true)], [train(8, 'A')], at(8))).toBe(false)
+    expect(L.hardRunYesterday([run(7, 14, true)], [], at(9))).toBe(false)
+    expect(L.hardRunYesterday([run(7, 8), box(7)], [], at(8))).toBe(false)
+  })
+  test('boks 24 h po Treningu A z dokładną godziną; po B wolno od razu', () => {
+    expect(L.weekRules([box(3)], [train(2, 'A')], at(3, 9))).toEqual(['Boks najwcześniej 3 marca o 19:00, czyli 24 h po Treningu A.'])
+    expect(L.weekRules([box(3)], [train(2, 'A')], at(3, 20))).toEqual([])
+    expect(L.weekRules([box(4)], [train(2, 'A')], at(3))).toEqual([])
+    expect(L.weekRules([box(3)], [train(2, 'B')], at(3, 9))).toEqual([])
+  })
+  test('kilometry: 30 to jeszcze nie za dużo; inne tygodnie się nie liczą', () => {
+    expect(L.weekRules([run(2, 8), run(5, 8), run(6, 14)], [], at(7))).toEqual([])
+    expect(L.weekRules([run(2, 8), run(5, 8), run(6, 14.5)], [], at(7))).toEqual(['W tym tygodniu 30,5 km biegu. Plan: najwyżej 30 km.'])
+    expect(L.weekRules([run(2, 20), run(9, 20)], [], at(7))).toEqual([])
   })
 })

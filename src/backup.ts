@@ -1,7 +1,7 @@
 // Kopia danych: JSON do przywracania, CSV do czytania. Plik z zewnątrz sprawdzamy w całości przed zapisem.
 import type { Data, Logged, Settings, Workout } from './db'
 import { isoDate, kgText } from './format'
-import type { Weighing } from './logic'
+import type { Activity, Weighing } from './logic'
 import { exercises, isBuiltIn, LIMIT, MUSCLES, WARMUP_MAX, type Exercise, type Muscle, type OwnPlans, type PlanItem } from './plan'
 
 export const toBackup = (data: Data) => JSON.stringify({ app: 'silka', version: 1, ...data }, null, 1)
@@ -77,8 +77,16 @@ export function parseBackup(file: string): Data {
     time: num(s.time),
     ...(s.warmup === true && { warmup: true }),
   }))
+  // kopie sprzed 2026-12-24 nie mają biegu i boksu
+  const activities = (opt(root.activities, list) ?? []).map((a): Activity => ({
+    id: opt(a.id, num),
+    date: date(a.date),
+    kind: a.kind === 'bieg' || a.kind === 'boks' ? a.kind : bad(),
+    ...(a.kind === 'bieg' && { km: num(a.km) }),
+    ...(a.kind === 'bieg' && a.hard === true && { hard: true }),
+  }))
   // brak klucza id musi zostać brakiem, inaczej baza go nie nada
-  for (const s of logged) if (s.id === undefined) delete s.id
+  for (const s of [...logged, ...activities]) if (s.id === undefined) delete s.id
   const weighings = list(root.weighings).map((w): Weighing => ({ date: date(w.date), kg: num(w.kg) }))
   const settings: Settings = {
     custom: own,
@@ -93,14 +101,14 @@ export function parseBackup(file: string): Data {
     names: opt(raw.names, (v) => Object.fromEntries(Object.entries(object(v)).map(([id, own]) => [exercise(id), name(own)]))),
     steps: opt(raw.steps, (v) => Object.fromEntries(Object.entries(object(v)).map(([id, kg]) => [exercise(id), num(kg)]))),
   }
-  return { workouts, sets: logged, weighings, settings }
+  return { workouts, sets: logged, weighings, activities, settings }
 }
 
 // apostrof przed = + - @, żeby arkusz nie wziął nazwy za formułę
 const row = (cells: (string | number)[]) => cells.map((c) => `"${String(c).replace(/^[=+\-@]/, "'$&").replaceAll('"', '""')}"`).join(';')
 
-/** Serie i ważenia w jednym arkuszu; średniki i przecinki dziesiętne, jak w polskim Numbers i Excelu. */
-export function toCsv({ workouts, sets, weighings }: Data): string {
+/** Serie, ważenia, bieg i boks w jednym arkuszu; średniki i przecinki dziesiętne, jak w polskim Numbers i Excelu. */
+export function toCsv({ workouts, sets, weighings, activities }: Data): string {
   const planOf = new Map(workouts.map((w) => [w.id, w.plan]))
   return '﻿' + [
     row(['data', 'trening', 'ćwiczenie', 'seria', 'kg', 'powtórzenia', 'RIR', 'rozgrzewka']),
@@ -108,12 +116,15 @@ export function toCsv({ workouts, sets, weighings }: Data): string {
     '',
     row(['data ważenia', 'masa kg']),
     ...[...weighings].sort((a, b) => a.date.localeCompare(b.date)).map((w) => row([w.date, kgText(w.kg)])),
+    '',
+    row(['data', 'bieg lub boks', 'km']),
+    ...[...activities].sort((a, b) => a.date.localeCompare(b.date)).map((a) => row([a.date, a.hard ? 'bieg długi lub szybki' : a.kind === 'bieg' ? 'bieg spokojny' : 'boks', a.km === undefined ? '' : kgText(a.km)])),
   ].join('\r\n')
 }
 
 /** Czy przypomnieć o kopii: dane starsze niż tydzień i brak kopii od tygodnia. */
-export function backupDue({ workouts, weighings, settings }: Data, now: number): boolean {
+export function backupDue({ workouts, weighings, activities, settings }: Data, now: number): boolean {
   const week = 7 * 86_400_000
-  const oldest = Math.min(...workouts.map((w) => w.start), ...weighings.map((w) => Date.parse(w.date)))
+  const oldest = Math.min(...workouts.map((w) => w.start), ...[...weighings, ...activities].map((w) => Date.parse(w.date)))
   return now - (settings.lastExport ?? oldest) >= week
 }

@@ -7,7 +7,8 @@ export function useUpdate(idle: boolean, saved: () => Promise<unknown>) {
   useEffect(() => {
     const worker = navigator.serviceWorker
     if (!worker) return
-    const apply = () => { if (ready.current && idle && !document.hidden) saved().then(() => location.reload()) }
+    // formularz na ekranie startu to wpisywany właśnie bieg
+    const apply = () => { if (ready.current && idle && !document.hidden && !document.querySelector('.page:not([inert]) form')) saved().then(() => location.reload()) }
     const changed = () => {
       ready.current = controlled.current
       controlled.current = true
