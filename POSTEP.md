@@ -65,6 +65,9 @@
   - [x] Poprawka: superseria z różną liczbą serii w parze robi tyle serii, ile jest w planie
   - [x] Kopia raz w tygodniu: okno zapisu samo po treningu (prośba 2026-12-23; iPhone wymaga tapnięcia „Zachowaj w Plikach”)
   - [x] Akceptacja deloadu i kopii: też w PR #19, scalenie po zielonych testach; wcześniej kopia danych na telefonie (2026-12-23)
+  - [x] Nowości z PR #18 i #19 sprawdzone na iPhonie: działa wszystko (2026-12-24)
+  - [x] Rozgrzewka jako pierwszy krok treningu: rusza sama po starcie, potem ćwiczenia (prośba 2026-12-24)
+  - [ ] Akceptacja i scalenie rozgrzewki w treningu
   - [ ] Mój tydzień: siłownia, bieg, boks
 - [ ] E9 Pełen test aplikacji, przebieg końcowy i lista na iPhonie
 
@@ -115,3 +118,4 @@
 | 2026-12-23 | E8 | Timer rozgrzewki: 10 min z PDF, domyślny czas do zmiany w Ustawieniach |
 | 2026-12-23 | E8 | Tydzień deloadu włączany w zakładce Redukcja; poprawiona superseria z różną liczbą serii |
 | 2026-12-23 | E8 | Raz w tygodniu po treningu samo otwiera się okno zapisu kopii |
+| 2026-12-24 | E8 | Rozgrzewka jest częścią treningu: rusza sama po „Zacznij Trening” i liczy się do jego czasu |
