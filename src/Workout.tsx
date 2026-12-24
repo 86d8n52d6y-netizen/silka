@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 import { backupDue } from './backup'
-import { addSet, discardWorkout, removeSet, updateSettings, updateWorkout, type Data, type Draft, type Workout as WorkoutData } from './db'
+import { addSet, discardWorkout, removeSet, updateSet, updateSettings, updateWorkout, type Data, type Draft, type Logged, type Workout as WorkoutData } from './db'
 import { advice, compare, deloadPlan, history, nextTarget, sessionSummary, together, upcoming, withoutDeload, workoutSteps } from './logic'
+import { Pic } from './Pic'
 import { exercises, plans, type PlanItem } from './plan'
-import { clock, dayText, kgText, parseKg, setText } from './format'
+import { clock, dayText, kgText, parseKg } from './format'
 import { saveBackup } from './saveFile'
 import Summary from './Summary'
-import { ConfirmButton, Figures, Ring, Trend } from './ui'
+import { ConfirmButton, Figures, Ring, SetRing, Trend } from './ui'
 import { useFlash } from './useFlash'
 import { useWakeLock } from './useWakeLock'
 
@@ -48,7 +49,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
 
   const undo = () => {
     const last = mine.at(-1)!
-    run(() => removeSet(last.id!, workout.id, { restUntil: undefined, workStart: undefined, draft: undefined }))
+    run(() => removeSet(last.id!, workout.id, { restUntil: undefined, workStart: undefined }))
   }
   // trening bez żadnej serii się nie odbył: nie może wpływać na propozycję A/B ani ostrzeżenie 48 h
   const end = () => {
@@ -65,7 +66,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
   const name = `${plan.id === 'awaryjny' ? 'Awaryjny' : plan.name}${workout.deload ? ' · deload' : ''}`
 
   const note = (
-    <label className="note">
+    <label className="tile note">
       Notatka
       <textarea
         defaultValue={workout.note}
@@ -88,7 +89,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
           {note}
           <div className="choices"><button onClick={undo}>Cofnij ostatnią serię</button></div>
         </div>
-        {visible && <div className="dock glass"><button className="main" onClick={() => { if (Date.now() - lastTap >= 600) { lastTap = Date.now(); end() } }}>Zakończ trening</button></div>}
+        {visible && <div className="dock"><button className="main" onClick={() => { if (Date.now() - lastTap >= 600) { lastTap = Date.now(); end() } }}>Zakończ trening</button></div>}
       </>
     )
   }
@@ -100,17 +101,15 @@ export default function Workout({ workout, data, run, visible }: Props) {
     <>
       <Step
         key={`${step.item.code}.${step.set}.${exercise}`}
-        {...{ workout, data, run, now, step, exercise, visible }}
+        {...{ workout, data, run, now, step, exercise, visible, name }}
         isLast={left.length === 1}
         header={
           <header className="status">
-            <p className="top">{name} · {step.item.code}</p>
             <Figures items={[['czas', Math.max(0, Math.floor((now - workout.start) / 60_000)), 'min'], ['objętość', sessionSummary(data.sets, workout.id).volume, 'kg'], ['serie', done, `z ${steps.length}`]]} />
-            <progress max={steps.length} value={done} aria-label="Postęp treningu" />
           </header>
         }
       >
-        <Schedule steps={left} onPick={(code) => run(() => updateWorkout(workout.id, { first: code, workStart: undefined }))} resting={workout.restUntil !== undefined} restLeft={Math.max(0, Math.ceil(((workout.restUntil ?? now) - now) / 1000))} exerciseOf={exerciseOf} />
+        <Schedule steps={left} onPick={(code) => run(() => updateWorkout(workout.id, { first: code, workStart: undefined }))} restLeft={Math.max(0, Math.ceil(((workout.restUntil ?? now) - now) / 1000))} exerciseOf={exerciseOf} />
         {note}
         <div className="choices">
           {mine.length > 0 && <button onClick={undo}>Cofnij ostatnią serię</button>}
@@ -130,6 +129,7 @@ type StepProps = {
   now: number
   step: ReturnType<typeof workoutSteps>[number]
   exercise: string
+  name: string
   isLast: boolean
   header: ReactNode
   children: ReactNode
@@ -137,24 +137,29 @@ type StepProps = {
 }
 
 /** Jedna seria: gotowość → seria → przerwa przed następną. Wpisane odstępstwa żyją do końca tej serii. */
-function Step({ workout, data, run, now, step, exercise, isLast, header, children, visible }: StepProps) {
+function Step({ workout, data, run, now, step, exercise, name, isLast, header, children, visible }: StepProps) {
   const { item, set: number } = step
   const e = exercises[exercise]
   const sets = withoutDeload(data.sets, data.workouts, workout.id)
   const prior = sets.filter((s) => s.workout !== workout.id)
-  const target = nextTarget(sets, workout.id, item, exercise, number, workout.deload)
-  const key = `${item.code}.${number}.${exercise}`
-  const draft = workout.draft?.key === key ? workout.draft : undefined
-  const [values, setValues] = useState<Draft>(() => draft ?? { key, kg: target.kg === undefined ? '' : kgText(target.kg), reps: target.reps, rir: parseInt(target.rir), warmup: false })
-  const { kg, reps, rir, warmup } = values
-  // każda wpisana liczba od razu trafia do telefonu, więc przetrwa zamknięcie aplikacji
-  const change = (part: Partial<Draft>) => {
-    const next = { ...values, ...part }
-    setValues(next)
-    run(() => updateWorkout(workout.id, { draft: next }))
+  const targetOf = (n: number) => nextTarget(sets, workout.id, item, exercise, n, workout.deload)
+  const keyOf = (n: number) => `${item.code}.${n}.${exercise}`
+  // liczby trzymamy też tutaj, bo zapis w telefonie trwa dłużej niż wpisanie następnej cyfry
+  const [typed, setTyped] = useState<Record<string, Draft>>({})
+  const valuesOf = (n: number): Draft => {
+    const { kg, reps, rir } = targetOf(n)
+    return typed[keyOf(n)] ?? workout.drafts?.[keyOf(n)] ?? { kg: kg === undefined ? '' : kgText(kg), reps, rir: parseInt(rir), warmup: false }
   }
-  const setKg = (text: string) => change({ kg: text })
-  const [editing, setEditing] = useState(false)
+  // każda wpisana liczba od razu trafia do telefonu, więc przetrwa zamknięcie aplikacji
+  const change = (part: Partial<Draft>, n = number) => {
+    const next = { ...valuesOf(n), ...part }
+    setTyped((all) => ({ ...all, [keyOf(n)]: next }))
+    run(() => updateWorkout(workout.id, (w) => ({ drafts: { ...w.drafts, [keyOf(n)]: next } })))
+  }
+  const target = targetOf(number)
+  const { kg, reps, rir, warmup } = valuesOf(number)
+  // otwarta poprawka: numer niezrobionej serii tego ćwiczenia albo zapisana seria
+  const [editing, setEditing] = useState<number | Logged>()
   const [problem, setProblem] = useState('')
   const kgInput = useRef<HTMLInputElement>(null)
 
@@ -164,6 +169,7 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
   const kgOk = Number.isFinite(kgValue) && kgValue >= 0
   const left = resting ? Math.min(workout.restTotal!, Math.ceil((workout.restUntil! - now) / 1000)) : 0
   const elapsed = working ? Math.max(0, Math.floor((now - workout.workStart!) / 1000)) : 0
+  const open = (what: number | Logged) => setEditing(editing === what || (typeof editing === 'object' && typeof what === 'object' && editing.id === what.id) ? undefined : what)
   const lastTime = history(prior, exercise).at(-1)
   const today = data.sets.filter((s) => s.workout === workout.id && s.item === item.code && !s.warmup).sort((a, b) => a.number - b.number)
   const saved = data.sets.filter((s) => s.workout === workout.id && !s.warmup).sort((a, b) => a.time - b.time).at(-1)
@@ -171,194 +177,248 @@ function Step({ workout, data, run, now, step, exercise, isLast, header, childre
   const savedBefore = saved && history(prior, saved.exercise).at(-1)?.[saved.number - 1]
   const hint = today.length === 0 && !workout.deload ? advice(prior, item, exercise) : undefined
   const options = [...new Set([item.exercise, ...(exercises[item.exercise].alternatives ?? [])])]
-  const goal = <><b>{kgOk ? kgText(kgValue) : '?'}</b><small>kg</small>× <b>{reps}</b></>
-  const goalSize = { '--chars': `${kgOk ? kgText(kgValue) : '?'}${reps}`.length } as CSSProperties
-  const seriesLine = <p>Seria <b>{number}</b> z {item.rir.length} · RIR <b>{target.rir}</b></p>
+  const goalSize = { '--chars': (kgOk ? kgText(kgValue) : '?').length } as CSSProperties
+  const goal = <p className="target" style={goalSize}><b>{kgOk ? kgText(kgValue) : '?'}</b><small>kg</small><span>× {reps}</span></p>
 
   const tap = () => {
     if (Date.now() - Math.max(lastTap, workout.start) < 600) return
     lastTap = Date.now()
-    if (resting) return run(() => updateWorkout(workout.id, { restUntil: undefined }))
+    if (resting) {
+      setEditing(undefined)
+      return run(() => updateWorkout(workout.id, { restUntil: undefined }))
+    }
     if (!kgOk) {
       setProblem('Wpisz ciężar (0, jeśli bez obciążenia).')
-      setEditing(target.kg !== undefined || working)
+      if (target.kg !== undefined || working) setEditing(number)
       return kgInput.current?.focus()
     }
     setProblem('')
+    setEditing(undefined)
     if (!working) return run(() => updateWorkout(workout.id, { workStart: Date.now() }))
     const rest = warmup || isLast ? 0 : step.rest
     const time = Date.now()
     run(() => addSet(
       { workout: workout.id, item: item.code, number, exercise, kg: kgValue, reps, rir, time, ...(warmup && { warmup }) },
       // po rozgrzewce ta sama seria czeka dalej, więc ciężar zostaje
-      { workStart: undefined, restUntil: rest ? time + rest * 1000 : undefined, restTotal: rest, draft: warmup ? { ...values, warmup: false } : undefined },
+      (w) => {
+        const { [keyOf(number)]: mine, ...drafts } = w.drafts ?? {}
+        return { workStart: undefined, restUntil: rest ? time + rest * 1000 : undefined, restTotal: rest, drafts: warmup ? { ...drafts, [keyOf(number)]: { ...mine, warmup: false } } : drafts }
+      },
     ))
-    setValues({ ...values, warmup: false })
-    setEditing(false)
+    if (warmup) setTyped((all) => ({ ...all, [keyOf(number)]: { kg, reps, rir, warmup: false } }))
   }
 
-  const kgField = (
-    <label className="kgfield">
-      Ciężar w kg
-      <input ref={kgInput} inputMode="decimal" autoComplete="off" placeholder="wpisz" value={kg} onChange={(ev) => setKg(ev.target.value)} />
-    </label>
-  )
-  const stepper = (label: string, value: number, change: (n: number) => void, size = 1) => (
-    <div className="stepper" role="group" aria-label={label}>
-      <button aria-label={`${label} −${kgText(size)}`} onClick={() => change(Math.max(0, value - size))}>−{kgText(size)}</button>
-      <span>{label} <b>{kgText(value)}</b></span>
-      <button aria-label={`${label} +${kgText(size)}`} onClick={() => change(value + size)}>+{kgText(size)}</button>
-    </div>
-  )
+  const short = (v: { kg: number | undefined; reps: number }) => (v.kg ? `${kgText(v.kg)}×${v.reps}` : `${v.reps} powt.`)
 
   return (
     <>
       <div>
         {header}
-        <h1>{e.name}</h1>
+        <div className="ex">
+          <span className="round"><Pic exercise={exercise} /></span>
+          <div><p className="muted">{name} · {item.code}</p><h1>{e.name}</h1></div>
+        </div>
         {item.superset && <p className="muted">Superseria z {item.superset}: bez przerwy między ćwiczeniami.</p>}
-        <section className="hero" aria-label="Aktualna seria">
+        <section aria-label="Aktualna seria">
           {resting ? (
-            <Ring fraction={left / workout.restTotal!}>
+            <Ring tone={warming ? 'yellow' : 'cyan'} fraction={left / workout.restTotal!}>
               <p>{warming ? 'Rozgrzewka' : 'Przerwa'}</p>
               <p className="target time" role="timer">{clock(left)}</p>
-              <p>{warming ? 'Potem' : 'Następna'}: seria {number},<br />{kgOk ? `${kgText(kgValue)} kg × ${reps}` : `${reps} powt.`}</p>
-            </Ring>
-          ) : working ? (
-            <Ring fraction={(elapsed % 60) / 60}>
-              {seriesLine}
-              <p className="target" style={goalSize}>{goal}</p>
-              <p>Czas serii <b role="timer">{clock(elapsed)}</b></p>
+              <p className="muted">{warming ? 'Potem' : 'Następna'}: seria {number},<br />{kgOk ? `${kgText(kgValue)} kg × ${reps}` : `${reps} powt.`}</p>
             </Ring>
           ) : (
-            <>
-              {seriesLine}
-              {target.kg === undefined ? <>{kgField}<p>Cel: <b>{reps}</b> powtórzeń</p></> : <p className="target" style={goalSize}>{goal}</p>}
+            <SetRing count={item.rir.length} done={number - 1}>
+              <p>Seria <b>{number}</b> z {item.rir.length} · RIR <b>{target.rir}</b></p>
+              {goal}
+              {working && <p className="muted">Czas serii <b role="timer">{clock(elapsed)}</b></p>}
+            </SetRing>
+          )}
+          {resting && saved && (
+            <div className="verdict">
+              <p role="status">Zapisane: {kgText(saved.kg)} kg × {saved.reps}{savedBefore && ` · ${compare(savedBefore, saved)}`}</p>
+              <button className="text" onClick={() => open(saved)}>Popraw</button>
+            </div>
+          )}
+          {!resting && <button className="text" aria-expanded={editing === number} onClick={() => open(number)}>Inny wynik</button>}
+          <ol className="sets">
+            {item.rir.map((_, i) => {
+              const n = i + 1
+              const [was, done] = [lastTime?.[i], today.find((s) => s.number === n)]
+              const plan = valuesOf(n)
+              const plannedKg = parseKg(plan.kg)
+              return (
+                <li key={n}>
+                  <button
+                    className={done ? 'done' : undefined}
+                    aria-current={n === number ? 'step' : undefined}
+                    aria-expanded={typeof editing === 'object' ? editing.id === done?.id : editing === n}
+                    onClick={() => open(done ?? n)}
+                  >
+                    <span>Seria {n}</span> <b>{short(done ?? { kg: Number.isFinite(plannedKg) ? plannedKg : undefined, reps: plan.reps })}</b>
+                    {was && <small>{` było ${short(was)}`}</small>}
+                    {done && was && done.exercise === exercise && <> <Trend kind={compare(was, done)} /></>}
+                  </button>
+                </li>
+              )
+            })}
+          </ol>
+          {!resting && !working && (target.kg === undefined || !lastTime || workout.deload || hint) && (
+            <div className="tile hint">
+              {target.kg === undefined && editing !== number && <KgField inputRef={kgInput} value={kg} onChange={(text) => change({ kg: text })} />}
+              {target.kg === undefined && <p>Cel: <b>{reps}</b> powtórzeń</p>}
               {!lastTime && <p className="muted">Pierwszy raz w tym ćwiczeniu</p>}
               {workout.deload && lastTime && <p className="muted">Deload: tyle samo co ostatnio, bez dokładania.</p>}
               {hint && (
-                <div className="advice">
-                  <p>
-                    {hint.progressed
-                      ? `Wszystkie serie po ${hint.hi}: ${hint.up ? 'pora dołożyć ciężar' : `zrób trudniej (${e.step})`}.`
-                      : `Zostań przy ciężarze i dołóż powtórzenie. Ciężar w górę po ${hint.hi} w każdej serii.`}
-                  </p>
-                  {hint.up && (
-                    <div role="group" aria-label="Ciężar na dziś">
-                      <button aria-pressed={kgValue === hint.keep.kg} onClick={() => change({ kg: kgText(hint.keep.kg), reps: hint.keep.reps })}>Zostaw {kgText(hint.keep.kg)} kg</button>
-                      <button aria-pressed={kgValue === hint.up.kg} onClick={() => change({ kg: kgText(hint.up!.kg), reps: hint.up!.reps })}>Dołóż: {kgText(hint.up.kg)} kg</button>
-                    </div>
-                  )}
+                <p>
+                  {hint.progressed
+                    ? `Wszystkie serie po ${hint.hi}: ${hint.up ? 'pora dołożyć ciężar' : `zrób trudniej (${e.step})`}.`
+                    : `Zostań przy ciężarze i dołóż powtórzenie. Ciężar w górę po ${hint.hi} w każdej serii.`}
+                </p>
+              )}
+              {hint?.up && (
+                <div className="segments" role="group" aria-label="Ciężar na dziś">
+                  <button aria-pressed={kgValue === hint.keep.kg} onClick={() => change({ kg: kgText(hint.keep.kg), reps: hint.keep.reps })}>Zostaw {kgText(hint.keep.kg)} kg</button>
+                  <button aria-pressed={kgValue === hint.up.kg} onClick={() => change({ kg: kgText(hint.up!.kg), reps: hint.up!.reps })}>Dołóż: {kgText(hint.up.kg)} kg</button>
                 </div>
               )}
-              {(lastTime || today.length > 0) && (
-                <table className="sets">
-                  <thead><tr><th scope="col">Seria</th><th scope="col">Ostatnio</th><th scope="col">Dziś</th></tr></thead>
-                  <tbody>
-                    {item.rir.map((_, i) => {
-                      const [prev, done] = [lastTime?.[i], today.find((s) => s.number === i + 1)]
-                      const plan = i + 1 === number ? { kg: kgOk ? kgValue : undefined, reps } : nextTarget(sets, workout.id, item, exercise, i + 1, workout.deload)
-                      return (
-                        <tr key={i} aria-current={i + 1 === number ? 'step' : undefined}>
-                          <td>{i + 1}</td>
-                          <td>{prev ? setText(prev) : '–'}</td>
-                          <td>
-                            {done ? setText(done) : plan.kg === undefined ? `${plan.reps} powt.` : setText({ kg: plan.kg, reps: plan.reps })}
-                            {done && prev && done.exercise === exercise && <> <Trend kind={compare(prev, done)} /></>}
-                          </td>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              )}
-            </>
+            </div>
           )}
         </section>
-        {resting && saved && (
-          <p className="verdict" role="status">
-            Zapisane: {kgText(saved.kg)} kg × {saved.reps}{savedBefore && ` · ${compare(savedBefore, saved)}`}
-          </p>
+        {((options.length > 1 && !resting) || e.tip) && (
+          <section className="tile" aria-label="Ćwiczenie">
+            {options.length > 1 && !resting && (
+              <label className="swap">
+                Zamień ćwiczenie
+                <select
+                  value={exercise}
+                  onChange={(ev) => {
+                    const chosen = ev.target.value // odczyt od razu: React zaraz przywróci starą wartość
+                    run(() => updateWorkout(workout.id, { swaps: { ...workout.swaps, [item.code]: chosen }, workStart: undefined }))
+                  }}
+                >
+                  {options.map((id) => <option key={id} value={id}>{exercises[id].name}</option>)}
+                </select>
+              </label>
+            )}
+            {e.tip && <details><summary>Wskazówka</summary>{e.tip}</details>}
+          </section>
         )}
-        {options.length > 1 && !resting && (
-          <label className="swap">
-            Zamień ćwiczenie
-            <select
-              value={exercise}
-              onChange={(ev) => {
-                const chosen = ev.target.value // odczyt od razu: React zaraz przywróci starą wartość
-                run(() => updateWorkout(workout.id, { swaps: { ...workout.swaps, [item.code]: chosen }, workStart: undefined }))
-              }}
-            >
-              {options.map((id) => <option key={id} value={id}>{exercises[id].name}</option>)}
-            </select>
-          </label>
-        )}
-        {e.tip && <details className="tip"><summary>Wskazówka</summary>{e.tip}</details>}
         {children}
       </div>
-      {visible && <div className={`dock glass ${resting ? 'rest' : ''}`}>
-        {problem && <p className="warn" role="alert">{problem}</p>}
-        {editing && !resting && (
-          <div className="edit" id="edit">
-            {(target.kg !== undefined || working) && (
-              <div className="kgrow">
-                <button aria-label={`Ciężar −${kgText(e.stepKg ?? 2.5)}`} onClick={() => setKg(kgText(Math.max(0, (kgOk ? kgValue : 0) - (e.stepKg ?? 2.5))))}>−{kgText(e.stepKg ?? 2.5)}</button>
-                {kgField}
-                <button aria-label={`Ciężar +${kgText(e.stepKg ?? 2.5)}`} onClick={() => setKg(kgText((kgOk ? kgValue : 0) + (e.stepKg ?? 2.5)))}>+{kgText(e.stepKg ?? 2.5)}</button>
-              </div>
-            )}
-            {stepper('Powtórzenia', reps, (n) => change({ reps: n }))}
-            {stepper('RIR', rir, (n) => change({ rir: n }))}
-            <label className="check"><input type="checkbox" checked={warmup} onChange={(ev) => change({ warmup: ev.target.checked })} /> Seria rozgrzewkowa (nie liczy się)</label>
-          </div>
+      {visible && <div className={`dock ${resting ? 'rest' : working ? 'work' : ''}`}>
+        {problem && <p className="warn glass" role="alert">{problem}</p>}
+        {typeof editing === 'object' && <SavedEditor key={editing.id} set={editing} run={run} onClose={() => setEditing(undefined)} />}
+        {typeof editing === 'number' && (
+          <Editor title={`Seria ${editing}`} exercise={exercise} values={valuesOf(editing)} onChange={(part) => change(part, editing)} onClose={() => setEditing(undefined)} inputRef={kgInput}>
+            {editing === number && <label className="check"><input type="checkbox" checked={warmup} onChange={(ev) => change({ warmup: ev.target.checked })} /> Seria rozgrzewkowa (nie liczy się)</label>}
+          </Editor>
         )}
         <button className="main" onClick={tap} style={resting ? ({ '--left': left / workout.restTotal! } as CSSProperties) : undefined}>
           <span>{warming ? 'Przejdź do ćwiczeń' : resting ? 'Pomiń przerwę' : working ? (warmup ? 'Rozgrzewka zrobiona' : 'Seria zrobiona') : 'Zaczynam serię'}</span>
         </button>
-        {!resting && <button className="alt" aria-expanded={editing} aria-controls="edit" onClick={() => setEditing(!editing)}>Inny wynik</button>}
       </div>}
     </>
   )
 }
 
-/** Co po bieżącej serii; `steps` zaczyna się od niej. */
-function Schedule({ steps, onPick, resting, restLeft, exerciseOf }: { steps: ReturnType<typeof workoutSteps>; onPick: (code: string) => void; resting: boolean; restLeft: number; exerciseOf: (item: PlanItem) => string }) {
-  // w przerwie bieżąca seria jest dopiero przed nami
-  const from = resting ? 0 : 1
+function KgField({ value, onChange, inputRef }: { value: string; onChange: (text: string) => void; inputRef?: Ref<HTMLInputElement> }) {
+  return (
+    <label className="kgfield">
+      Ciężar w kg
+      <input ref={inputRef} inputMode="decimal" autoComplete="off" placeholder="wpisz" value={value} onChange={(e) => onChange(e.target.value)} />
+    </label>
+  )
+}
+
+type EditorProps = {
+  title: string
+  exercise: string
+  values: { kg: string; reps: number; rir?: number }
+  onChange: (part: { kg?: string; reps?: number; rir?: number }) => void
+  onClose: () => void
+  inputRef?: Ref<HTMLInputElement>
+  children?: ReactNode
+}
+
+/** Kg, powtórzenia i RIR jednej serii, nad głównym przyciskiem. */
+function Editor({ title, exercise, values, onChange, onClose, inputRef, children }: EditorProps) {
+  const size = exercises[exercise].stepKg ?? 2.5
+  const move = (by: number) => onChange({ kg: kgText(Math.max(0, (parseKg(values.kg) || 0) + by)) })
+  const stepper = (label: string, value: number, set: (n: number) => void) => (
+    <div className="stepper" role="group" aria-label={label}>
+      <button aria-label={`${label} −1`} onClick={() => set(Math.max(0, value - 1))}>−1</button>
+      <span>{label} <b>{value}</b></span>
+      <button aria-label={`${label} +1`} onClick={() => set(value + 1)}>+1</button>
+    </div>
+  )
+  return (
+    <section className="edit glass" aria-label={`Popraw: ${title}`}>
+      <header><h2>{title}</h2><button className="text" onClick={onClose}>Gotowe</button></header>
+      <div className="stepper">
+        <button aria-label={`Ciężar −${kgText(size)}`} onClick={() => move(-size)}>−{kgText(size)}</button>
+        <KgField inputRef={inputRef} value={values.kg} onChange={(kg) => onChange({ kg })} />
+        <button aria-label={`Ciężar +${kgText(size)}`} onClick={() => move(size)}>+{kgText(size)}</button>
+      </div>
+      {stepper('Powtórzenia', values.reps, (reps) => onChange({ reps }))}
+      {values.rir !== undefined && stepper('RIR', values.rir, (rir) => onChange({ rir }))}
+      {children}
+    </section>
+  )
+}
+
+/** Poprawka zapisanej serii: każda poprawna liczba od razu ją zmienia, a cele i rekordy liczą się od nowa. */
+function SavedEditor({ set, run, onClose }: { set: Logged; run: Props['run']; onClose: () => void }) {
+  const [values, setValues] = useState({ kg: kgText(set.kg), reps: set.reps, rir: set.rir })
+  return (
+    <Editor
+      title={`Seria ${set.number}, ${exercises[set.exercise].name}`}
+      exercise={set.exercise}
+      values={values}
+      onClose={onClose}
+      onChange={(part) => {
+        const next = { ...values, ...part }
+        setValues(next)
+        const kg = parseKg(next.kg)
+        if (Number.isFinite(kg) && kg >= 0) run(() => updateSet({ ...set, ...next, kg }))
+      }}
+    />
+  )
+}
+
+/** Ćwiczenia po bieżącym; `steps` zaczyna się od bieżącej serii. */
+function Schedule({ steps, onPick, restLeft, exerciseOf }: { steps: ReturnType<typeof workoutSteps>; onPick: (code: string) => void; restLeft: number; exerciseOf: (item: PlanItem) => string }) {
   const rows: { item: PlanItem; set: number; minutes: number }[] = []
-  let seconds = 0
-  for (let i = 0; i < steps.length; i++) {
-    const { item, set, rest } = steps[i]
-    if (i >= from && !rows.some((r) => r.item.code === item.code)) rows.push({ item, set, minutes: Math.max(1, Math.round(seconds / 60)) })
+  let seconds = restLeft
+  for (const { item, set, rest } of steps) {
+    if (item.code !== steps[0].item.code && !rows.some((r) => r.item.code === item.code)) rows.push({ item, set, minutes: Math.max(1, Math.round(seconds / 60)) })
     seconds += SET_SECONDS + rest
   }
   if (!rows.length) return null
   return (
-    <table>
-      <thead><tr><th scope="col">Kiedy</th><th scope="col">Następne</th><th scope="col">Seria</th></tr></thead>
-      <tbody>
-        {rows.map((r, n) => (
-          <tr key={r.item.code}>
-            <td>{n === 0 ? (resting ? clock(restLeft) : 'potem') : `ok. ${r.minutes} min`}</td>
-            <td>
-              {exercises[exerciseOf(r.item)].name}<span>{r.item.code} · {r.item.reps.join('–')} powt.</span>
-              {!together(r.item, steps[0].item.code) && (
-                <button
-                  aria-label={`Zrób teraz: ${exercises[exerciseOf(r.item)].name}`}
-                  onClick={(e) => {
-                    e.currentTarget.closest('.page')?.scrollTo({ top: 0 }) // wybrane ćwiczenie jest na górze ekranu
-                    onPick(r.item.code)
-                  }}
-                >
-                  Zrób teraz
-                </button>
-              )}
-            </td>
-            <td>{r.set}/{r.item.rir.length}</td>
-          </tr>
+    <section className="tile" aria-label="Następne ćwiczenia">
+      <h2>Potem</h2>
+      <ul className="rows">
+        {rows.map((r) => (
+          <li key={r.item.code}>
+            <Pic exercise={exerciseOf(r.item)} />
+            <span>
+              {exercises[exerciseOf(r.item)].name}
+              <small>{r.item.code} · {r.item.reps.join('–')} powt. · {`za\u00a0ok.\u00a0${r.minutes}\u00a0min`}{r.set > 1 && ` · od serii ${r.set}`}</small>
+            </span>
+            {!together(r.item, steps[0].item.code) && (
+              <button
+                aria-label={`Zrób teraz: ${exercises[exerciseOf(r.item)].name}`}
+                onClick={(e) => {
+                  e.currentTarget.closest('.page')?.scrollTo({ top: 0 }) // wybrane ćwiczenie jest na górze ekranu
+                  onPick(r.item.code)
+                }}
+              >
+                Zrób teraz
+              </button>
+            )}
+          </li>
         ))}
-      </tbody>
-    </table>
+      </ul>
+    </section>
   )
 }

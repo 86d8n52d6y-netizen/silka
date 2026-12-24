@@ -275,3 +275,22 @@ describe('tydzień deloadu', () => {
     expect(L.phaseStatus('2027-03-01', at(1), '2026-12-01')?.deload).toBe('jeszcze nie')
   })
 })
+
+describe('tydzień na starcie', () => {
+  const at = (day: string, hour = 18) => new Date(`${day}T${String(hour).padStart(2, '0')}:00:00`).getTime()
+  const set = (workout: string, item: string, time: number, extra = {}) => ({ workout, item, exercise: 'suwnica', kg: 100, reps: 10, time, ...extra })
+
+  test('liczy od poniedziałku, bez rozgrzewek, z objętością poprzedniego tygodnia', () => {
+    // 1.03.2027 to poniedziałek
+    const sets = [set('w0', 'A1', at('2027-02-28', 23)), set('w1', 'A1', at('2027-03-01', 0)), set('w1', 'A1', at('2027-03-01', 1), { warmup: true }), set('w2', 'B1', at('2027-03-07', 23)), set('w2', 'B1', at('2027-03-07', 23) + 1)]
+    expect(L.weekTotals(sets, at('2027-03-07'))).toEqual({ workouts: ['w1', 'w2'], sets: 3, volume: 3000, previousVolume: 1000 })
+    expect(L.weekTotals([], at('2027-03-07'))).toEqual({ workouts: [], sets: 0, volume: 0, previousVolume: 0 })
+  })
+
+  test('talerze: zrobione serie każdego ćwiczenia, najwyżej tyle, ile jest w planie', () => {
+    const plan = A
+    const sets = [1, 2, 3, 4].map((n) => set('w1', 'A1', n)).concat(set('w1', 'A2', 5), set('w1', 'A2', 6, { warmup: true }), set('inny', 'A3', 7))
+    expect(L.platesOf(plan, sets, 'w1').map((p) => p.done)).toEqual([3, 1, 0, 0, 0, 0, 0])
+    expect(L.platesOf(plan, []).every((p) => p.done === 0 && p.of === 3)).toBe(true)
+  })
+})

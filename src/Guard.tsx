@@ -1,12 +1,13 @@
 import { updateSettings, type Data } from './db'
 import { dayText, isoDate, kgText } from './format'
 import { deloadEnd, phaseStatus, protocol14 } from './logic'
-import { ConfirmButton, Screen } from './ui'
+import { ConfirmButton } from './ui'
 import { useNow } from './useNow'
 import { warnings } from './warnings'
 
 type Props = { data: Data; run: (write: () => Promise<void>) => void }
 
+/** Redukcja i masa: część ekranu Waga. */
 export default function Guard({ data, run }: Props) {
   const now = useNow()
   const { phase, phaseStart, deloadStart } = data.settings
@@ -17,7 +18,8 @@ export default function Guard({ data, run }: Props) {
   const alerts = warnings(data, now)
 
   return (
-    <Screen title="Faza: redukcja lub masa">
+    <>
+      <h2 className="part">Redukcja i masa</h2>
       <section className="tile" aria-label="Wybór fazy">
         <label className="swap">
           Faza
@@ -77,7 +79,7 @@ export default function Guard({ data, run }: Props) {
               <p>{check.loss !== undefined && (check.loss === 0 ? 'Masa bez zmian. ' : `Zmiana: ${kgText(Math.abs(check.loss))} kg w ${check.loss > 0 ? 'dół' : 'górę'} na tydzień. `)}<b>{check.meaning}.</b> {check.action}.</p>
             ) : <p>Ocena po 14 dniach: waż się 3–4 razy w tygodniu i nie zmieniaj podaży.</p>}
           </section>
-          <details className="workout">
+          <details className="tile">
             <summary>Kiedy zakończyć redukcję</summary>
             <ul>
               <li>Masz docelową masę ciała.</li>
@@ -88,6 +90,6 @@ export default function Guard({ data, run }: Props) {
           </details>
         </>
       )}
-    </Screen>
+    </>
   )
 }

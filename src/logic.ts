@@ -97,6 +97,18 @@ export function weeklyVolume(sets: SetLog[], now: number): Partial<Record<Muscle
   return out
 }
 
+/** Ten tydzień od poniedziałku; objętość poprzedniego tygodnia jest dla niej tłem. */
+export function weekTotals(sets: SetLog[], now: number) {
+  const inWeek = (week: number) => sets.filter((s) => !s.warmup && weekOf(dayOf(s.time)) === week)
+  const week = weekOf(dayOf(now))
+  const done = working(inWeek(week))
+  return { workouts: [...new Set(done.map((s) => s.workout))], sets: done.length, volume: volumeOf(done), previousVolume: volumeOf(inWeek(week - 1)) }
+}
+
+/** Ile serii z każdej pozycji planu jest zrobionych w treningu (talerze na sztandze). */
+export const platesOf = (plan: Plan, sets: (SetLog & { item: string })[], workout?: string) =>
+  plan.items.map((i) => ({ done: Math.min(i.rir.length, sets.filter((s) => s.workout === workout && s.item === i.code && !s.warmup).length), of: i.rir.length }))
+
 // ---- cele i podwójna progresja ----
 /**
  * Cele na następny trening. Wszystkie serie w górnej granicy → +skok i dolna granica.

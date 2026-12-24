@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { updateSettings, type Data } from './db'
 import { kgText } from './format'
+import { Pic } from './Pic'
 import { exercises, firstName, LIMIT, link, move, MUSCLES, nameTaken, newItem, pdfPlans, plans, renumber, resize, unlink, without, type Exercise, type Muscle, type Plan, type PlanItem } from './plan'
 import { ConfirmButton, Screen } from './ui'
 
@@ -39,14 +40,11 @@ export default function PlanEditor({ data, run }: Props) {
   const full = items.length >= LIMIT.exercises
 
   return (
-    <Screen title="Edytuj plan">
+    <Screen title="Plan">
       <section className="tile" aria-label="Wybór treningu">
-        <label className="swap">
-          Który trening
-          <select value={id} onChange={(e) => setId(e.target.value as Plan['id'])}>
-            {plans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
-        </label>
+        <div className="segments" role="group" aria-label="Który trening">
+          {plans.map((p) => <button key={p.id} aria-pressed={p.id === id} onClick={() => setId(p.id)}>{p.id === 'awaryjny' ? 'Awaryjny' : p.name}</button>)}
+        </div>
         <p className="muted">Limit: {LIMIT.exercises} ćwiczeń po {LIMIT.sets} serie. Zmiany nie ruszają historii. Tapnij ćwiczenie, żeby je zmienić.</p>
         {changed && (
           <>
@@ -140,6 +138,7 @@ function Item({ item, items, save, run }: { item: PlanItem; items: PlanItem[]; s
     <section className="tile" aria-label={`${item.code} ${name}`}>
       <details>
         <summary>
+          <Pic exercise={item.exercise} />
           <span>
             {item.code} {name}
             <small className="muted">{item.rir.length} × {item.reps.join('–')}{partner && ` · superseria z ${partner.code}`}</small>

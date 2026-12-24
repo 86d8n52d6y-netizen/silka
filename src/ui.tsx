@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import type { Plan } from './plan'
 
 /** Działanie nieodwracalne: pierwsze tapnięcie pyta, drugie wykonuje; po 4 s pytanie znika. */
 export function ConfirmButton({ children, confirm, onConfirm }: { children: ReactNode; confirm: string; onConfirm: () => void }) {
@@ -28,11 +29,15 @@ export function Screen({ title, children }: { title: string; children: ReactNode
   )
 }
 
-/** Kilka liczb w rzędzie: wartość nad opisem. */
-export function Figures({ items }: { items: [label: string, value: number, unit?: string][] }) {
+/** Każda miara ma w całej aplikacji jeden kolor (klasy w index.css). */
+export type Tone = 'lime' | 'cyan' | 'yellow' | 'orange' | 'blue'
+const TONES: Record<string, Tone> = { czas: 'yellow', objętość: 'cyan', serie: 'lime' }
+
+/** Kilka liczb: wartość w kolorze swojej miary i opis. */
+export function Figures({ items }: { items: [label: string, value: number | string, unit?: string][] }) {
   return (
     <dl className="figures">
-      {items.map(([label, value, unit]) => <div key={label}><dt>{label}</dt><dd>{value}{unit && <> <small>{unit}</small></>}</dd></div>)}
+      {items.map(([label, value, unit]) => <div key={label} className={TONES[label]}><dt>{label}</dt><dd>{value}{unit && <> <small>{unit}</small></>}</dd></div>)}
     </dl>
   )
 }
@@ -47,15 +52,64 @@ export function Trend({ kind, children = kind }: { kind: keyof typeof TRENDS; ch
   return <span className={`trend ${color}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={path} /></svg>{children}</span>
 }
 
-export function Ring({ fraction, children }: { fraction: number; children: ReactNode }) {
+type Arc = { tone?: Tone; from: number; length: number }
+
+function Disc({ arcs, faint, children }: { arcs: Arc[]; faint?: Tone; children: ReactNode }) {
+  const shape = { cx: 50, cy: 50, r: 45.75, strokeWidth: 8.5 }
   return (
-    <div className="ring">
+    <div className="disc">
       <svg viewBox="0 0 100 100" aria-hidden="true">
-        <circle cx="50" cy="50" r="46" />
-        <circle className="arc" cx="50" cy="50" r="46" pathLength="100" style={{ strokeDashoffset: 100 - fraction * 100 }} />
+        {faint && <circle className={`faint ${faint}`} {...shape} />}
+        {/* zaokrąglony koniec kreski widać też przy zerowej długości, więc pustej nie rysujemy */}
+        {arcs.filter((a) => a.length > 0).map((a) => <circle key={a.from} className={a.tone} {...shape} pathLength="100" strokeDasharray={`${a.length} 100`} strokeDashoffset={-a.from} />)}
       </svg>
-      <span className="disc glass" />
-      <div>{children}</div>
+      <div className="in">{children}</div>
     </div>
   )
+}
+
+/** Odliczanie: pierścień ubywa razem z czasem (1 → 0). */
+export function Ring({ tone, fraction, children }: { tone: Tone; fraction: number; children: ReactNode }) {
+  return <Disc faint={tone} arcs={[{ tone, from: 0, length: fraction * 100 }]}>{children}</Disc>
+}
+
+/** Pierścień z tylu części, ile serii ma ćwiczenie: zrobione, bieżąca, przyszłe. */
+export function SetRing({ count, done, children }: { count: number; done: number; children: ReactNode }) {
+  const gap = count > 1 ? 8.8 : 0
+  return <Disc arcs={Array.from({ length: count }, (_, i) => ({ tone: i < done ? 'lime' : i === done ? 'orange' : undefined, from: (i * 100) / count + gap / 2, length: 100 / count - gap }))}>{children}</Disc>
+}
+
+export type Side = { plan: Plan['id']; plates: { done: number; of: number }[] }
+
+/** Sztanga: talerz to ćwiczenie, każda jego część to seria. Pierwsze ćwiczenie jest najbliżej środka. */
+export function Barbell({ left, right }: { left: Side; right: Side }) {
+  const side = ({ plan, plates }: Side, mirror?: boolean) => (
+    <g className={`plan-${plan}`} transform={mirror ? 'matrix(-1 0 0 1 320 0)' : undefined}>
+      <rect className="bar" x="182" y="37" width="7" height="22" rx="3" />
+      {plates.map(({ done, of }, i) => {
+        const x = 192 + i * 15.5, height = 92 - i * 8, bottom = 48 + height / 2, filled = (height * done) / of
+        return (
+          <g key={i}>
+            <rect x={x} width="14" y={bottom - height} height={height} rx="4.5" />
+            {done > 0 && <rect className="on" x={x} width="14" y={bottom - filled} height={filled} rx="4.5" />}
+            {Array.from({ length: of - 1 }, (_, n) => <path key={n} d={`M${x} ${bottom - (height * (n + 1)) / of}h14`} />)}
+          </g>
+        )
+      })}
+    </g>
+  )
+  return (
+    <svg className="barbell" viewBox="0 0 320 96" aria-hidden="true">
+      <rect className="bar" x="2" y="45" width="316" height="6" rx="3" />
+      {side(left, true)}
+      {side(right)}
+    </svg>
+  )
+}
+
+/** Ostatnie wartości jako słupki bez osi: sam kierunek zmian, liczba stoi obok. */
+export function Spark({ values }: { values: number[] }) {
+  const shown = values.slice(-12)
+  const [low, high] = [Math.min(...shown), Math.max(...shown)]
+  return <div className="spark" aria-hidden="true">{shown.map((v, i) => <i key={i} style={{ height: `${high === low ? 100 : 25 + (75 * (v - low)) / (high - low)}%` }} />)}</div>
 }

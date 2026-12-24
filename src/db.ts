@@ -15,9 +15,9 @@ export type Workout = {
   workStart?: number // seria trwa od…
   restUntil?: number // przerwa trwa do…; przed pierwszą serią to rozgrzewka
   restTotal?: number // sekundy
-  draft?: Draft // wpisane, jeszcze niezaliczone liczby bieżącej serii
+  drafts?: Record<string, Draft> // wpisane, jeszcze niezaliczone liczby serii: kod.numer.ćwiczenie
 }
-export type Draft = { key: string; kg: string; reps: number; rir: number; warmup: boolean }
+export type Draft = { kg: string; reps: number; rir: number; warmup: boolean }
 export type Logged = SetLog & { id?: number; item: string; number: number; rir?: number }
 export type Settings = {
   phase?: 'redukcja' | 'masa'
@@ -91,12 +91,14 @@ export async function createWorkout(workout: Workout) {
 }
 
 // Zmiany scalają się z zapisanym treningiem, więc szybkie zapisy po sobie nie kasują się nawzajem.
-async function write(id: string, patch: Partial<Workout>, setChange?: { add: Logged } | { remove: number }) {
+type Patch = Partial<Workout> | ((current: Workout) => Partial<Workout>)
+async function write(id: string, patch: Patch, setChange?: { add: Logged } | { remove: number }) {
   const tx = (await db()).transaction(['sets', 'workouts'], 'readwrite')
   const workouts = tx.objectStore('workouts')
   if (setChange && 'add' in setChange) await tx.objectStore('sets').add(setChange.add)
   if (setChange && 'remove' in setChange) await tx.objectStore('sets').delete(setChange.remove)
-  await workouts.put({ ...(await workouts.get(id)), ...patch })
+  const current: Workout = await workouts.get(id)
+  await workouts.put({ ...current, ...(typeof patch === 'function' ? patch(current) : patch) })
   await tx.done
 }
 
@@ -118,6 +120,6 @@ export async function deleteSet(id: number) {
   await (await db()).delete('sets', id)
 }
 
-export const updateWorkout = (id: string, patch: Partial<Workout>) => write(id, patch)
-export const addSet = (set: Logged, patch: Partial<Workout>) => write(set.workout, patch, { add: set })
+export const updateWorkout = (id: string, patch: Patch) => write(id, patch)
+export const addSet = (set: Logged, patch: Patch) => write(set.workout, patch, { add: set })
 export const removeSet = (setId: number, workout: string, patch: Partial<Workout>) => write(workout, patch, { remove: setId })

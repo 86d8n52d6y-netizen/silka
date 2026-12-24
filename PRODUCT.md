@@ -46,4 +46,4 @@ Nazwa robocza „Siłka”. Teksty krótkie, po polsku, w drugiej osobie.
 
 ## Accessibility & Inclusion
 
-Cele dotyku min. 44 pt, obsługa jedną ręką, wygląd zawsze ciemny z dwoma motywami do wyboru (Granat, Czarny z żółtym), respektowane ograniczenie ruchu i zwiększony kontrast, sprawdzany duży tekst.
+Cele dotyku min. 44 pt, obsługa jedną ręką, wygląd zawsze ciemny, jeden zestaw kolorów, respektowane ograniczenie ruchu i zwiększony kontrast, sprawdzany duży tekst.
