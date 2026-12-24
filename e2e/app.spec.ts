@@ -67,6 +67,7 @@ const savedDraft = (page: Page) =>
 const doSet = async (page: Page) => {
   await tap(page, 'Zaczynam serię')
   await tap(page, 'Seria zrobiona')
+  await expect(button(page, 'Seria zrobiona')).toBeHidden() // zapis się skończył
 }
 
 test('start: Trening A, plan do wglądu', async ({ page }) => {
@@ -455,6 +456,7 @@ test('wolny zapis: ponowne tapnięcie nie dubluje serii, a „Zakończ trening�
   await start(page, 'Zacznij Trening A')
   await kgField(page).fill('50')
   await tap(page, 'Zaczynam serię')
+  await expect(button(page, 'Seria zrobiona')).toBeVisible() // początek serii już zapisany
   // drugie tapnięcie już po blokadzie 0,6 s, ale jeszcze przed końcem zapisu
   await page.evaluate(() => {
     const seria = document.querySelector<HTMLElement>('.dock .main')!, now = Date.now
@@ -472,6 +474,7 @@ test('wolny zapis: ponowne tapnięcie nie dubluje serii, a „Zakończ trening�
   await start(page, 'Zacznij Trening B')
   await kgField(page).fill('60')
   await tap(page, 'Zaczynam serię')
+  await expect(button(page, 'Seria zrobiona')).toBeVisible()
   await tap(page, 'Zakończ trening')
   await page.evaluate(() => {
     document.querySelector<HTMLElement>('.dock .main')!.click()
@@ -1198,6 +1201,7 @@ test('podwójne tapnięcia: jeden trening, bez przypadkowej serii, bez zamknięc
     await expect(main(page)).toHaveText('Zaczynam serię')
   }
   await tap(page, 'Zaczynam serię')
+  await expect(main(page)).toHaveText('Seria zrobiona')
   await main(page).click() // ostatnia „Seria zrobiona”
   await expect(main(page)).toHaveText('Zakończ trening')
   await main(page).click()
