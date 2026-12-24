@@ -102,14 +102,9 @@ details.tile[open] { padding-bottom: 1.1rem; }
 .barbell path { stroke: var(--tile); stroke-width: 1.6; }
 .stat { color: var(--ink); font-weight: 400; text-align: left; }
 .stat > * { display: block; }
-.stat .name { font-size: 1.1rem; font-weight: 700; line-height: 1.2; }
 .stat .muted { font-size: .85rem; }
 .stat b { font: 600 1.8rem/1.25 var(--num); color: var(--c); }
 .stat b small { font-size: 1rem; }
-.stat:has(.name) { display: flex; flex-direction: column; }
-.spark { display: flex !important; align-items: end; gap: 4px; height: 3rem; margin-top: auto; padding-top: .5rem; }
-.spark i { flex: 1; border-radius: 4px; background: var(--c); opacity: .4; }
-.spark i:last-child { opacity: 1; }
 
 /* liczby w kolorze swojej miary; przy dużym tekście schodzą do nowego wiersza */
 .figures { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; }

@@ -106,10 +106,3 @@ export function Barbell({ left, right }: { left: Side; right: Side }) {
     </svg>
   )
 }
-
-/** Ostatnie wartości jako słupki bez osi: sam kierunek zmian, liczba stoi obok. */
-export function Spark({ values }: { values: number[] }) {
-  const shown = values.slice(-12)
-  const [low, high] = [Math.min(...shown), Math.max(...shown)]
-  return <div className="spark" aria-hidden="true">{shown.map((v, i) => <i key={i} style={{ height: `${high === low ? 100 : 25 + (75 * (v - low)) / (high - low)}%` }} />)}</div>
-}
