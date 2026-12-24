@@ -127,9 +127,9 @@ Czas liczony od znacznika zegara, więc nie gubi się po uśpieniu ekranu.
 
 `Barbell`: talerz to ćwiczenie, każda jego część to seria. Na starcie lewa strona to pierwszy trening tygodnia, prawa drugi; w podsumowaniu obie strony to ten sam trening. Zastąpiła trzy pierścienie jeden w drugim (prośba użytkownika 2026-12-24).
 
-### Dni tygodnia
+### Kalendarz
 
-`.days` w „Ten tydzień”: siedem przycisków od poniedziałku, dziś na jaśniejszym tle. Kółko z literą to trening, z ikoną bieg albo boks; wypełnione = zrobione, sama obwódka = zaplanowane. Tapnięcie dnia otwiera dopisywanie pod spodem. Dni nie są osobnym kaflem, bo użytkownik nie chce powtórzeń na starcie (2026-12-24).
+Osobny kafel `.month` na ekranie Trening, pod „Ten tydzień”: cały miesiąc od poniedziałku, strzałki zmieniają miesiąc, dziś na jaśniejszym tle. Kółko z literą to trening, z ikoną bieg albo boks; wypełnione = zrobione, sama obwódka = zaplanowane. Tapnięcie dnia otwiera pod spodem jego treningi i dopisywanie biegu lub boksu. Forma kalendarza na prośbę użytkownika (2026-12-24).
 
 ### Kafle serii i poprawka
 

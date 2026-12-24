@@ -307,6 +307,12 @@ describe('36. bieg i boks: zasady tygodnia z PDF', () => {
     expect(L.weekDates(at(7, 23))).toEqual([1, 2, 3, 4, 5, 6, 7].map(d))
     expect(L.weekDates(at(28, 23))).toEqual([22, 23, 24, 25, 26, 27, 28].map(d)) // 28.03.2027: zmiana czasu
   })
+  test('kalendarz: puste miejsca przed pierwszym dniem, długość miesiąca, przełom roku', () => {
+    expect(L.monthDates(at(1))).toMatchObject({ empty: 0, dates: { length: 31, 0: '2027-03-01', 30: '2027-03-31' } }) // poniedziałek
+    expect(L.monthDates(at(31), -1)).toMatchObject({ empty: 0, dates: { length: 28, 27: '2027-02-28' } }) // 31 marca minus miesiąc to luty
+    expect(L.monthDates(at(31), 1)).toMatchObject({ empty: 3, dates: { length: 30 } }) // 1 kwietnia: czwartek
+    expect(L.monthDates(at(1), -3)).toMatchObject({ empty: 1, dates: { length: 31, 0: '2026-12-01' } })
+  })
   test('ciężki bieg: ostrzeżenie w dniu treningu i dzień po, dwa dni po już nie; spokojny wolno', () => {
     const rules = (a: L.Activity) => L.weekRules([a], [train(2, 'B')], at(2)).length
     expect([run(2, 14, true), run(3, 14, true), run(4, 14, true), run(3, 8)].map(rules)).toEqual([1, 1, 0, 0])

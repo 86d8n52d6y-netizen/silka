@@ -581,18 +581,18 @@ test('baza sprzed biegu i boksu rozszerza się bez utraty danych', async ({ page
   expect((await savedSets(page)).map((s) => s.kg)).toEqual([90])
   expect(await stored(page, 'weighings')).toEqual([{ date: '2027-02-01', kg: 80 }])
   await tap(page, 'Dodaj bieg lub boks')
-  await tap(page, 'Boks')
+  await tap(page, 'Dodaj boks')
   await expect.poll(() => stored(page, 'activities')).toEqual([{ id: 1, date: '2027-03-01', kind: 'boks' }])
   await open(page, 'Ustawienia')
   await expect(page.getByText('Jeszcze nie było kopii.')).toBeHidden() // ustawienia zostały
 })
 
-test('mój tydzień: bieg i boks, zasady z planu, usuwanie i kopia', async ({ page }) => {
+test('kalendarz: siłownia, bieg i boks, zasady z planu, usuwanie i kopia', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: undefined })) // w teście pobieramy plik
-  const day = (name: string) => page.getByRole('group', { name: 'Dni tygodnia' }).getByRole('button', { name })
+  const day = (name: string) => page.getByRole('group', { name: 'Dni miesiąca' }).getByRole('button', { name: new RegExp(`^${name}`) })
   const form = page.getByRole('form', { name: 'Bieg i boks' })
   const addRun = async (km: string, hard = false) => {
-    await tap(page, 'Bieg')
+    await tap(page, 'Dodaj bieg')
     if (hard) await tap(page, 'Długi lub szybki')
     await page.getByLabel('Kilometry').fill(km)
     await tap(page, 'Zapisz bieg')
@@ -606,7 +606,7 @@ test('mój tydzień: bieg i boks, zasady z planu, usuwanie i kopia', async ({ pa
 
   // bez kilometrów się nie zapisze
   await day('3 marca').click()
-  await tap(page, 'Bieg')
+  await tap(page, 'Dodaj bieg')
   await tap(page, 'Zapisz bieg')
   await expect(page.getByRole('alert')).toHaveText('Wpisz liczbę kilometrów.')
   await checkScreen(page)
@@ -619,7 +619,7 @@ test('mój tydzień: bieg i boks, zasady z planu, usuwanie i kopia', async ({ pa
   await addRun('14', true)
   await expect(page.getByText(/Bieg 2 marca jest za blisko siłowni/)).toBeVisible()
   await day('2 marca').click()
-  await button(page, 'Boks').dblclick() // drugie szybkie tapnięcie nic nie dodaje
+  await button(page, 'Dodaj boks').dblclick() // drugie szybkie tapnięcie nic nie dodaje
   await expect(page.getByText('Boks najwcześniej 2 marca o 18:00, czyli 24 h po Treningu A.')).toBeVisible()
   await day('6 marca').click()
   await addRun('8')
@@ -650,11 +650,14 @@ test('mój tydzień: bieg i boks, zasady z planu, usuwanie i kopia', async ({ pa
 
 test('bieg z niedzieli wpisany w poniedziałek ostrzega przed siłownią', async ({ page }) => {
   await tap(page, 'Dodaj bieg lub boks')
-  await page.getByLabel('Dzień', { exact: true }).fill('2027-02-28')
-  await tap(page, 'Bieg')
+  await tap(page, 'Poprzedni miesiąc') // zamyka dzisiejszy dzień
+  await expect(page.getByRole('heading', { name: 'luty 2027' })).toBeVisible()
+  await page.getByRole('button', { name: /^28 lutego/ }).click()
+  await tap(page, 'Dodaj bieg')
   await tap(page, 'Długi lub szybki')
   await page.getByLabel('Kilometry').fill('14')
   await tap(page, 'Zapisz bieg')
+  await expect(page.getByRole('button', { name: /^28 lutego, Bieg długi lub szybki, 14/ })).toBeVisible()
   await expect(page.getByText('Wczoraj był długi lub szybki bieg. Plan: siłownia najwcześniej jutro.')).toBeVisible()
   await expect(page.getByText(/z maks. 30 km/)).toBeHidden() // to poprzedni tydzień
   await page.clock.fastForward('24:00:00')
@@ -1256,7 +1259,7 @@ for (const [size, content] of Object.entries(TEXT)) {
     await open(page, 'Trening')
     await tap(page, 'Dodaj bieg lub boks')
     await look('dzień')
-    await tap(page, 'Bieg')
+    await tap(page, 'Dodaj bieg')
     await look('bieg')
     await tap(page, 'Zamknij')
     await page.getByText('Serie na mięśnie w tym tygodniu').click()

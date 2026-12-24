@@ -110,16 +110,25 @@ details.tile[open] { padding-bottom: 1.1rem; }
 .stat b { font: 600 1.8rem/1.25 var(--num); color: var(--c); }
 .stat b small { font-size: 1rem; }
 
-/* tydzień: dni wychodzą poza margines kafla, żeby każdy miał 44 px szerokości */
-.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); margin: 1rem -.6rem 0; }
-.days button { position: relative; display: flex; flex-direction: column; align-items: center; gap: .3rem; min-width: 0; min-height: 4.6rem; padding: .5rem 0; border-radius: 1rem; background: none; color: var(--muted); font-size: .85rem; font-weight: 400; }
-.days [aria-current] { background: var(--raised); color: var(--ink); font-weight: 700; }
-.days [aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
-.days .letter { width: 1.7rem; height: 1.7rem; font-size: .8rem; color: #fff; }
-.letter.bieg, .letter.boks { background: var(--c); color: #000; }
-.letter.later { background: none; box-shadow: inset 0 0 0 2px var(--c); color: var(--c); }
+/* kalendarz: dni wychodzą poza margines kafla, żeby każdy miał 44 px szerokości */
+.turn { display: flex; align-items: center; justify-content: space-between; }
+.turn .round { flex: none; margin: 0; }
+.turn h2 { text-align: center; }
+.turn h2::first-letter { text-transform: uppercase; }
+.month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: .15rem; margin: .5rem -.7rem 0; text-align: center; }
+.month > span { padding-bottom: .25rem; font-size: .8rem; color: var(--muted); }
+.month button { position: relative; min-width: 0; min-height: 44px; padding: .3rem 0; display: flex; flex-direction: column; align-items: center; gap: .2rem; border-radius: .9rem; background: none; color: var(--ink); font-size: .85rem; font-weight: 400; }
+.month [aria-current] { background: var(--raised); font-weight: 800; }
+.month [aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.marks { align-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
+.month .letter { width: 1.35rem; height: 1.35rem; font-size: .75rem; color: #fff; }
+.month .letter:only-child { width: min(1.75rem, 100% - 4px); height: auto; aspect-ratio: 1; font-size: .9rem; }
+.letter.bieg, .letter.boks, .month .letter:is(.bieg, .boks) { background: var(--c); color: #000; }
+.month .letter.later { background: none; box-shadow: inset 0 0 0 2px var(--c); color: var(--c); }
 .letter .icon { width: 65%; height: 65%; }
-.days + .figures, .days + .warn, .day { margin-top: .75rem; }
+.figures + .figures, .month + .warn, .day { margin-top: .75rem; }
+.day { scroll-margin-bottom: calc(7rem + var(--bottom)); }
+.day h2::first-letter { text-transform: uppercase; }
 .day .pair button { display: flex; align-items: center; justify-content: center; gap: .4rem; background: color-mix(in srgb, var(--c) 24%, var(--tile)); color: var(--c); }
 .day :is(.segments, .segments + .swap) { margin-top: .75rem; }
 .bars li { display: grid; grid-template-columns: 1fr auto; gap: .3rem .75rem; margin-top: .7rem; }

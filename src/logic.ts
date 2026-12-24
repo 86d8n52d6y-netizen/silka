@@ -1,5 +1,5 @@
 // Obliczenia z zasad PDF. Nic tu nie jest zapisywane: wszystko liczy się z serii i ważeń przy każdym użyciu.
-import { dayText, kgText } from './format'
+import { dayText, isoDate, kgText } from './format'
 import { exercises, LIMIT, type Muscle, type Plan, type PlanItem } from './plan'
 
 export type SetLog = { workout: string; exercise: string; kg: number; reps: number; time: number; warmup?: boolean }
@@ -121,6 +121,13 @@ export const KM_MAX = 30 // „30 km to sufit, nie punkt wyjścia”
 export function weekDates(now: number): string[] {
   const monday = weekOf(dayOf(now)) * 7 - 3
   return Array.from({ length: 7 }, (_, i) => new Date((monday + i) * DAY).toISOString().slice(0, 10))
+}
+
+/** Miesiąc przesunięty o `shift`: jego daty i liczba pustych miejsc przed pierwszym dniem (tydzień od poniedziałku). */
+export function monthDates(now: number, shift = 0) {
+  const d = new Date(now), first = new Date(d.getFullYear(), d.getMonth() + shift, 1)
+  const days = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
+  return { empty: (first.getDay() + 6) % 7, dates: Array.from({ length: days }, (_, i) => isoDate(new Date(first.getFullYear(), first.getMonth(), i + 1).getTime())) }
 }
 
 type Session = { plan: Plan['id']; start: number; end?: number }

@@ -76,7 +76,7 @@
   - [x] Start bez kafli ćwiczenia i wagi, bo powtarzały zakładki z menu (prośba 2026-12-24)
   - [x] Nowa wersja włącza się sama po powrocie do aplikacji, nigdy w treningu (2026-12-24)
   - [x] Publikacja obu zmian (2026-12-24, PR #22), opublikowana aplikacja sprawdzona
-  - [x] Mój tydzień: dni od poniedziałku, bieg i boks dodawane tapnięciem, ostrzeżenia z PDF, serie na mięśnie z celem (zgoda 2026-12-24)
+  - [x] Mój tydzień: kalendarz miesiąca z siłownią, biegiem i boksem (na prośbę użytkownika), dopisywanie tapnięciem dnia, ostrzeżenia z PDF, serie na mięśnie z celem (zgoda 2026-12-24)
   - [ ] Kopia danych na telefonie, akceptacja i scalenie „Mojego tygodnia”
 - [ ] E9 Pełen test aplikacji, przebieg końcowy i lista na iPhonie
 
@@ -129,4 +129,4 @@
 | 2026-12-23 | E8 | Raz w tygodniu po treningu samo otwiera się okno zapisu kopii |
 | 2026-12-24 | E8 | Rozgrzewka jest częścią treningu: rusza sama po „Zacznij Trening” i liczy się do jego czasu |
 | 2026-12-24 | E8 | Nowy wygląd „Pierścienie”: menu na dole, sztanga tygodnia, poprawianie serii przez kafle |
-| 2026-12-24 | E8 | „Mój tydzień”: bieg i boks w „Ten tydzień”, ostrzeżenia z zasad PDF, serie na mięśnie przeniesione z Historii |
+| 2026-12-24 | E8 | „Mój tydzień”: kalendarz z siłownią, biegiem i boksem, ostrzeżenia z zasad PDF, serie na mięśnie przeniesione z Historii |
