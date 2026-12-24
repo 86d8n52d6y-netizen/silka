@@ -17,6 +17,8 @@ colors:
   czas: "#ffd60a"
   ciezar: "#ff9a3d"
   waga: "#63bdff"
+  bieg: "#ff7ab2"
+  boks: "#b69cff"
   uwaga: "#ffb340"
   trening-a: "#ff6b4d"
   trening-b: "#5aa2ff"
@@ -90,7 +92,7 @@ Czarny ekran, duże zaokrąglone kafle i mocne kolory, z których każdy coś zn
 
 ## Colors
 
-- **Miary**: serie limonkowe, objętość turkusowa, czas żółty, ciężar i 1RM pomarańczowe, waga błękitna.
+- **Miary**: serie limonkowe, objętość turkusowa, czas żółty, ciężar i 1RM pomarańczowe, waga błękitna, bieg różowy, boks fioletowy.
 - **Treningi**: A czerwono-pomarańczowy, B niebieski, awaryjny zielony. Ten sam kolor ma kafel startu, talerze na sztandze i litera w Historii.
 - **Akcent** (limonkowy): przyciski, wybrana zakładka, wybrana opcja, ocena „lepiej” i „utrzymane”. Mniej powtórzeń jest przygaszone, ostrzega dopiero spadek ciężaru.
 - **Stany treningu**: rozgrzewka żółta, seria pomarańczowa, przerwa turkusowa.
@@ -124,6 +126,10 @@ Czas liczony od znacznika zegara, więc nie gubi się po uśpieniu ekranu.
 ### Sztanga
 
 `Barbell`: talerz to ćwiczenie, każda jego część to seria. Na starcie lewa strona to pierwszy trening tygodnia, prawa drugi; w podsumowaniu obie strony to ten sam trening. Zastąpiła trzy pierścienie jeden w drugim (prośba użytkownika 2026-12-24).
+
+### Kalendarz
+
+Osobny kafel `.month` na ekranie Trening, pod „Ten tydzień”: cały miesiąc od poniedziałku, strzałki zmieniają miesiąc, dziś na jaśniejszym tle. Kółko z literą to trening, z ikoną bieg albo boks; wypełnione = zrobione, sama obwódka = zaplanowane. Tapnięcie dnia otwiera pod spodem jego treningi i dopisywanie biegu lub boksu. Forma kalendarza na prośbę użytkownika (2026-12-24).
 
 ### Kafle serii i poprawka
 

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Chart, { type Point } from './Chart'
 import { deleteSet, deleteWorkout, updateSet, type Data, type Logged, type Workout } from './db'
-import { bodyweight, daysAgo, exerciseStats, monthChange, record, sessionSummary, weeklyVolume } from './logic'
+import { bodyweight, daysAgo, exerciseStats, monthChange, record, sessionSummary } from './logic'
 import { exercises, plans } from './plan'
 import { dayText, kgText, parseKg } from './format'
 import { Pic } from './Pic'
@@ -71,7 +71,6 @@ export default function History({ data, run }: Props) {
   const exercise = chosen && done.includes(chosen) ? chosen : done[0]
   const now = useNow()
   const byWorkout = Map.groupBy(data.sets, (s) => s.workout)
-  const volume = Object.entries(weeklyVolume(data.sets, now))
   const best = exercise ? record(data.sets, exercise) : undefined
 
   return (
@@ -88,12 +87,6 @@ export default function History({ data, run }: Props) {
           <Progress key={exercise} sets={data.sets} exercise={exercise} now={now} />
           {best && <p>Rekord: <b>{kgText(best.kg)} kg × {best.reps}</b>, {dayText(best.time)}</p>}
         </section>
-      )}
-      {volume.length > 0 && (
-        <details className="tile">
-          <summary>Serie w tym tygodniu na mięśnie</summary>
-          <ul>{volume.map(([muscle, n]) => <li key={muscle}>{muscle}: <b>{kgText(n)}</b></li>)}</ul>
-        </details>
       )}
       {data.workouts.filter((w) => w.end).reverse().map((w) => <WorkoutRow key={w.id} workout={w} sets={byWorkout.get(w.id) ?? []} data={data} run={run} />)}
     </Screen>

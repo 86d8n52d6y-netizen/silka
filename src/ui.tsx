@@ -6,6 +6,7 @@ export function ConfirmButton({ children, confirm, onConfirm }: { children: Reac
   const [asking, setAsking] = useState(false)
   return (
     <button
+      type="button"
       onClick={() => {
         if (asking) {
           setAsking(false)
@@ -30,8 +31,8 @@ export function Screen({ title, children }: { title: string; children: ReactNode
 }
 
 /** Każda miara ma w całej aplikacji jeden kolor (klasy w index.css). */
-export type Tone = 'lime' | 'cyan' | 'yellow' | 'orange' | 'blue'
-const TONES: Record<string, Tone> = { czas: 'yellow', objętość: 'cyan', serie: 'lime' }
+export type Tone = 'lime' | 'cyan' | 'yellow' | 'orange' | 'blue' | 'bieg' | 'boks'
+const TONES: Record<string, Tone> = { czas: 'yellow', objętość: 'cyan', serie: 'lime', bieg: 'bieg', boks: 'boks' }
 
 /** Kilka liczb: wartość w kolorze swojej miary i opis. */
 export function Figures({ items }: { items: [label: string, value: number | string, unit?: string][] }) {

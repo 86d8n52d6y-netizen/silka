@@ -2,7 +2,7 @@
 :root {
   color-scheme: dark;
   --bg: #000; --ink: #fff; --muted: #a5a5ad; --tile: #1c1c1f; --raised: #2b2b2f; --rule: #37373c;
-  --lime: #c6f432; --cyan: #4fe3e3; --yellow: #ffd60a; --orange: #ff9a3d; --blue: #63bdff; --warn: #ffb340;
+  --lime: #c6f432; --cyan: #4fe3e3; --yellow: #ffd60a; --orange: #ff9a3d; --blue: #63bdff; --pink: #ff7ab2; --violet: #b69cff; --warn: #ffb340;
   --accent: var(--lime); --on-accent: #0c1000; --dim: #33401a; --now: #3a4512;
   --glass: rgb(40 40 44 / .88); --edge: rgb(255 255 255 / .16);
   --num: ui-rounded, system-ui, -apple-system, sans-serif;
@@ -13,6 +13,8 @@
 .yellow { --c: var(--yellow); }
 .orange { --c: var(--orange); }
 .blue { --c: var(--blue); }
+.bieg { --c: var(--pink); }
+.boks { --c: var(--violet); }
 /* każdy trening ma swój kolor: kafel startu, talerze na sztandze, litera w Historii */
 .plan-A { --deep: linear-gradient(100deg, #5e0d16, #b02a1c 60%, #bd4a1a); --c: #ff6b4d; --letter: #b72c1d; }
 .plan-B { --deep: linear-gradient(100deg, #0d2466, #1c5fd0); --c: #5aa2ff; --letter: #1c5fd0; }
@@ -50,6 +52,8 @@ select { appearance: none; padding-right: 2rem; background-image: linear-gradien
 .ok { color: var(--lime); }
 .warn, .error { color: var(--warn); font-weight: 600; }
 .error { padding: .5rem 1.25rem; }
+/* tylko dla czytnika ekranu */
+.heard { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .fine { font-size: .85rem; margin-top: .6rem; }
 .pic { flex: none; width: 2.6rem; height: 2.6rem; fill: none; stroke: currentColor; stroke-width: 5.5; stroke-linecap: round; stroke-linejoin: round; }
 .pic .f { fill: currentColor; stroke: none; }
@@ -105,6 +109,31 @@ details.tile[open] { padding-bottom: 1.1rem; }
 .stat .muted { font-size: .85rem; }
 .stat b { font: 600 1.8rem/1.25 var(--num); color: var(--c); }
 .stat b small { font-size: 1rem; }
+
+/* kalendarz: dni wychodzą poza margines kafla, żeby każdy miał 44 px szerokości */
+.turn { display: flex; align-items: center; justify-content: space-between; }
+.turn .round { flex: none; margin: 0; }
+.turn h2 { text-align: center; }
+.turn h2::first-letter { text-transform: uppercase; }
+.month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); row-gap: .15rem; margin: .5rem -.7rem 0; text-align: center; }
+.month > span { padding-bottom: .25rem; font-size: .8rem; color: var(--muted); }
+.month button { position: relative; min-width: 0; min-height: 44px; padding: .3rem 0; display: flex; flex-direction: column; align-items: center; gap: .2rem; border-radius: .9rem; background: none; color: var(--ink); font-size: .85rem; font-weight: 400; }
+.month [aria-current] { background: var(--raised); font-weight: 800; }
+.month [aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.marks { align-self: stretch; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
+.month .letter { width: 1.35rem; height: 1.35rem; font-size: .75rem; color: #fff; }
+.month .letter:only-child { width: min(1.75rem, 100% - 4px); height: auto; aspect-ratio: 1; font-size: .9rem; }
+.letter.bieg, .letter.boks, .month .letter:is(.bieg, .boks) { background: var(--c); color: #000; }
+.month .letter.later { background: none; box-shadow: inset 0 0 0 2px var(--c); color: var(--c); }
+.letter .icon { width: 65%; height: 65%; }
+.figures + .figures, .month + .warn, .day { margin-top: .75rem; }
+.day { scroll-margin-bottom: calc(7rem + var(--bottom)); }
+.day h2::first-letter { text-transform: uppercase; }
+.day .pair button { display: flex; align-items: center; justify-content: center; gap: .4rem; background: color-mix(in srgb, var(--c) 24%, var(--tile)); color: var(--c); }
+.day :is(.segments, .segments + .swap) { margin-top: .75rem; }
+.bars li { display: grid; grid-template-columns: 1fr auto; gap: .3rem .75rem; margin-top: .7rem; }
+.bars li > i { grid-column: 1 / -1; height: .5rem; border-radius: .25rem; background: var(--raised); overflow: hidden; }
+.bars li > i > i { display: block; height: 100%; border-radius: inherit; background: var(--lime); }
 
 /* liczby w kolorze swojej miary; przy dużym tekście schodzą do nowego wiersza */
 .figures { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; }
