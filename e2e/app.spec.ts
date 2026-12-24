@@ -385,6 +385,32 @@ test('ostrzeżenie, gdy od treningu A minęło mniej niż 48 h', async ({ page }
   await expect(page.getByText(/mniej niż 48 h temu/)).toBeHidden()
 })
 
+test('nowa wersja włącza się sama na ekranie startu, ale nie w treningu ani na innych ekranach', async ({ page }) => {
+  await page.evaluate(() => navigator.serviceWorker.ready)
+  await page.reload() // od teraz stroną steruje zapisana wersja
+  await expect(next(page)).toBeVisible()
+  await page.evaluate(() => { document.title = 'stara' })
+  const comeBack = () => page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')) })
+  const stays = async () => { await comeBack(); await page.waitForTimeout(500); await expect(page).toHaveTitle('stara') }
+
+  await stays() // nie ma nowej wersji
+  await start(page, 'Zacznij Trening A')
+  await page.evaluate(() => { navigator.serviceWorker.dispatchEvent(new Event('controllerchange')) }) // nowa wersja pobrana
+  await stays()
+  await kgField(page).fill('40')
+  await doSet(page)
+  await tap(page, 'Pomiń przerwę')
+  await stays()
+  await finish(page)
+  await open(page, 'Waga')
+  await stays()
+  await open(page, 'Trening')
+  await expect(page).toHaveTitle('stara') // samo przejście nie wystarcza, dopiero powrót do aplikacji
+  await comeBack()
+  await expect(page).toHaveTitle('Siłka')
+  await expect(page.getByText(/Ostatnio: Trening A/)).toBeVisible()
+})
+
 test('działa bez internetu', async ({ page, context, browserName }) => {
   test.skip(browserName === 'webkit', 'Playwright WebKit nie obsługuje przeładowania offline; sprawdzane na iPhonie')
   await page.evaluate(() => navigator.serviceWorker.ready)

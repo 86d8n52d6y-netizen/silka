@@ -64,7 +64,8 @@ function Progress({ sets, exercise, now }: { sets: Logged[]; exercise: string; n
   )
 }
 
-export default function History({ data, run, chosen, onChoose }: Props & { chosen?: string; onChoose: (exercise: string) => void }) {
+export default function History({ data, run }: Props) {
+  const [chosen, setChosen] = useState<string>()
   // ćwiczenia z historią, ostatnio robione na początku
   const done = [...new Set(data.sets.filter((s) => !s.warmup).sort((a, b) => b.time - a.time).map((s) => s.exercise))]
   const exercise = chosen && done.includes(chosen) ? chosen : done[0]
@@ -78,7 +79,7 @@ export default function History({ data, run, chosen, onChoose }: Props & { chose
       {!data.workouts.some((w) => w.end) && <p className="muted">Tu pojawią się Twoje treningi i wykresy po pierwszej zapisanej serii.</p>}
       {exercise && (
         <div className="circles" role="group" aria-label="Ćwiczenie">
-          {done.map((id) => <button key={id} aria-pressed={id === exercise} onClick={() => onChoose(id)}><Pic exercise={id} /><span>{exercises[id].name}</span></button>)}
+          {done.map((id) => <button key={id} aria-pressed={id === exercise} onClick={() => setChosen(id)}><Pic exercise={id} /><span>{exercises[id].name}</span></button>)}
         </div>
       )}
       {exercise && (

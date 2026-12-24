@@ -73,6 +73,9 @@
   - [x] Kafle serii do tapnięcia: poprawka kg i powtórzeń także w zapisanej serii (prośba 2026-12-24)
   - [x] Sztanga zamiast wykresu kołowego w „Ten tydzień” i w podsumowaniu (prośba 2026-12-24)
   - [x] Akceptacja i scalenie nowego wyglądu (2026-12-24, PR #21), opublikowana aplikacja sprawdzona
+  - [x] Start bez kafli ćwiczenia i wagi, bo powtarzały zakładki z menu (prośba 2026-12-24)
+  - [x] Nowa wersja włącza się sama po powrocie do aplikacji, nigdy w treningu (2026-12-24)
+  - [ ] Publikacja obu zmian
   - [ ] Mój tydzień: siłownia, bieg, boks
 - [ ] E9 Pełen test aplikacji, przebieg końcowy i lista na iPhonie
 

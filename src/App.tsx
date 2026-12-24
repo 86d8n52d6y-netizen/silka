@@ -7,6 +7,7 @@ import { applyCustom, applyNames, applyPlans, applySteps } from './plan'
 import PlanEditor from './PlanEditor'
 import Settings from './Settings'
 import Weight from './Weight'
+import { useUpdate } from './useUpdate'
 import Workout from './Workout'
 
 const TABS = ['Trening', 'Historia', 'Waga', 'Plan'] as const
@@ -17,7 +18,6 @@ export default function App() {
   const [error, setError] = useState('')
   const [tab, setTab] = useState(0)
   const [menu, setMenu] = useState(false) // w treningu zakładki chowają się za przyciskiem
-  const [exercise, setExercise] = useState<string>() // ćwiczenie wybrane w Historii
   const saving = useRef<Promise<unknown>>(Promise.resolve())
   const pager = useRef<HTMLElement>(null)
   const current = useRef(0) // ekran, na którym mamy być
@@ -60,6 +60,8 @@ export default function App() {
   }
   const active = data?.workouts.find((w) => !w.end)
   const training = tab === 0 && !!active
+  // tylko ekran startu: na pozostałych może być coś wpisane i jeszcze niezapisane
+  useUpdate(tab === 0 && !active, useCallback(() => saving.current, []))
   const land = (index: number) => {
     current.current = index
     setTab(index)
@@ -75,9 +77,9 @@ export default function App() {
     if (index === 0) {
       return active
         ? <Workout key={active.id} workout={active} data={data} run={run} visible={tab === 0} />
-        : <Home data={data} run={run} onWeight={() => show(2)} onHistory={(id) => { setExercise(id); show(1) }} />
+        : <Home data={data} run={run} />
     }
-    if (index === 1) return <History data={data} run={run} chosen={exercise} onChoose={setExercise} />
+    if (index === 1) return <History data={data} run={run} />
     if (index === 2) return <Weight data={data} run={run} />
     if (index === SETTINGS) return <Settings data={data} run={run} />
     // zmiana planu w środku treningu pomieszałaby serie

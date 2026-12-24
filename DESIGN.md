@@ -141,7 +141,7 @@ Jeden element w trzech stanach: **Zaczynam serię** (limonkowy) → **Seria zrob
 
 - **Liczby** (`Figures`): wartość w kolorze miary nad opisem.
 - **Ocena** (`Trend`): strzałka albo znak równości i słowo lub procent.
-- **Wykres** (`Chart`): słupek to jeden trening albo tydzień, oś z liczbami, tapnięcie wybiera najbliższy. **Spark**: 12 ostatnich wartości bez osi, obok zawsze stoi liczba.
+- **Wykres** (`Chart`): słupek to jeden trening albo tydzień, oś z liczbami, tapnięcie wybiera najbliższy.
 
 ## Do's and Don'ts
 
