@@ -84,7 +84,7 @@
   - [x] Naprawione: po zerwaniu połączenia z bazą żaden zapis się nie udawał (wysoki)
   - [x] Naprawione: to samo ćwiczenie dwa razy w planie, gdy zapis trwa (niski); to samo ostrzeżenie o boksie dwa razy (niski)
   - [x] Praca bez internetu sprawdzana też w przeglądarce iPhone'a (wcześniej pomijana)
-  - [ ] Akceptacja raportu, scalenie poprawek
+  - [x] Akceptacja raportu, scalenie poprawek (2026-12-24, PR #24), opublikowana aplikacja sprawdzona
   - [ ] Lista na prawdziwym iPhonie: tryb samolotowy, ekran nie gaśnie, błysk po przerwie, obsługa kciukiem, kopia do Plików
 
 ## Środowisko
