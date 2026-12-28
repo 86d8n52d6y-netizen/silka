@@ -44,7 +44,7 @@ export default function Weight({ data, run }: Props) {
         <div className="choices"><button>Zapisz wagę</button></div>
         <p className="muted">Rano, 3–4 razy w tygodniu. W tym tygodniu: {thisWeek}.</p>
       </form>
-      <section className="tile blue" aria-label="Średnie tygodniowe">
+      <section className="tile tint blue" aria-label="Średnie tygodniowe">
         {averages.length === 0 ? (
           <p className="muted">Średnia tygodniowa pojawi się po 3 ważeniach w jednym tygodniu.</p>
         ) : (

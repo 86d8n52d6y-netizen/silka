@@ -35,8 +35,9 @@ export default function Calendar({ data, run, now }: { data: Data; run: Run; now
         {WEEKDAYS.map((name) => <span key={name} aria-hidden="true">{name}</span>)}
         {dates.map((date, i) => {
           const mine = workouts.get(date) ?? [], others = activities.get(date) ?? []
+          const color = mine.length ? `plan-${mine[0].plan}` : others[0]?.kind
           return (
-            <button key={date} style={i === 0 ? { gridColumnStart: empty + 1 } : undefined} aria-current={date === today ? 'date' : undefined} aria-expanded={date === picked} onClick={() => setPicked(date === picked ? undefined : date)}>
+            <button key={date} className={color && date <= today ? `done ${color}` : undefined} style={i === 0 ? { gridColumnStart: empty + 1 } : undefined} aria-current={date === today ? 'date' : undefined} aria-expanded={date === picked} onClick={() => setPicked(date === picked ? undefined : date)}>
               {i + 1}<span className="heard">{[dayText(time(date)).replace(/^\d+/, ''), ...mine.map(nameOf), ...others.map(text)].join(', ')}</span>
               <span className="marks" aria-hidden="true">
                 {mine.map((w) => <i key={w.id} className={`letter plan-${w.plan}`}>{letter(w)}</i>)}
