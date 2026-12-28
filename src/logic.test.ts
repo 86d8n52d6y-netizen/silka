@@ -339,3 +339,25 @@ describe('36. bieg i boks: zasady tygodnia z PDF', () => {
     expect(L.weekRules([run(2, 20), run(9, 20)], [], at(7))).toEqual([])
   })
 })
+
+describe('39. podsumowanie miesiąca', () => {
+  const time = (date: string) => new Date(`${date}T18:00`).getTime()
+  const train = (id: string, date: string, kg: number) => ({
+    workout: { id, plan: 'A' as const, start: time(date), end: time(date) + 1 },
+    sets: [8, 8].map((reps, i) => ({ workout: id, exercise: 'suwnica', kg, reps, time: time(date) + i })),
+  })
+  const all = [train('a', '2026-12-30', 50), train('b', '2026-12-31', 60), train('c', '2027-01-01', 55), train('d', '2027-01-31', 65)]
+  const weighings = [['2026-12-31', 90], ['2027-01-04', 80], ['2027-01-05', 81], ['2027-01-06', 82], ['2027-01-11', 70], ['2027-01-18', 79], ['2027-01-19', 80], ['2027-01-20', 79.5]].map(([date, kg]) => ({ date, kg }) as L.Weighing)
+  const activities: L.Activity[] = [{ date: '2026-12-31', kind: 'bieg', km: 9 }, { date: '2027-01-01', kind: 'bieg', km: 5.1 }, { date: '2027-01-31', kind: 'bieg', km: 4.2 }, { date: '2027-01-15', kind: 'boks' }]
+  const data = { workouts: all.map((x) => x.workout), sets: all.flatMap((x) => x.sets), activities, weighings }
+  const january = new Date(2027, 0, 15).getTime()
+  test('przełom roku: pierwszy i ostatni dzień miesiąca należą do niego, rekord liczy się wobec całej historii', () => {
+    // 55 kg po 60 kg to nie rekord, 65 kg już tak; waga: średnie tygodni 81 i 79,5, tydzień z jednym ważeniem odpada
+    expect(L.monthSummary(data, L.monthDates(january).dates)).toEqual({ workouts: 2, volume: 16 * 55 + 16 * 65, records: 1, km: 9.3, boks: 1, weight: -1.5 })
+    expect(L.monthSummary(data, L.monthDates(january, -1).dates)).toEqual({ workouts: 2, volume: 16 * 50 + 16 * 60, records: 1, km: 9, boks: 0, weight: undefined })
+  })
+  test('pusty miesiąc i dni, które dopiero będą', () => {
+    expect(L.monthSummary(data, L.monthDates(january, -2).dates)).toEqual({ workouts: 0, volume: 0, records: 0, km: 0, boks: 0, weight: undefined })
+    expect(L.monthSummary(data, L.monthDates(january).dates.filter((d) => d <= '2027-01-15'))).toMatchObject({ workouts: 1, km: 5.1, boks: 1, weight: undefined })
+  })
+})

@@ -25,6 +25,7 @@ const panel = (page: Page) => page.locator('.page:not([inert])') // ekran wybran
 /** Zakładki są na dole, w treningu za przyciskiem „Menu”; Ustawienia pod ikoną w rogu każdego innego ekranu. */
 const open = async (page: Page, name: string) => {
   const menu = panel(page).locator('.dock')
+  if (await button(page, 'Pokaż wszystko').count()) await button(page, 'Pokaż wszystko').click() // seria na pełnym ekranie nie ma menu
   if (await menu.count() && !(await page.getByRole('tab').count())) await button(page, 'Menu').click()
   if (name === 'Ustawienia') {
     if (!(await panel(page).getByRole('button', { name, exact: true }).count())) await page.getByRole('tab', { name: 'Historia' }).click()
@@ -46,7 +47,10 @@ const finish = async (page: Page) => {
   await tap(page, 'Tapnij jeszcze raz, aby zakończyć')
   await expect(next(page)).toBeVisible()
 }
+/** Kafle wchodzą z rozmycia i lekkiego pomniejszenia: kontrast i wymiary sprawdzamy, gdy już stoją. */
+const still = (page: Page) => page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))))
 const checkScreen = async (page: Page) => {
+  await still(page)
   expect((await new AxeBuilder({ page }).disableRules(['region']).analyze()).violations).toEqual([])
   expect(await panel(page).evaluate((el) => el.scrollWidth <= el.clientWidth && document.documentElement.scrollWidth <= innerWidth)).toBe(true)
 }
@@ -260,6 +264,7 @@ test('zamiennik, rozgrzewka, „Inny wynik” i cofnięcie serii', async ({ page
 
   await kgField(page).fill('62,5')
   await tap(page, 'Zaczynam serię')
+  await tap(page, 'Pokaż wszystko')
   await tap(page, 'Inny wynik')
   await button(page, 'Powtórzenia +1').click()
   await button(page, 'Ciężar +5').click()
@@ -280,6 +285,7 @@ test('zamiennik, rozgrzewka, „Inny wynik” i cofnięcie serii', async ({ page
   await tap(page, 'Zaczynam serię')
   await expect(main(page)).toHaveText('Seria zrobiona')
   await page.reload()
+  await tap(page, 'Pokaż wszystko')
   await expect(page.getByLabel('Notatka')).toHaveValue('suwnica zajęta')
   await expect(main(page)).toHaveText('Seria zrobiona')
 })
@@ -353,6 +359,7 @@ test('zajęta maszyna: ćwiczenie poza kolejką, superseria w całości, powrót
   await tap(page, 'Zaczynam serię')
 
   // w trakcie serii: rozpoczęta seria się nie zapisuje; z pary zaczyna się od pierwszego
+  await tap(page, 'Pokaż wszystko')
   await now('Ab wheel rollout')
   await expect(heading).toHaveText('Wznosy bokiem')
   await expect(main(page)).toHaveText('Zaczynam serię')
@@ -411,6 +418,9 @@ test('nowa wersja włącza się sama na ekranie startu, ale nie w treningu ani n
   await expect(page).toHaveTitle('stara') // samo przejście nie wystarcza, dopiero powrót do aplikacji
   await tap(page, 'Dodaj bieg lub boks')
   await stays() // wpisywany bieg nie może zniknąć
+  await tap(page, 'Zamknij')
+  await tap(page, 'Dodaj wagę, bieg lub boks')
+  await stays() // panel „+” też czeka
   await tap(page, 'Zamknij')
   await comeBack()
   await expect(page).toHaveTitle('Siłka')
@@ -475,6 +485,7 @@ test('wolny zapis: ponowne tapnięcie nie dubluje serii, a „Zakończ trening�
   await kgField(page).fill('60')
   await tap(page, 'Zaczynam serię')
   await expect(button(page, 'Seria zrobiona')).toBeVisible()
+  await tap(page, 'Pokaż wszystko')
   await tap(page, 'Zakończ trening')
   await page.evaluate(() => {
     document.querySelector<HTMLElement>('.dock .main')!.click()
@@ -668,7 +679,7 @@ test('baza sprzed biegu i boksu rozszerza się bez utraty danych', async ({ page
 test('kalendarz: siłownia, bieg i boks, zasady z planu, usuwanie i kopia', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'canShare', { value: undefined })) // w teście pobieramy plik
   const day = (name: string) => page.getByRole('group', { name: 'Dni miesiąca' }).getByRole('button', { name: new RegExp(`^${name}`) })
-  const form = page.getByRole('form', { name: 'Bieg i boks' })
+  const form = page.getByRole('region', { name: 'Bieg i boks' })
   const addRun = async (km: string, hard = false) => {
     await tap(page, 'Dodaj bieg')
     if (hard) await tap(page, 'Długi lub szybki')
@@ -847,7 +858,7 @@ test('kopia: zapis → skasowanie danych → przywrócenie daje to samo; zły pl
   await open(page, 'Ustawienia')
 
   await page.getByLabel('Przywróć z pliku kopii').setInputFiles({ name: 'zly.json', mimeType: 'application/json', buffer: Buffer.from('{"app":"silka"}') })
-  await expect(page.getByRole('status')).toHaveText('To nie jest poprawna kopia Siłki.')
+  await expect(panel(page).getByRole('status')).toHaveText('To nie jest poprawna kopia Siłki.')
   await page.getByLabel('Przywróć z pliku kopii').setInputFiles(path)
   await expect(page.getByText('W pliku: treningi 2, serie 3, ważenia 0, bieg i boks 0.')).toBeVisible()
   await tap(page, 'Przywróć tę kopię')
@@ -1210,7 +1221,7 @@ test('podwójne tapnięcia: jeden trening, bez przypadkowej serii, bez zamknięc
   await page.clock.runFor(700)
   await main(page).click()
   await expect(next(page)).toHaveText('Trening B')
-  await button(page, 'Zacznij Trening B').click()
+  await button(page, 'Zacznij Trening B').evaluate((el: HTMLElement) => el.click()) // palec nie czeka, aż kafle wejdą na miejsce
   await page.clock.runFor(100)
   expect(await active()).toBe(0)
 })
@@ -1349,7 +1360,7 @@ for (const [size, content] of Object.entries(TEXT)) {
     const small: string[] = []
     const look = async (name: string) => {
       await checkScreen(page)
-      small.push(...await page.evaluate((name) => [...document.querySelectorAll('.tabs button, .menu, .page:not([inert]) :is(button, select, input:not([type=checkbox]), textarea, summary), .dock button')]
+      small.push(...await page.evaluate((name) => [...document.querySelectorAll('.tabs button, .menu, .plus, .page:not([inert]) :is(button, select, input:not([type=checkbox]), textarea, summary), .dock button, .sheet :is(button, input)')]
         .filter((el) => el.getClientRects().length)
         .map((el) => ({ el, box: el.getBoundingClientRect() }))
         .filter(({ box }) => box.height < 43.5 || box.width < 43.5)
@@ -1366,8 +1377,16 @@ for (const [size, content] of Object.entries(TEXT)) {
     await tap(page, 'Dodaj bieg')
     await look('bieg')
     await tap(page, 'Zamknij')
-    await page.getByText('Serie na mięśnie w tym tygodniu').click()
+    await page.getByText('Wszystkie mięśnie').click()
     await look('mięśnie')
+    await page.getByText('Podsumowanie miesiąca').click()
+    await look('miesiąc')
+    await tap(page, 'Dodaj wagę, bieg lub boks')
+    for (const kind of ['Waga', 'Bieg', 'Boks']) {
+      await page.getByRole('dialog').getByRole('button', { name: kind, exact: true }).click()
+      await look(`plus ${kind}`)
+    }
+    await tap(page, 'Zamknij')
     await open(page, 'Historia')
     await page.locator('.workout summary').first().click()
     await page.getByRole('region', { name: 'Podsumowanie' }).scrollIntoViewIfNeeded()
@@ -1377,6 +1396,10 @@ for (const [size, content] of Object.entries(TEXT)) {
     for (const [state, next] of [['rozgrzewka', 'Przejdź do ćwiczeń'], ['gotowość', 'Zaczynam serię'], ['seria', 'Seria zrobiona'], ['przerwa', 'Pomiń przerwę']]) {
       await expect(main(page)).toHaveText(next)
       await look(state)
+      if (state === 'seria') {
+        await tap(page, 'Pokaż wszystko')
+        await look('seria, wszystko')
+      }
       if (state !== 'przerwa') await tap(page, next)
     }
     await tile(page, 1).click()
@@ -1406,6 +1429,9 @@ for (const [size, content] of Object.entries(TEXT)) {
     await checkScreen(page)
     await tap(page, 'Zaczynam serię')
     await expect(main(page)).toHaveText('Seria zrobiona')
+    expect(await fits('.solo')).toEqual({ left: true, right: true })
+    await checkScreen(page)
+    await tap(page, 'Pokaż wszystko')
     expect(await fits('.disc .in')).toEqual({ left: true, right: true })
     await checkScreen(page)
   })
@@ -1435,10 +1461,12 @@ test('trzy serie wpisane raz widać w treningu, historii, objętości tygodnia, 
   await expect(panel(page).locator('figcaption b')).toHaveText('60 kg × 8, 1 marca')
   await expect(page.getByText('Rekord: 60 kg × 8, 1 marca')).toBeVisible()
   await open(page, 'Trening')
-  await page.getByText('Serie na mięśnie w tym tygodniu').click()
+  await page.getByText('Wszystkie mięśnie').click()
   const muscles = page.locator('.bars > li')
   await expect(muscles.filter({ hasText: 'czworogłowe' })).toContainText('3 z 6')
   await expect(muscles.filter({ hasText: 'pośladki' })).toContainText('1,5 z 3') // pośrednio: 3 × 0,5
+  await page.locator('.figure path[d^="M63 107"]').first().click() // ten sam mięsień na rysunku
+  await expect(page.locator('.said')).toHaveText('czworogłowe3 z 6 serii')
   await open(page, 'Ustawienia')
   const download = page.waitForEvent('download')
   await tap(page, 'Zapisz tabelę (CSV)')
@@ -1448,4 +1476,124 @@ test('trzy serie wpisane raz widać w treningu, historii, objętości tygodnia, 
   await start(page, 'Zacznij Trening A')
   await expect(before(page)).toHaveText(['było 60×8', 'było 60×8', 'było 60×7'])
   await expect(page.locator('.target')).toHaveText('60kg× 9')
+})
+
+// ---- E10: nowy wygląd „Barwione szkło” ----
+test('„+”: waga, bieg i boks na dziś z dowolnego ekranu', async ({ page }) => {
+  const panelPlus = page.getByRole('dialog', { name: 'Dodaj na dziś' })
+  const add = async (kind: string) => {
+    await tap(page, 'Dodaj wagę, bieg lub boks')
+    await panelPlus.getByRole('button', { name: kind, exact: true }).click()
+  }
+  await open(page, 'Historia')
+  await add('Waga')
+  await panelPlus.getByRole('button', { name: 'Zapisz wagę' }).click()
+  await expect(panelPlus.getByRole('alert')).toHaveText('Wpisz wagę w kg.') // puste pole niczego nie zapisuje
+  await panelPlus.getByLabel('Waga w kg').fill('70,5')
+  await panelPlus.getByRole('button', { name: 'Zapisz wagę' }).click()
+  await expect(page.getByText('Zapisane: 70,5 kg')).toBeVisible()
+  await expect(panelPlus).toBeHidden()
+  await expect.poll(() => stored(page, 'weighings')).toEqual([{ date: '2027-03-01', kg: 70.5 }])
+
+  await add('Waga')
+  await expect(panelPlus.getByText('Zapis zastąpi wpis z tego dnia: 70,5 kg.')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(panelPlus).toBeHidden()
+
+  await add('Bieg')
+  await panelPlus.getByRole('button', { name: 'Długi lub szybki' }).click()
+  await panelPlus.getByLabel('Kilometry').fill('12')
+  await panelPlus.getByRole('button', { name: 'Zapisz bieg' }).click()
+  await expect(page.getByText('Zapisane: bieg 12 km')).toBeVisible()
+  await add('Boks')
+  await panelPlus.getByRole('button', { name: 'Zapisz boks' }).click()
+  await expect(page.getByText('Zapisane: boks')).toBeVisible()
+  expect(await stored(page, 'activities')).toEqual([
+    { id: 1, date: '2027-03-01', kind: 'bieg', km: 12, hard: true }, { id: 2, date: '2027-03-01', kind: 'boks' },
+  ])
+  await open(page, 'Trening')
+  await expect(page.getByRole('button', { name: /^1 marca, Bieg długi lub szybki, 12.km, Boks/ })).toBeVisible()
+})
+
+test('„Wróć”: po tapnięciu, przesunięciu palcem, z Ustawień i w trakcie treningu', async ({ page }) => {
+  const title = panel(page).getByRole('heading', { level: 1 })
+  const back = panel(page).getByRole('button', { name: /^Wróć: / })
+  await expect(back).toHaveCount(0) // na pierwszej karcie nie ma dokąd
+  await open(page, 'Waga')
+  await expect(back).toHaveAccessibleName('Wróć: Trening')
+  const pager = page.locator('.pager')
+  const finger = [{ identifier: 0, clientX: 300, clientY: 400 }]
+  await pager.dispatchEvent('touchstart', { touches: finger, changedTouches: finger, targetTouches: finger })
+  await pager.dispatchEvent('touchmove', { touches: finger, changedTouches: finger, targetTouches: finger })
+  await pager.evaluate((el) => el.scrollTo({ left: 3 * el.clientWidth }))
+  await expect(title).toHaveText('Plan')
+  await open(page, 'Ustawienia')
+  for (const name of ['Plan', 'Waga', 'Trening']) {
+    await expect(back).toHaveAccessibleName(`Wróć: ${name}`)
+    await back.click()
+    await expect(title).toHaveText(name)
+  }
+  await expect(back).toHaveCount(0)
+
+  await start(page, 'Zacznij Trening A')
+  await open(page, 'Historia')
+  await back.click()
+  await expect(main(page)).toHaveText('Zaczynam serię')
+  await expect(back).toHaveCount(0)
+})
+
+test('seria na pełnym ekranie: ciężar, czas i wyjście „Pokaż wszystko”, także po ponownym otwarciu', async ({ page }) => {
+  await tap(page, 'Zacznij Trening B') // ten przycisk jest na dole ekranu, a trening ma się otworzyć od góry
+  expect(await panel(page).evaluate((el) => el.scrollTop)).toBe(0)
+  await tap(page, 'Przejdź do ćwiczeń')
+  await kgField(page).fill('50')
+  await tap(page, 'Zaczynam serię')
+  const set = page.getByRole('region', { name: 'Aktualna seria' })
+  await expect(set.locator('.target')).toHaveText('50kg× 6')
+  await expect(set.getByText('Seria 1 z 3')).toBeVisible()
+  await expect(page.locator('.sets')).toHaveCount(0)
+  await expect(button(page, 'Menu')).toBeHidden()
+  await page.clock.runFor(20_000)
+  await expect(page.getByRole('timer')).toHaveText(/0:2\d/)
+  await page.reload()
+  await expect(button(page, 'Pokaż wszystko')).toBeVisible()
+  await expect(page.getByRole('timer')).toHaveText(/0:2\d/)
+  await tap(page, 'Pokaż wszystko')
+  await expect(page.locator('.sets')).toBeVisible()
+  await expect(button(page, 'Menu')).toBeVisible()
+  await expect(main(page)).toHaveText('Seria zrobiona')
+  await tap(page, 'Seria zrobiona')
+  await tap(page, 'Pomiń przerwę')
+  await tap(page, 'Zaczynam serię')
+  await expect(button(page, 'Pokaż wszystko')).toBeVisible() // następna seria znowu na pełnym ekranie
+})
+
+test('podsumowanie miesiąca: liczby obok poprzedniego, plan na przyszłość się nie liczy', async ({ page }) => {
+  // luty: 2 treningi suwnicy (100×8, potem 105×6 i 105×7), w drugim rekord
+  await twoWorkouts(page)
+  await tap(page, 'Dodaj wagę, bieg lub boks')
+  await page.getByRole('dialog').getByRole('button', { name: 'Bieg', exact: true }).click()
+  await page.getByLabel('Kilometry').fill('7,5')
+  await tap(page, 'Zapisz bieg')
+  await page.getByRole('button', { name: /^5 marca/ }).click()
+  await tap(page, 'Dodaj boks') // dopiero zaplanowany
+  await expect(page.getByRole('button', { name: /^5 marca, Boks/ })).toBeVisible()
+  await page.getByText('Podsumowanie miesiąca').click()
+  const sums = page.locator('.sums > div')
+  await expect(sums).toHaveText(['Treningi0luty: 2', 'Objętość0 tluty: 2,2', 'Rekordy0luty: 1', 'Bieg7,5 kmluty: 0', 'Boks0luty: 0', 'Waga– kgluty: –'])
+  await tap(page, 'Poprzedni miesiąc')
+  await expect(sums.first()).toHaveText('Treningi2styczeń: 0')
+  await expect(sums.nth(1)).toHaveText('Objętość2,2 tstyczeń: 0') // 800 + 630 + 735 = 2165 kg
+})
+
+test('przy ograniczonym ruchu ekrany się nie animują, a potwierdzenie zapisu i tak znika', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.reload()
+  await open(page, 'Historia')
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0)
+  await tap(page, 'Dodaj wagę, bieg lub boks')
+  await page.getByRole('dialog').getByRole('button', { name: 'Boks', exact: true }).click()
+  await tap(page, 'Zapisz boks')
+  await expect(page.getByText('Zapisane: boks')).toBeVisible()
+  await expect(page.getByText('Zapisane: boks')).toHaveCount(0)
 })
