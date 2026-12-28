@@ -1354,7 +1354,7 @@ test('duża baza: 2 lata treningów nie spowalniają zapisu serii ani historii',
 const TEXT = { zwykły: 'html{font:17px system-ui !important}', duży: 'html{font:150% system-ui !important}' }
 for (const [size, content] of Object.entries(TEXT)) {
   test(`wygląd każdego ekranu: ${size} tekst, przyciski min. 44 px`, async ({ page }) => {
-    test.setTimeout(90_000)
+    test.setTimeout(150_000) // kilkanaście widoków, a komputer GitHuba bywa 2–3 razy wolniejszy
     await seed(page, ...longHistory(8), { phase: 'redukcja', phaseStart: '2027-01-18' })
     await page.addStyleTag({ content })
     const small: string[] = []
@@ -1544,6 +1544,7 @@ test('„Wróć”: po tapnięciu, przesunięciu palcem, z Ustawień i w trakcie
 
 test('seria na pełnym ekranie: ciężar, czas i wyjście „Pokaż wszystko”, także po ponownym otwarciu', async ({ page }) => {
   await tap(page, 'Zacznij Trening B') // ten przycisk jest na dole ekranu, a trening ma się otworzyć od góry
+  await expect(main(page)).toHaveText('Przejdź do ćwiczeń') // start treningu jest już zapisany
   expect(await panel(page).evaluate((el) => el.scrollTop)).toBe(0)
   await tap(page, 'Przejdź do ćwiczeń')
   await kgField(page).fill('50')

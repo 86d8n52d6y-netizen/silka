@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import Add from './Add'
 import { load, type Data } from './db'
 import History from './History'
@@ -33,9 +33,9 @@ export default function App() {
     load().then(setData, () => setError('Nie udało się odczytać danych. Zamknij aplikację i otwórz ponownie.'))
   }, [])
 
-  // drugi trening zaczyna się z dołu ekranu startu, a pierwszą serię trzeba widzieć od razu
+  // drugi trening zaczyna się z dołu ekranu startu, a pierwszą serię trzeba widzieć od razu, bez przeskoku
   const activeId = data?.workouts.find((w) => !w.end)?.id
-  useEffect(() => { pager.current?.firstElementChild?.scrollTo({ top: 0 }) }, [activeId])
+  useLayoutEffect(() => { pager.current?.firstElementChild?.scrollTo({ top: 0 }) }, [activeId])
 
   // po obrocie telefonu przesuwany pasek musi zostać na wybranym ekranie
   useEffect(() => {
