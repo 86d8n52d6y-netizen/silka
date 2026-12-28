@@ -85,23 +85,15 @@ function Month({ data, now, shift }: { data: Data; now: number; shift: number })
 type DayProps = { date: string; data: Data; workouts: Workout[]; activities: Activity[]; run: Run; onClose: () => void }
 function Day({ date, data, workouts, activities, run, onClose }: DayProps) {
   const [running, setRunning] = useState(false)
-  const [hard, setHard] = useState(false)
-  const [km, setKm] = useState('')
-  const [problem, setProblem] = useState('')
-  const form = useRef<HTMLFormElement>(null)
-  useEffect(() => { form.current?.scrollIntoView({ block: 'nearest' }) }, [running]) // kalendarz jest wysoki, a dzień otwiera się pod nim
+  const section = useRef<HTMLElement>(null)
+  useEffect(() => { section.current?.scrollIntoView({ block: 'nearest' }) }, [running]) // kalendarz jest wysoki, a dzień otwiera się pod nim
 
   const add = (activity: Omit<Activity, 'date'>) => {
     onClose() // znika od razu, więc drugie szybkie tapnięcie nic nie doda
     run(() => addActivity({ date, ...activity }))
   }
-  const save = () => {
-    const value = parseKg(km)
-    if (!(value > 0 && value < 200)) return setProblem('Wpisz liczbę kilometrów.')
-    add({ kind: 'bieg', km: value, ...(hard && { hard: true }) })
-  }
   return (
-    <form className="day" ref={form} aria-label="Bieg i boks" onSubmit={(e) => { e.preventDefault(); if (running) save() }}>
+    <section className="day" ref={section} aria-label="Bieg i boks">
       <h2>{new Date(time(date)).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
       {workouts.length + activities.length > 0 && (
         <ul className="rows">
@@ -117,23 +109,36 @@ function Day({ date, data, workouts, activities, run, onClose }: DayProps) {
           ))}
         </ul>
       )}
-      {running ? (
-        <>
-          <div className="segments" role="group" aria-label="Rodzaj biegu">
-            <button type="button" aria-pressed={!hard} onClick={() => setHard(false)}>Spokojny</button>
-            <button type="button" aria-pressed={hard} onClick={() => setHard(true)}>Długi lub szybki</button>
-          </div>
-          <label className="swap">Kilometry<input inputMode="decimal" autoComplete="off" value={km} onChange={(e) => setKm(e.target.value)} /></label>
-          {problem && <p className="warn" role="alert">{problem}</p>}
-          <div className="choices"><button>Zapisz bieg</button></div>
-        </>
-      ) : (
+      {running ? <RunForm onSave={add} /> : (
         <div className="pair">
-          <button type="button" className="bieg" onClick={() => setRunning(true)}><Icon name="bieg" />Dodaj bieg</button>
-          <button type="button" className="boks" onClick={() => add({ kind: 'boks' })}><Icon name="boks" />Dodaj boks</button>
+          <button className="bieg" onClick={() => setRunning(true)}><Icon name="bieg" />Dodaj bieg</button>
+          <button className="boks" onClick={() => add({ kind: 'boks' })}><Icon name="boks" />Dodaj boks</button>
         </div>
       )}
-      <button type="button" className="text" onClick={onClose}>Zamknij</button>
+      <button className="text" onClick={onClose}>Zamknij</button>
+    </section>
+  )
+}
+
+/** Nowy bieg, w kalendarzu i w panelu „+”. */
+export function RunForm({ onSave }: { onSave: (run: Omit<Activity, 'date'>) => void }) {
+  const [hard, setHard] = useState(false)
+  const [km, setKm] = useState('')
+  const [problem, setProblem] = useState('')
+  const save = () => {
+    const value = parseKg(km)
+    if (!(value > 0 && value < 200)) return setProblem('Wpisz liczbę kilometrów.')
+    onSave({ kind: 'bieg', km: value, ...(hard && { hard: true }) })
+  }
+  return (
+    <form className="run" aria-label="Nowy bieg" onSubmit={(e) => { e.preventDefault(); save() }}>
+      <div className="segments" role="group" aria-label="Rodzaj biegu">
+        <button type="button" aria-pressed={!hard} onClick={() => setHard(false)}>Spokojny</button>
+        <button type="button" aria-pressed={hard} onClick={() => setHard(true)}>Długi lub szybki</button>
+      </div>
+      <label className="swap">Kilometry<input inputMode="decimal" autoComplete="off" value={km} onChange={(e) => setKm(e.target.value)} /></label>
+      {problem && <p className="warn" role="alert">{problem}</p>}
+      <div className="choices"><button>Zapisz bieg</button></div>
     </form>
   )
 }

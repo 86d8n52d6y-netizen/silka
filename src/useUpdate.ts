@@ -7,8 +7,8 @@ export function useUpdate(idle: boolean, saved: () => Promise<unknown>) {
   useEffect(() => {
     const worker = navigator.serviceWorker
     if (!worker) return
-    // formularz na ekranie startu to wpisywany właśnie bieg
-    const apply = () => { if (ready.current && idle && !document.hidden && !document.querySelector('.page:not([inert]) form')) saved().then(() => location.reload()) }
+    // otwarty dzień w kalendarzu albo panel „+”: coś jest właśnie wpisywane
+    const apply = () => { if (ready.current && idle && !document.hidden && !document.querySelector('.sheet, .page:not([inert]) .day')) saved().then(() => location.reload()) }
     const changed = () => {
       ready.current = controlled.current
       controlled.current = true

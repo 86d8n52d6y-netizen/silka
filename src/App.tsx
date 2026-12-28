@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import Add from './Add'
 import { load, type Data } from './db'
 import History from './History'
 import Home from './Home'
@@ -12,12 +13,17 @@ import Workout from './Workout'
 
 const TABS = ['Trening', 'Historia', 'Waga', 'Plan'] as const
 const SETTINGS = TABS.length // ostatni ekran: bez zakładki, otwiera go ikona w rogu
+const SCREENS = [...TABS, 'Ustawienia']
 
 export default function App() {
   const [data, setData] = useState<Data>()
   const [error, setError] = useState('')
   const [tab, setTab] = useState(0)
   const [menu, setMenu] = useState(false) // w treningu zakładki chowają się za przyciskiem
+  const [trail, setTrail] = useState<number[]>([]) // poprzednie ekrany, dla „Wróć”
+  const [entered, setEntered] = useState<number | undefined>(0) // ekran otwarty tapnięciem: tylko jego kafle wchodzą z ruchem
+  const [adding, setAdding] = useState(false)
+  const [note, setNote] = useState('')
   const saving = useRef<Promise<unknown>>(Promise.resolve())
   const pager = useRef<HTMLElement>(null)
   const current = useRef(0) // ekran, na którym mamy być
@@ -26,6 +32,10 @@ export default function App() {
   useEffect(() => {
     load().then(setData, () => setError('Nie udało się odczytać danych. Zamknij aplikację i otwórz ponownie.'))
   }, [])
+
+  // drugi trening zaczyna się z dołu ekranu startu, a pierwszą serię trzeba widzieć od razu
+  const activeId = data?.workouts.find((w) => !w.end)?.id
+  useEffect(() => { pager.current?.firstElementChild?.scrollTo({ top: 0 }) }, [activeId])
 
   // po obrocie telefonu przesuwany pasek musi zostać na wybranym ekranie
   useEffect(() => {
@@ -66,11 +76,17 @@ export default function App() {
     current.current = index
     setTab(index)
     setMenu(false)
+    setEntered(undefined) // po przesunięciu palcem ekran już widać
   }
-  const show = (index: number) => {
+  const jump = (index: number) => {
     land(index)
+    swiping.current = false // teraz pasek przesuwa aplikacja, nie palec
+    setEntered(index)
     pager.current?.scrollTo({ left: index * pager.current.clientWidth })
   }
+  const remember = (index: number) => { if (index !== tab) setTrail([...trail, tab]) }
+  const show = (index: number) => { remember(index); jump(index) }
+  const back = () => { setTrail(trail.slice(0, -1)); jump(trail.at(-1)!) }
 
   const content = (index: number) => {
     if (!data) return null
@@ -101,20 +117,27 @@ export default function App() {
           if (index === current.current) return
           // zmienia tylko palec: przeglądarka potrafi sama przesunąć pasek, gdy pokazuje przycisk w trakcie zmian na ekranie
           if (!swiping.current) return el.scrollTo({ left: current.current * el.clientWidth })
+          remember(index)
           land(index)
         }}
       >
-        {[...TABS, 'Ustawienia'].map((name, i) => (
+        {SCREENS.map((name, i) => {
+          const live = i === 0 && !!active
+          const from = i === tab ? trail.at(-1) : tab // sąsiedni ekran ma przycisk od razu, żeby tytuł nie skakał po przesunięciu
+          return (
           // trening zostaje zawsze (timer, błysk, ekran nie gaśnie); reszta tylko obok widocznej
-          <div key={name} className="page" id={`panel-${i}`} inert={tab !== i} {...(i === SETTINGS ? { role: 'region', 'aria-label': name } : { role: 'tabpanel', 'aria-labelledby': `tab-${i}` })}>
-            {i !== SETTINGS && !(i === 0 && active) && <button className="round gear" aria-label="Ustawienia" onClick={() => show(SETTINGS)}><Icon name="Ustawienia" /></button>}
+          <div key={name} className={`page ${entered === i && !live ? 'enter' : ''}`} id={`panel-${i}`} inert={tab !== i} {...(i === SETTINGS ? { role: 'region', 'aria-label': name } : { role: 'tabpanel', 'aria-labelledby': `tab-${i}` })}>
+            {from !== undefined && !live && <button className="round back" aria-label={`Wróć: ${SCREENS[from]}`} onClick={back}><Icon name="wstecz" /></button>}
+            {i !== SETTINGS && !live && <button className="round gear" aria-label="Ustawienia" onClick={() => show(SETTINGS)}><Icon name="Ustawienia" /></button>}
             {(i === 0 || Math.abs(i - tab) <= 1) && content(i)}
           </div>
-        ))}
+          )
+        })}
       </main>
-      {(!training || menu) && (
+      {(!training || menu) && <>
         <nav
           className={`tabs glass ${training ? 'above' : ''}`}
+          style={{ '--i': tab } as CSSProperties}
           role="tablist"
           aria-label="Zakładki"
           onKeyDown={(e) => {
@@ -125,12 +148,16 @@ export default function App() {
             document.getElementById(`tab-${next}`)?.focus()
           }}
         >
+          <i className="pill" hidden={tab === SETTINGS} />
           {TABS.map((name, i) => (
             <button key={name} id={`tab-${i}`} role="tab" aria-selected={tab === i} aria-controls={`panel-${i}`} tabIndex={tab === i || (tab === SETTINGS && i === 0) ? 0 : -1} onClick={() => show(i)}><Icon name={name} />{name}</button>
           ))}
         </nav>
-      )}
+        <button className={`round plus glass ${training ? 'above' : ''}`} aria-label="Dodaj wagę, bieg lub boks" onClick={() => setAdding(true)}><Icon name="plus" /></button>
+      </>}
       {training && <button className="round menu glass" aria-label="Menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><Icon name={menu ? 'zamknij' : 'menu'} /></button>}
+      {adding && data && <Add data={data} onClose={() => setAdding(false)} save={(write, text) => { setAdding(false); run(write).then((saved) => { if (saved) setNote(text) }) }} />}
+      <p role="status">{note && <span className="toast" onAnimationEnd={() => setNote('')}>{note}</span>}</p>
     </>
   )
 }

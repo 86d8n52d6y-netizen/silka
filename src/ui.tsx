@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
 import { Pic } from './Pic'
 import type { Plan } from './plan'
 
@@ -35,11 +35,16 @@ export function Screen({ title, children }: { title: string; children: ReactNode
 export type Tone = 'lime' | 'cyan' | 'yellow' | 'orange' | 'blue' | 'bieg' | 'boks'
 const TONES: Record<string, Tone> = { czas: 'yellow', objętość: 'cyan', serie: 'lime', bieg: 'bieg', boks: 'boks' }
 
+/** Liczba, której cyfry przewijają się przy wejściu na ekran. W tekście od razu jest gotowy wynik, czytany w całości. */
+export function Digits({ children }: { children: number | string }) {
+  return <span className="roll" role="text">{[...String(children)].map((c, i) => (/\d/.test(c) ? <i key={i} data-before={[...'0123456789'.slice(0, +c)].join('\n')} style={{ '--d': c, '--n': i } as CSSProperties}>{c}</i> : c))}</span>
+}
+
 /** Kilka liczb: wartość w kolorze swojej miary i opis. */
 export function Figures({ items }: { items: [label: string, value: number | string, unit?: string][] }) {
   return (
     <dl className="figures">
-      {items.map(([label, value, unit]) => <div key={label} className={TONES[label]}><dt>{label}</dt><dd>{value}{unit && <> <small>{unit}</small></>}</dd></div>)}
+      {items.map(([label, value, unit]) => <div key={label} className={TONES[label]}><dt>{label}</dt><dd><Digits>{value}</Digits>{unit && <> <small>{unit}</small></>}</dd></div>)}
     </dl>
   )
 }

@@ -5,6 +5,7 @@ import { dayText, kgText, tons } from './format'
 import { KM_MAX, planVolume, sessionSummary, weekDates, weeklyVolume, workoutSteps, type weekTotals } from './logic'
 import Muscles from './Muscles'
 import type { Plan } from './plan'
+import { Digits } from './ui'
 
 type Props = { data: Data; run: (write: () => Promise<void>) => void; now: number; ahead: Plan[]; week: ReturnType<typeof weekTotals> }
 
@@ -18,12 +19,12 @@ export default function Week({ data, run, now, ahead, week }: Props) {
   return (
     <>
       <section className="two" aria-label="Ten tydzień">
-        <div className="tile tint lime"><h2>Serie</h2><p className="big">{week.sets} <small>z {ahead.flatMap(workoutSteps).length}</small></p></div>
-        <div className="tile tint cyan"><h2>Objętość</h2><p className="big">{tons(week.volume)} <small>t</small></p>{week.previousVolume > 0 && <p className="fine">W zeszłym tygodniu {tons(week.previousVolume)} t.</p>}</div>
+        <div className="tile tint lime"><h2>Serie</h2><p className="big"><Digits>{week.sets}</Digits> <small>z {ahead.flatMap(workoutSteps).length}</small></p></div>
+        <div className="tile tint cyan"><h2>Objętość</h2><p className="big"><Digits>{tons(week.volume)}</Digits> <small>t</small></p>{week.previousVolume > 0 && <p className="fine">W zeszłym tygodniu {tons(week.previousVolume)} t.</p>}</div>
         {active.length > 0 && (
           <>
-            <div className="tile tint bieg"><h2>Bieg</h2><p className="big">{kgText(km)} <small>z maks. {KM_MAX} km</small></p></div>
-            <div className="tile tint boks"><h2>Boks</h2><p className="big">{active.filter((a) => a.kind === 'boks').length}</p></div>
+            <div className="tile tint bieg"><h2>Bieg</h2><p className="big"><Digits>{kgText(km)}</Digits> <small>z maks. {KM_MAX} km</small></p></div>
+            <div className="tile tint boks"><h2>Boks</h2><p className="big"><Digits>{active.filter((a) => a.kind === 'boks').length}</Digits></p></div>
           </>
         )}
       </section>

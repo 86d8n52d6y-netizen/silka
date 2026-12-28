@@ -44,6 +44,7 @@ const ICONS = {
   dalej: 'M9.5 5l7 7-7 7',
   menu: 'M4 8h16M4 16h16',
   zamknij: 'M6 6l12 12M18 6 6 18',
+  plus: 'M12 5v14M5 12h14',
 }
 export function Icon({ name }: { name: keyof typeof ICONS }) {
   return <svg className="icon" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>
