@@ -93,7 +93,7 @@
   - [x] Start jako pulpit, mapa mięśni, podsumowanie miesiąca; sztanga została w podsumowaniu treningu
   - [x] „+”, „Wróć” i seria na pełnym ekranie
   - [x] Vitest 70/70, kontrast na zrzutach, 360 px i duży tekst
-  - [ ] Playwright 110/110 (Chrome i iPhone)
+  - [x] Playwright 110/110 (Chrome i iPhone)
   - [ ] Akceptacja i scalenie
 
 ## Środowisko
