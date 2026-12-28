@@ -103,11 +103,15 @@ details.tile[open] { padding-bottom: 1.1rem; }
 /* start */
 .go { position: relative; overflow: hidden; margin-top: 1rem; padding: 1.35rem; border: 1px solid rgb(255 255 255 / .22); border-radius: 1.9rem; background: var(--deep); }
 .go h2 { font-size: 2rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
-.go .pics { float: right; display: flex; gap: .2rem; color: #ffe3d6; }
-.go .pic { width: min(2.6rem, 10vw); }
 .go p { text-wrap: balance; }
-.plan-B .pics { color: #d6e6ff; }
-.cta { width: 100%; min-height: 3.4rem; margin-top: 1.4rem; border-radius: 1.8rem; background: #fff; color: #000; font-size: 1.15rem; font-weight: 700; }
+.orbit { container-type: inline-size; position: relative; width: min(100%, 13.5rem); aspect-ratio: 1; margin: 1rem auto 0; }
+.orbit > svg { display: block; transform: rotate(-90deg); fill: none; stroke: #fff; stroke-width: 6; stroke-linecap: round; }
+.orbit > svg circle:not(.on) { stroke-opacity: .28; }
+.orbit i { position: absolute; display: grid; place-items: center; width: 19.5cqi; height: 19.5cqi; translate: -50% -50%; border-radius: 50%; background: #fff; color: var(--letter); }
+.orbit .pic { width: 13cqi; height: 13cqi; }
+.orbit p { position: absolute; inset: 25%; display: grid; place-content: center; margin: 0; text-align: center; font-size: 7.5cqi; line-height: 1.2; }
+.orbit b { font: 700 19cqi/1 var(--num); white-space: nowrap; }
+.cta { width: 100%; min-height: 3.4rem; margin-top: 1.1rem; border-radius: 1.8rem; background: #fff; color: #000; font-size: 1.15rem; font-weight: 700; }
 .start { display: flex; flex-direction: column; justify-content: space-between; gap: .5rem; min-height: 7.4rem; padding: 1rem 1.1rem; border: 1px solid rgb(255 255 255 / .22); border-radius: 1.75rem; background: var(--deep); color: #fff; font-size: 1.05rem; font-weight: 700; line-height: 1.2; text-align: left; text-wrap: balance; }
 .start .pic { align-self: end; }
 .barbell { display: block; width: 100%; max-width: 26rem; margin: .75rem auto; }
@@ -146,6 +150,17 @@ details.tile[open] { padding-bottom: 1.1rem; }
 .day h2::first-letter { text-transform: uppercase; }
 .day .pair button { display: flex; align-items: center; justify-content: center; gap: .4rem; background: color-mix(in srgb, var(--c) 22%, var(--solid)); color: var(--c); }
 .day :is(.segments, .segments + .swap) { margin-top: .75rem; }
+/* podsumowanie miesiąca i mapa mięśni */
+.month ~ details { margin-top: .5rem; }
+.sums { display: grid; grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr)); gap: .9rem 1rem; padding-block: .25rem .4rem; }
+.sums :is(dt, dd:last-child) { font-size: .85rem; color: var(--muted); }
+.sums .big { font-size: 1.6rem; }
+.figure { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; max-width: 20rem; margin: .5rem auto 0; font-size: .85rem; color: var(--muted); text-align: center; }
+.figure svg { display: block; width: 100%; overflow: visible; }
+.figure path { fill: color-mix(in srgb, var(--lime) var(--share), #3a4152); stroke: #151922; stroke-width: .9; cursor: pointer; transition: fill .4s; }
+.figure .body { fill: #262c39; stroke: none; cursor: default; }
+.figure .on { stroke: var(--ink); stroke-width: 1.6; }
+.said { display: flex; justify-content: space-between; gap: .75rem; padding: .6rem .9rem; border-radius: 1rem; background: var(--raised); }
 .bars li { display: grid; grid-template-columns: 1fr auto; gap: .3rem .75rem; margin-top: .7rem; }
 .bars li > i { grid-column: 1 / -1; height: .5rem; border-radius: .25rem; background: var(--raised); overflow: hidden; }
 .bars li > i > i { display: block; height: 100%; border-radius: inherit; background: var(--lime); }

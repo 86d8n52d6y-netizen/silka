@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { addActivity, deleteActivity, type Data, type Workout } from './db'
-import { dayText, isoDate, kgText, parseKg } from './format'
-import { monthDates, sessionSummary, weekRules, type Activity } from './logic'
+import { dayText, isoDate, kgText, parseKg, tons } from './format'
+import { monthDates, monthSummary, sessionSummary, weekRules, type Activity } from './logic'
 import { Icon } from './Pic'
 import { plans } from './plan'
-import { ConfirmButton } from './ui'
+import { ConfirmButton, type Tone } from './ui'
 
 const WEEKDAYS = ['pn', 'wt', 'śr', 'cz', 'pt', 'so', 'nd']
 const time = (date: string) => new Date(`${date}T12:00`).getTime()
@@ -51,7 +51,34 @@ export default function Calendar({ data, run, now }: { data: Data; run: Run; now
       {picked
         ? <Day key={picked} date={picked} data={data} workouts={workouts.get(picked) ?? []} activities={activities.get(picked) ?? []} run={run} onClose={() => setPicked(undefined)} />
         : <div className="choices"><button onClick={() => { setShift(0); setPicked(today) }}>Dodaj bieg lub boks</button></div>}
+      <Month data={data} now={now} shift={shift} />
     </section>
+  )
+}
+
+const signed = (kg?: number) => (kg === undefined ? '–' : `${kg > 0 ? '+' : kg < 0 ? '−' : ''}${kgText(Math.abs(Math.round(kg * 10) / 10))}`)
+const FIGURES: [name: string, tone: Tone, unit: string, value: (m: ReturnType<typeof monthSummary>) => string | number][] = [
+  ['Treningi', 'lime', '', (m) => m.workouts], ['Objętość', 'cyan', 't', (m) => tons(m.volume)], ['Rekordy', 'yellow', '', (m) => m.records],
+  ['Bieg', 'bieg', 'km', (m) => kgText(m.km)], ['Boks', 'boks', '', (m) => m.boks], ['Waga', 'blue', 'kg', (m) => signed(m.weight)],
+]
+
+/** Miesiąc w liczbach obok poprzedniego; to, co dopiero zaplanowane, się nie liczy. Liczy się dopiero po rozwinięciu. */
+function Month({ data, now, shift }: { data: Data; now: number; shift: number }) {
+  const [open, setOpen] = useState(false)
+  const month = (by: number) => monthSummary(data, monthDates(now, shift + by).dates.filter((d) => d <= isoDate(now)))
+  const [current, previous] = open ? [month(0), month(-1)] : []
+  const before = new Date(time(monthDates(now, shift - 1).dates[0])).toLocaleDateString('pl-PL', { month: 'long' })
+  return (
+    <details onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>Podsumowanie miesiąca</summary>
+      {current && previous && (
+        <dl className="sums">
+          {FIGURES.map(([name, tone, unit, value]) => (
+            <div key={name} className={tone}><dt>{name}</dt><dd className="big">{value(current)}{unit && <> <small>{unit}</small></>}</dd><dd>{before}: {value(previous)}</dd></div>
+          ))}
+        </dl>
+      )}
+    </details>
   )
 }
 

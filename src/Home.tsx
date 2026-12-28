@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react'
 import { backupDue } from './backup'
 import { createWorkout, type Data } from './db'
 import { dayText } from './format'
-import { deloadEnd, deloadPlan, hardRunYesterday, tooSoonAfterA, workoutSteps } from './logic'
+import { deloadEnd, deloadPlan, hardRunYesterday, tooSoonAfterA, weekTotals, workoutSteps } from './logic'
 import { Pic } from './Pic'
 import { exercises, formatRest, plans, WARMUP, type Plan } from './plan'
 import { requestPersist, type PersistState } from './storage'
+import { Orbit } from './ui'
 import { useNow } from './useNow'
 import { warnings } from './warnings'
 import Week from './Week'
@@ -29,6 +30,7 @@ export default function Home({ data, run }: Props) {
   const planOf = (id: Plan['id']) => { const plan = plans.find((p) => p.id === id)!; return deload ? deloadPlan(plan) : plan }
   const setsIn = (id: Plan['id']) => workoutSteps(planOf(id)).length
   const items = planOf(next).items
+  const week = weekTotals(data.sets, now)
   const alerts = [
     ...(tooSoon ? ['Trening A był mniej niż 48 h temu. Plan zakłada min. 48 h przerwy przed B.'] : []),
     ...(hardRunYesterday(data.activities, data.workouts, now) ? ['Wczoraj był długi lub szybki bieg. Plan: siłownia najwcześniej jutro.'] : []),
@@ -49,19 +51,19 @@ export default function Home({ data, run }: Props) {
       <p className="muted">{day(now)}</p>
       <h1>Trening</h1>
       <section className={`go plan-${next}`} aria-label="Następny trening">
-        <div className="pics">{items.slice(0, 3).map((i) => <Pic key={i.code} exercise={i.exercise} />)}</div>
         <h2>Trening {next}</h2>
         <p>Ćwiczenia: {items.length}, serie: {setsIn(next)}</p>
         {previous && <p>Ostatnio: {plans.find((p) => p.id === previous.plan)!.name}, {day(previous.start)}</p>}
         {deload && <p>Tydzień deloadu do {dayText(deload)}: ten sam ciężar, o serię mniej.</p>}
+        <Orbit exercises={items.map((i) => i.exercise)} fraction={Math.min(1, week.workouts.length / 2)}><b>{week.workouts.length} z 2</b> w tygodniu</Orbit>
         <button className="cta" aria-label={`Zacznij Trening ${next}`} onClick={() => start(next)}>Zacznij</button>
       </section>
       {alerts.length > 0 && <section className="tile" aria-label="Uwagi">{alerts.map((text) => <p className="warn" key={text}>{text}</p>)}</section>}
+      <Week data={data} run={run} now={now} ahead={[planOf(next), planOf(other)]} week={week} />
       <div className="two">
         <button className={`start plan-${other}`} onClick={() => start(other)}>Zacznij Trening {other}<Pic exercise={planOf(other).items[0].exercise} /></button>
         <button className="start plan-awaryjny" onClick={() => start('awaryjny')}>W tym tygodniu tylko jeden trening<Pic exercise="uginanie-skos" /></button>
       </div>
-      <Week data={data} run={run} now={now} ahead={[planOf(next), planOf(other)]} />
       <details className="tile plan">
         <summary>Zobacz plan</summary>
         {plans.map((p) => (

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { Pic } from './Pic'
 import type { Plan } from './plan'
 
 /** Działanie nieodwracalne: pierwsze tapnięcie pyta, drugie wykonuje; po 4 s pytanie znika. */
@@ -78,6 +79,21 @@ export function Ring({ tone, fraction, children }: { tone: Tone; fraction: numbe
 export function SetRing({ count, done, children }: { count: number; done: number; children: ReactNode }) {
   const gap = count > 1 ? 8.8 : 0
   return <Disc arcs={Array.from({ length: count }, (_, i) => ({ tone: i < done ? 'lime' : i === done ? 'orange' : undefined, from: (i * 100) / count + gap / 2, length: 100 / count - gap }))}>{children}</Disc>
+}
+
+/** Ćwiczenia następnego treningu dookoła pierścienia, który pokazuje treningi zrobione w tym tygodniu. */
+export function Orbit({ exercises, fraction, children }: { exercises: string[]; fraction: number; children: ReactNode }) {
+  const at = (i: number) => (i / exercises.length) * 2 * Math.PI
+  return (
+    <div className="orbit">
+      <svg viewBox="0 0 100 100" aria-hidden="true">
+        <circle cx="50" cy="50" r="31" />
+        {fraction > 0 && <circle className="on" cx="50" cy="50" r="31" pathLength="100" strokeDasharray={`${fraction * 100} 100`} />}
+      </svg>
+      {exercises.map((id, i) => <i key={id} style={{ left: `${50 + 41 * Math.sin(at(i))}%`, top: `${50 - 41 * Math.cos(at(i))}%` }}><Pic exercise={id} /></i>)}
+      <p>{children}</p>
+    </div>
+  )
 }
 
 export type Side = { plan: Plan['id']; plates: { done: number; of: number }[] }
