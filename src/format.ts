@@ -1,5 +1,7 @@
 export const kgText = (kg: number) => String(kg).replace('.', ',')
 export const parseKg = (text: string) => (text.trim() === '' ? NaN : Number(text.replace(',', '.')))
+/** Kilogramy jako tony z jednym miejscem po przecinku. */
+export const tons = (kg: number) => kgText(Math.round(kg / 100) / 10)
 /** Jedna seria w tabelach: bez obciążenia same powtórzenia. */
 export const setText = (s: { kg: number; reps: number }) => (s.kg ? `${kgText(s.kg)} × ${s.reps}` : `${s.reps} powt.`)
 /** Sekundy jako 'm:ss'. */

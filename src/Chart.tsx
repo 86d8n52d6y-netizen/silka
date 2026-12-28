@@ -51,7 +51,7 @@ export default function Chart({ points, caption, tick = 5 }: { points: Point[]; 
         ))}
         <text x={LEFT} y={H - 4}>{dayText(points[0].time)}</text>
         {points.length > 1 && <text x={W - RIGHT} y={H - 4} textAnchor="end">{dayText(points.at(-1)!.time)}</text>}
-        {points.map((p, i) => <rect key={p.time} className={i === index ? 'on' : undefined} x={LEFT + slot * (i + 0.5) - bar / 2} width={bar} y={y(p.value)} height={H - BOTTOM - y(p.value)} rx={Math.min(5, bar / 3)} />)}
+        {points.map((p, i) => <rect key={p.time} className={i === index ? 'on' : undefined} x={LEFT + slot * (i + 0.5) - bar / 2} width={bar} y={y(p.value)} height={H - BOTTOM - y(p.value)} rx={Math.min(9, bar / 2.5)} />)}
       </svg>
     </figure>
   )

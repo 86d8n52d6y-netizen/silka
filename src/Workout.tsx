@@ -159,6 +159,7 @@ function Step({ workout, data, run, now, step, exercise, name, isLast, header, c
   // otwarta poprawka: numer niezrobionej serii tego ćwiczenia albo zapisana seria
   const [editing, setEditing] = useState<number | Logged>()
   const [problem, setProblem] = useState('')
+  const [wide, setWide] = useState(false) // „Pokaż wszystko” w trakcie serii
   const kgInput = useRef<HTMLInputElement>(null)
 
   const resting = workout.restUntil !== undefined && workout.restUntil > now
@@ -210,7 +211,16 @@ function Step({ workout, data, run, now, step, exercise, name, isLast, header, c
 
   return (
     <>
-      <div>
+      {working && !wide ? (
+        <section className="solo" aria-label="Aktualna seria">
+          <header>
+            <div><h1>{e.name}</h1><p>Seria <b>{number}</b> z {item.rir.length} · RIR <b>{target.rir}</b></p></div>
+            <button onClick={() => setWide(true)}>Pokaż wszystko</button>
+          </header>
+          {goal}
+          <p>Czas serii <b role="timer">{clock(elapsed)}</b></p>
+        </section>
+      ) : <div>
         {header}
         <div className="ex">
           <span className="round"><Pic exercise={exercise} /></span>
@@ -302,7 +312,7 @@ function Step({ workout, data, run, now, step, exercise, name, isLast, header, c
           </section>
         )}
         {children}
-      </div>
+      </div>}
       {visible && <div className={`dock ${resting ? 'rest' : working ? 'work' : ''}`}>
         {problem && <p className="warn glass" role="alert">{problem}</p>}
         {typeof editing === 'object' && <SavedEditor key={editing.id} set={editing} run={run} onClose={() => setEditing(undefined)} />}

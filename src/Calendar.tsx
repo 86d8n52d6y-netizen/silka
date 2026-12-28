@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { addActivity, deleteActivity, type Data, type Workout } from './db'
-import { dayText, isoDate, kgText, parseKg } from './format'
-import { monthDates, sessionSummary, weekRules, type Activity } from './logic'
+import { dayText, isoDate, kgText, parseKg, tons } from './format'
+import { monthDates, monthSummary, sessionSummary, weekRules, type Activity } from './logic'
 import { Icon } from './Pic'
 import { plans } from './plan'
-import { ConfirmButton } from './ui'
+import { ConfirmButton, type Tone } from './ui'
 
 const WEEKDAYS = ['pn', 'wt', 'śr', 'cz', 'pt', 'so', 'nd']
 const time = (date: string) => new Date(`${date}T12:00`).getTime()
@@ -35,8 +35,9 @@ export default function Calendar({ data, run, now }: { data: Data; run: Run; now
         {WEEKDAYS.map((name) => <span key={name} aria-hidden="true">{name}</span>)}
         {dates.map((date, i) => {
           const mine = workouts.get(date) ?? [], others = activities.get(date) ?? []
+          const color = mine.length ? `plan-${mine[0].plan}` : others[0]?.kind
           return (
-            <button key={date} style={i === 0 ? { gridColumnStart: empty + 1 } : undefined} aria-current={date === today ? 'date' : undefined} aria-expanded={date === picked} onClick={() => setPicked(date === picked ? undefined : date)}>
+            <button key={date} className={color && date <= today ? `done ${color}` : undefined} style={i === 0 ? { gridColumnStart: empty + 1 } : undefined} aria-current={date === today ? 'date' : undefined} aria-expanded={date === picked} onClick={() => setPicked(date === picked ? undefined : date)}>
               {i + 1}<span className="heard">{[dayText(time(date)).replace(/^\d+/, ''), ...mine.map(nameOf), ...others.map(text)].join(', ')}</span>
               <span className="marks" aria-hidden="true">
                 {mine.map((w) => <i key={w.id} className={`letter plan-${w.plan}`}>{letter(w)}</i>)}
@@ -50,30 +51,49 @@ export default function Calendar({ data, run, now }: { data: Data; run: Run; now
       {picked
         ? <Day key={picked} date={picked} data={data} workouts={workouts.get(picked) ?? []} activities={activities.get(picked) ?? []} run={run} onClose={() => setPicked(undefined)} />
         : <div className="choices"><button onClick={() => { setShift(0); setPicked(today) }}>Dodaj bieg lub boks</button></div>}
+      <Month data={data} now={now} shift={shift} />
     </section>
+  )
+}
+
+const signed = (kg?: number) => (kg === undefined ? '–' : `${kg > 0 ? '+' : kg < 0 ? '−' : ''}${kgText(Math.abs(Math.round(kg * 10) / 10))}`)
+const FIGURES: [name: string, tone: Tone, unit: string, value: (m: ReturnType<typeof monthSummary>) => string | number][] = [
+  ['Treningi', 'lime', '', (m) => m.workouts], ['Objętość', 'cyan', 't', (m) => tons(m.volume)], ['Rekordy', 'yellow', '', (m) => m.records],
+  ['Bieg', 'bieg', 'km', (m) => kgText(m.km)], ['Boks', 'boks', '', (m) => m.boks], ['Waga', 'blue', 'kg', (m) => signed(m.weight)],
+]
+
+/** Miesiąc w liczbach obok poprzedniego; to, co dopiero zaplanowane, się nie liczy. Liczy się dopiero po rozwinięciu. */
+function Month({ data, now, shift }: { data: Data; now: number; shift: number }) {
+  const [open, setOpen] = useState(false)
+  const month = (by: number) => monthSummary(data, monthDates(now, shift + by).dates.filter((d) => d <= isoDate(now)))
+  const [current, previous] = open ? [month(0), month(-1)] : []
+  const before = new Date(time(monthDates(now, shift - 1).dates[0])).toLocaleDateString('pl-PL', { month: 'long' })
+  return (
+    <details onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary>Podsumowanie miesiąca</summary>
+      {current && previous && (
+        <dl className="sums">
+          {FIGURES.map(([name, tone, unit, value]) => (
+            <div key={name} className={tone}><dt>{name}</dt><dd className="big">{value(current)}{unit && <> <small>{unit}</small></>}</dd><dd>{before}: {value(previous)}</dd></div>
+          ))}
+        </dl>
+      )}
+    </details>
   )
 }
 
 type DayProps = { date: string; data: Data; workouts: Workout[]; activities: Activity[]; run: Run; onClose: () => void }
 function Day({ date, data, workouts, activities, run, onClose }: DayProps) {
   const [running, setRunning] = useState(false)
-  const [hard, setHard] = useState(false)
-  const [km, setKm] = useState('')
-  const [problem, setProblem] = useState('')
-  const form = useRef<HTMLFormElement>(null)
-  useEffect(() => { form.current?.scrollIntoView({ block: 'nearest' }) }, [running]) // kalendarz jest wysoki, a dzień otwiera się pod nim
+  const section = useRef<HTMLElement>(null)
+  useEffect(() => { section.current?.scrollIntoView({ block: 'nearest' }) }, [running]) // kalendarz jest wysoki, a dzień otwiera się pod nim
 
   const add = (activity: Omit<Activity, 'date'>) => {
     onClose() // znika od razu, więc drugie szybkie tapnięcie nic nie doda
     run(() => addActivity({ date, ...activity }))
   }
-  const save = () => {
-    const value = parseKg(km)
-    if (!(value > 0 && value < 200)) return setProblem('Wpisz liczbę kilometrów.')
-    add({ kind: 'bieg', km: value, ...(hard && { hard: true }) })
-  }
   return (
-    <form className="day" ref={form} aria-label="Bieg i boks" onSubmit={(e) => { e.preventDefault(); if (running) save() }}>
+    <section className="day" ref={section} aria-label="Bieg i boks">
       <h2>{new Date(time(date)).toLocaleDateString('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
       {workouts.length + activities.length > 0 && (
         <ul className="rows">
@@ -89,23 +109,36 @@ function Day({ date, data, workouts, activities, run, onClose }: DayProps) {
           ))}
         </ul>
       )}
-      {running ? (
-        <>
-          <div className="segments" role="group" aria-label="Rodzaj biegu">
-            <button type="button" aria-pressed={!hard} onClick={() => setHard(false)}>Spokojny</button>
-            <button type="button" aria-pressed={hard} onClick={() => setHard(true)}>Długi lub szybki</button>
-          </div>
-          <label className="swap">Kilometry<input inputMode="decimal" autoComplete="off" value={km} onChange={(e) => setKm(e.target.value)} /></label>
-          {problem && <p className="warn" role="alert">{problem}</p>}
-          <div className="choices"><button>Zapisz bieg</button></div>
-        </>
-      ) : (
+      {running ? <RunForm onSave={add} /> : (
         <div className="pair">
-          <button type="button" className="bieg" onClick={() => setRunning(true)}><Icon name="bieg" />Dodaj bieg</button>
-          <button type="button" className="boks" onClick={() => add({ kind: 'boks' })}><Icon name="boks" />Dodaj boks</button>
+          <button className="bieg" onClick={() => setRunning(true)}><Icon name="bieg" />Dodaj bieg</button>
+          <button className="boks" onClick={() => add({ kind: 'boks' })}><Icon name="boks" />Dodaj boks</button>
         </div>
       )}
-      <button type="button" className="text" onClick={onClose}>Zamknij</button>
+      <button className="text" onClick={onClose}>Zamknij</button>
+    </section>
+  )
+}
+
+/** Nowy bieg, w kalendarzu i w panelu „+”. */
+export function RunForm({ onSave }: { onSave: (run: Omit<Activity, 'date'>) => void }) {
+  const [hard, setHard] = useState(false)
+  const [km, setKm] = useState('')
+  const [problem, setProblem] = useState('')
+  const save = () => {
+    const value = parseKg(km)
+    if (!(value > 0 && value < 200)) return setProblem('Wpisz liczbę kilometrów.')
+    onSave({ kind: 'bieg', km: value, ...(hard && { hard: true }) })
+  }
+  return (
+    <form className="run" aria-label="Nowy bieg" onSubmit={(e) => { e.preventDefault(); save() }}>
+      <div className="segments" role="group" aria-label="Rodzaj biegu">
+        <button type="button" aria-pressed={!hard} onClick={() => setHard(false)}>Spokojny</button>
+        <button type="button" aria-pressed={hard} onClick={() => setHard(true)}>Długi lub szybki</button>
+      </div>
+      <label className="swap">Kilometry<input inputMode="decimal" autoComplete="off" value={km} onChange={(e) => setKm(e.target.value)} /></label>
+      {problem && <p className="warn" role="alert">{problem}</p>}
+      <div className="choices"><button>Zapisz bieg</button></div>
     </form>
   )
 }

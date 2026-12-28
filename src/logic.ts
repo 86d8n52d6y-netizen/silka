@@ -132,6 +132,22 @@ export function monthDates(now: number, shift = 0) {
 
 type Session = { plan: Plan['id']; start: number; end?: number }
 
+/** Miesiąc w liczbach, dla podanych dni. Zmiana wagi: od pierwszej do ostatniej średniej tygodniowej (min. 3 ważenia w tygodniu). */
+export function monthSummary({ workouts, sets, activities, weighings }: { workouts: (Session & { id: string })[]; sets: SetLog[]; activities: Activity[]; weighings: Weighing[] }, dates: string[]) {
+  const days = new Set(dates)
+  const mine = workouts.filter((w) => days.has(isoDate(w.start)))
+  const others = activities.filter((a) => days.has(a.date))
+  const weeks = [...weeklyAverages(weighings.filter((w) => days.has(w.date)))].sort(([a], [b]) => a - b).map(([, kg]) => kg)
+  return {
+    workouts: mine.length,
+    volume: mine.reduce((sum, w) => sum + sessionSummary(sets, w.id).volume, 0),
+    records: mine.reduce((sum, w) => sum + newRecords(sets, w.id).length, 0),
+    km: round(others.reduce((sum, a) => sum + (a.km ?? 0), 0)),
+    boks: others.filter((a) => a.kind === 'boks').length,
+    weight: weeks.length > 1 ? round(weeks.at(-1)! - weeks[0]) : undefined,
+  }
+}
+
 /** Ostrzeżenia do biegu i boksu dziś i w następnych dniach; na to, co minęło, nie ma już wpływu. */
 export function weekRules(activities: Activity[], workouts: Session[], now: number): string[] {
   const out: string[] = []

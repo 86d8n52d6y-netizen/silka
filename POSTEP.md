@@ -86,6 +86,15 @@
   - [x] Praca bez internetu sprawdzana też w przeglądarce iPhone'a (wcześniej pomijana)
   - [x] Akceptacja raportu, scalenie poprawek (2026-12-24, PR #24), opublikowana aplikacja sprawdzona
   - [x] Lista na prawdziwym iPhonie: tryb samolotowy, ekran nie gaśnie, błysk po przerwie, obsługa kciukiem, kopia do Plików (potwierdzone przez użytkownika 2026-12-24)
+- [ ] E10 Nowy wygląd „Szkło” (prośba 2026-12-27, na podstawie nagrań)
+  - [x] Decyzje: rysowane światło bez zdjęć, nowy wygląd i ruch wszędzie, od nowa ułożony tylko Start; dodatki: mapa mięśni, „+”, pełny ekran serii, podsumowanie miesiąca, „Wróć” (2026-12-28)
+  - [x] Pięć makiet na iPhonie; wybrana wersja 5 „Barwy” (2026-12-28)
+  - [x] Wygląd: szklane kafle w kolorze miary, kolorowe dni w kalendarzu; ruch tylko w CSS
+  - [x] Start jako pulpit, mapa mięśni, podsumowanie miesiąca; sztanga została w podsumowaniu treningu
+  - [x] „+”, „Wróć” i seria na pełnym ekranie
+  - [x] Vitest 70/70, kontrast na zrzutach, 360 px i duży tekst
+  - [x] Playwright 110/110 (Chrome i iPhone)
+  - [ ] Akceptacja i scalenie
 
 ## Środowisko
 
@@ -139,3 +148,5 @@
 | 2026-12-24 | E8 | „Mój tydzień”: kalendarz z siłownią, biegiem i boksem, ostrzeżenia z zasad PDF, serie na mięśnie przeniesione z Historii |
 | 2026-12-24 | E9 | Test końcowy: 4 błędy znalezione i naprawione, m.in. zdublowana seria przy wolnym zapisie i zapis po długim uśpieniu aplikacji |
 | 2026-12-24 | E9 | Poprawki opublikowane (PR #24), lista na iPhonie potwierdzona, etap zamknięty |
+| 2026-12-28 | E10 | Pięć makiet nowego wyglądu; wybrana wersja 5 „Barwy” (barwione szkło) |
+| 2026-12-28 | E10 | Nowy wygląd i ruch, Start jako pulpit, mapa mięśni, podsumowanie miesiąca, „+”, „Wróć”, seria na pełnym ekranie; gotowe do akceptacji |
