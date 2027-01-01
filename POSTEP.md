@@ -20,7 +20,7 @@ Zamknięte etapy mają po jednej linijce; pełny opis i dziennik są w historii 
   - [x] Szybsze obliczenia w treningu i na Starcie, wyniki identyczne ze starymi
   - [x] Usunięty martwy kod i zbędne style
   - [x] Przegląd plików: stare wyniki testów, puste ustawienia, skrócony postęp
-  - [ ] Wszystkie testy i porównanie zrzutów przed i po
+  - [x] Testy i porównanie starej wersji z nową: 104 widoki identyczne co do piksela
   - [ ] Akceptacja i scalenie
   - [ ] Stare gałęzie usunięte na Macu i na GitHubie
 
