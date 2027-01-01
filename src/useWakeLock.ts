@@ -1,9 +1,8 @@
 import { useEffect } from 'react'
 
 /** Ekran nie gaśnie, gdy liczy się czas; po powrocie do aplikacji blokadę trzeba wziąć od nowa. */
-export function useWakeLock(on: boolean) {
+export function useWakeLock() {
   useEffect(() => {
-    if (!on) return
     let lock: WakeLockSentinel | undefined
     let gone = false
     const take = () => {
@@ -16,5 +15,5 @@ export function useWakeLock(on: boolean) {
       document.removeEventListener('visibilitychange', take)
       lock?.release()
     }
-  }, [on])
+  }, [])
 }

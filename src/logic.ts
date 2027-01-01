@@ -1,6 +1,6 @@
 // Obliczenia z zasad PDF. Nic tu nie jest zapisywane: wszystko liczy się z serii i ważeń przy każdym użyciu.
 import { dayText, isoDate, kgText } from './format'
-import { exercises, LIMIT, type Muscle, type Plan, type PlanItem } from './plan'
+import { exercises, type Muscle, type Plan, type PlanItem } from './plan'
 
 export type SetLog = { workout: string; exercise: string; kg: number; reps: number; time: number; warmup?: boolean }
 export type Weighing = { date: string; kg: number } // date: 'rrrr-mm-dd'
@@ -260,8 +260,6 @@ export function withoutDeload<S extends SetLog>(sets: S[], workouts: { id: strin
   return skip.size ? sets.filter((s) => !skip.has(s.workout)) : sets
 }
 
-export const overLimit = (items: PlanItem[]) => items.length > LIMIT.exercises || items.some((i) => i.rir.length > LIMIT.sets)
-
 /** Czy trening B zaczyna się wcześniej niż 48 h po A. */
 export const tooSoonAfterA = (lastAStart: number, bStart: number) => bStart - lastAStart < 48 * 3_600_000
 
@@ -289,8 +287,6 @@ export function droppedExercises(sets: SetLog[], now: number): string[] {
     return !!t && t[1] < t[0] && t[2] < t[0]
   })
 }
-/** Sygnał 1 z PDF: spadek w 2 ćwiczeniach głównych → dodaj 200–300 kcal. */
-export const strengthSignal = (sets: SetLog[], now: number) => droppedExercises(sets, now).length >= 2
 
 /** Średnie tygodniowe; tydzień liczy się od 3 pomiarów. */
 export function weeklyAverages(weighings: Weighing[]): Map<number, number> {

@@ -123,11 +123,6 @@ details.tile[open] { padding-bottom: 1.1rem; }
 .barbell .on { fill: var(--c); }
 .barbell .bar { fill: #8e8e96; }
 .barbell path { stroke: var(--solid); stroke-width: 1.6; }
-.stat { color: var(--ink); font-weight: 400; text-align: left; }
-.stat > * { display: block; }
-.stat .muted { font-size: .85rem; }
-.stat b { font: 600 1.8rem/1.25 var(--num); color: var(--c); }
-.stat b small { font-size: 1rem; }
 
 /* kalendarz: dni wychodzą poza margines kafla, żeby każdy miał 44 px szerokości */
 .turn { display: flex; align-items: center; justify-content: space-between; }
@@ -217,8 +212,8 @@ details.tile[open] { padding-bottom: 1.1rem; }
 
 /* wiersze: piktogram, nazwa z opisem, wynik albo przycisk */
 .rows li { display: flex; align-items: center; gap: .75rem; padding-block: .6rem; border-top: 1px solid var(--rule); line-height: 1.25; }
-.rows li:first-child { border-top: 0; }
-.rows li:last-child { padding-bottom: 0; }
+:is(.rows, .compare) li:first-child, .weighing:first-child { border-top: 0; }
+:is(.rows, .compare) li:last-child { padding-bottom: 0; }
 .rows li > span { flex: 1; min-width: 0; overflow-wrap: break-word; }
 .rows small { display: block; margin-top: .1rem; color: var(--muted); }
 .rows p { flex: none; text-align: right; }
@@ -227,8 +222,6 @@ details.tile[open] { padding-bottom: 1.1rem; }
 .trend svg { width: 1em; height: 1em; margin-right: .25em; vertical-align: -.12em; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .figures + p { margin-top: .75rem; }
 .compare li { display: grid; grid-template-columns: 1fr auto; gap: 0 .75rem; align-items: baseline; padding-block: .6rem; border-top: 1px solid var(--rule); line-height: 1.25; }
-.compare li:first-child { border-top: 0; }
-.compare li:last-child { padding-bottom: 0; }
 .compare small { grid-column: 1 / -1; color: var(--muted); }
 .compare .trend { font-size: .85rem; }
 .records, .tile .records { padding: 1.1rem 1.2rem; border-radius: 1.9rem; border: 1px solid rgb(255 255 255 / .22); background: linear-gradient(150deg, #8f5d00, #5e3b00); }
@@ -268,7 +261,6 @@ summary small { display: block; font-weight: 400; color: var(--muted); }
 .setrow input { color: var(--ink); }
 .setrow button { padding-inline: .8rem; }
 .weighing { display: grid; grid-template-columns: 1fr auto auto; align-items: center; gap: .75rem; padding-block: .35rem; border-top: 1px solid var(--rule); }
-.weighing:first-child { border-top: 0; }
 ul.tile:empty { display: none; }
 .big { font: 700 2rem/1.1 var(--num); color: var(--c, var(--ink)); }
 .big small { font-size: .55em; white-space: nowrap; }

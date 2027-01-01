@@ -4,7 +4,7 @@ import { replaceAll, updateSettings, type Data } from './db'
 import { dayText, isoDate, kgText, parseKg } from './format'
 import { exercises, pdfStep, WARMUP, WARMUP_MAX } from './plan'
 import { saveBackup, saveFile } from './saveFile'
-import { ConfirmButton, Screen } from './ui'
+import { ConfirmButton } from './ui'
 
 type Props = { data: Data; run: (write: () => Promise<void>) => Promise<boolean> }
 
@@ -14,7 +14,8 @@ export default function Settings({ data, run }: Props) {
   const [restored, setRestored] = useState(0) // po przywróceniu kopii pola skoków czytają liczby od nowa
 
   return (
-    <Screen title="Ustawienia">
+    <>
+      <h1>Ustawienia</h1>
       <section className="tile" aria-label="Rozgrzewka">
         <h2>Rozgrzewka</h2>
         <label className="swap">
@@ -80,7 +81,7 @@ export default function Settings({ data, run }: Props) {
           <StepField key={`${e.id}.${restored}`} id={e.id} data={data} run={run} />
         ))}
       </section>
-    </Screen>
+    </>
   )
 }
 

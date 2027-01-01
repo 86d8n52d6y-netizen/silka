@@ -22,15 +22,6 @@ export function ConfirmButton({ children, confirm, onConfirm }: { children: Reac
   )
 }
 
-export function Screen({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <>
-      <h1>{title}</h1>
-      {children}
-    </>
-  )
-}
-
 /** Każda miara ma w całej aplikacji jeden kolor (klasy w index.css). */
 export type Tone = 'lime' | 'cyan' | 'yellow' | 'orange' | 'blue' | 'bieg' | 'boks'
 const TONES: Record<string, Tone> = { czas: 'yellow', objętość: 'cyan', serie: 'lime', bieg: 'bieg', boks: 'boks' }

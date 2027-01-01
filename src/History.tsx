@@ -6,7 +6,7 @@ import { exercises, plans } from './plan'
 import { dayText, kgText, parseKg } from './format'
 import { Pic } from './Pic'
 import Summary from './Summary'
-import { ConfirmButton, Screen, Trend, type Tone } from './ui'
+import { ConfirmButton, Trend, type Tone } from './ui'
 import { useNow } from './useNow'
 
 type Props = { data: Data; run: (write: () => Promise<void>) => void }
@@ -74,7 +74,8 @@ export default function History({ data, run }: Props) {
   const best = exercise ? record(data.sets, exercise) : undefined
 
   return (
-    <Screen title="Historia">
+    <>
+      <h1>Historia</h1>
       {!data.workouts.some((w) => w.end) && <p className="muted">Tu pojawią się Twoje treningi i wykresy po pierwszej zapisanej serii.</p>}
       {exercise && (
         <div className="circles" role="group" aria-label="Ćwiczenie">
@@ -89,7 +90,7 @@ export default function History({ data, run }: Props) {
         </section>
       )}
       {data.workouts.filter((w) => w.end).reverse().map((w) => <WorkoutRow key={w.id} workout={w} sets={byWorkout.get(w.id) ?? []} data={data} run={run} />)}
-    </Screen>
+    </>
   )
 }
 
