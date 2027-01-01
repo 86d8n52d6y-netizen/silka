@@ -16,13 +16,7 @@ Zamknięte etapy mają po jednej linijce; pełny opis i dziennik są w historii 
 - [x] E8 Rozszerzenia (2026-12-23 i 2026-12-24, PR #18–#23): podsumowanie i statystyki, „Zrób teraz”, nazwy ćwiczeń, rozgrzewka w treningu, deload 14 z 21 serii, kopia raz w tygodniu, menu na dole, jeden zestaw kolorów, Redukcja w zakładce Waga, kalendarz z biegiem i boksem, nowa wersja włącza się sama (nigdy w treningu)
 - [x] E9 Pełny test (2026-12-23, PR #17; 2026-12-24, PR #24): 14 błędów naprawionych, lista na iPhonie potwierdzona
 - [x] E10 Nowy wygląd „Szkło”, wersja „Barwy” (2026-12-29, PR #26): Start jako pulpit, mapa mięśni, „+”, „Wróć”, seria na pełnym ekranie, podsumowanie miesiąca
-- [ ] E11 Porządki (prośba 2027-01-01): mniej kodu, szybsze liczenie, mniej plików; wygląd i działanie bez zmian
-  - [x] Szybsze obliczenia w treningu i na Starcie, wyniki identyczne ze starymi
-  - [x] Usunięty martwy kod i zbędne style
-  - [x] Przegląd plików: stare wyniki testów, puste ustawienia, skrócony postęp
-  - [x] Testy i porównanie starej wersji z nową: 104 widoki identyczne co do piksela
-  - [ ] Akceptacja i scalenie
-  - [ ] Stare gałęzie usunięte na Macu i na GitHubie
+- [x] E11 Porządki (2027-01-01, PR #28): mniej kodu, obliczenia w treningu o 73% krótsze, skrócone dokumenty, usunięte stare gałęzie; wygląd i działanie bez zmian (104 widoki identyczne ze starą wersją)
 
 ## Środowisko
 
