@@ -1,6 +1,6 @@
 // Obliczenia z zasad PDF. Nic tu nie jest zapisywane: wszystko liczy się z serii i ważeń przy każdym użyciu.
 import { dayText, isoDate, kgText } from './format'
-import { exercises, LIMIT, type Muscle, type Plan, type PlanItem } from './plan'
+import { exercises, type Muscle, type Plan, type PlanItem } from './plan'
 
 export type SetLog = { workout: string; exercise: string; kg: number; reps: number; time: number; warmup?: boolean }
 export type Weighing = { date: string; kg: number } // date: 'rrrr-mm-dd'
@@ -18,11 +18,8 @@ const average = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length
 const working = (sets: SetLog[]) => sets.filter((s) => !s.warmup).sort((a, b) => a.time - b.time)
 
 /** Treningi z danym ćwiczeniem, od najstarszego. Zamiennik ma inne id, więc własną historię. */
-export function history(sets: SetLog[], exercise: string): SetLog[][] {
-  const byWorkout = new Map<string, SetLog[]>()
-  for (const s of working(sets)) if (s.exercise === exercise) byWorkout.set(s.workout, [...(byWorkout.get(s.workout) ?? []), s])
-  return [...byWorkout.values()]
-}
+export const history = (sets: SetLog[], exercise: string): SetLog[][] =>
+  [...Map.groupBy(working(sets.filter((s) => s.exercise === exercise)), (s) => s.workout).values()]
 
 /** Najcięższa seria; przy remisie ta z większą liczbą powtórzeń. */
 export function record(sets: SetLog[], exercise: string): SetLog | undefined {
@@ -97,17 +94,16 @@ function effective(done: string[]): Partial<Record<Muscle, number>> {
   }
   return out
 }
-export const weeklyVolume = (sets: SetLog[], now: number) =>
-  effective(sets.filter((s) => !s.warmup && weekOf(dayOf(s.time)) === weekOf(dayOf(now))).map((s) => s.exercise))
+const inWeek = (sets: SetLog[], week: number) => sets.filter((s) => !s.warmup && weekOf(dayOf(s.time)) === week)
+export const weeklyVolume = (sets: SetLog[], now: number) => effective(inWeek(sets, weekOf(dayOf(now))).map((s) => s.exercise))
 /** Tyle samo liczone z planu: cel tygodnia. */
 export const planVolume = (plans: Plan[]) => effective(plans.flatMap((p) => p.items.flatMap((i) => i.rir.map(() => i.exercise))))
 
 /** Ten tydzień od poniedziałku; objętość poprzedniego tygodnia jest dla niej tłem. */
 export function weekTotals(sets: SetLog[], now: number) {
-  const inWeek = (week: number) => sets.filter((s) => !s.warmup && weekOf(dayOf(s.time)) === week)
   const week = weekOf(dayOf(now))
-  const done = working(inWeek(week))
-  return { workouts: [...new Set(done.map((s) => s.workout))], sets: done.length, volume: volumeOf(done), previousVolume: volumeOf(inWeek(week - 1)) }
+  const done = inWeek(sets, week).sort((a, b) => a.time - b.time)
+  return { workouts: [...new Set(done.map((s) => s.workout))], sets: done.length, volume: volumeOf(done), previousVolume: volumeOf(inWeek(sets, week - 1)) }
 }
 
 /** Ile serii z każdej pozycji planu jest zrobionych w treningu (talerze na sztandze). */
@@ -197,7 +193,7 @@ export function targets(sets: SetLog[], item: PlanItem, exercise = item.exercise
 export function nextTarget(sets: SetLog[], workout: string, item: PlanItem, exercise: string, number: number, deload?: boolean) {
   const planned = targets(sets.filter((s) => s.workout !== workout), item, exercise, deload).sets
   const base = planned[number - 1]
-  const today = working(sets).filter((s) => s.workout === workout && s.exercise === exercise)
+  const today = working(sets.filter((s) => s.workout === workout && s.exercise === exercise))
   const last = today.at(-1)
   // bez skoku w kg (ab wheel, unoszenie nóg) startujemy od 0 zamiast pytać o ciężar
   if (!last) return { ...base, kg: base.kg ?? (exercises[exercise].stepKg ? undefined : 0) }
@@ -264,8 +260,6 @@ export function withoutDeload<S extends SetLog>(sets: S[], workouts: { id: strin
   return skip.size ? sets.filter((s) => !skip.has(s.workout)) : sets
 }
 
-export const overLimit = (items: PlanItem[]) => items.length > LIMIT.exercises || items.some((i) => i.rir.length > LIMIT.sets)
-
 /** Czy trening B zaczyna się wcześniej niż 48 h po A. */
 export const tooSoonAfterA = (lastAStart: number, bStart: number) => bStart - lastAStart < 48 * 3_600_000
 
@@ -282,10 +276,10 @@ const MAIN_AND_SUBSTITUTES = [...new Set(MAIN.flatMap((id) => [id, ...(exercises
 
 /** Ćwiczenia główne, w których ciężar 2 tygodnie z rzędu jest niższy niż przed spadkiem. */
 export function droppedExercises(sets: SetLog[], now: number): string[] {
+  const byExercise = Map.groupBy(sets.filter((s) => !s.warmup), (s) => s.exercise)
   return MAIN_AND_SUBSTITUTES.filter((id) => {
     const top = new Map<number, number>()
-    for (const s of working(sets)) {
-      if (s.exercise !== id) continue
+    for (const s of byExercise.get(id) ?? []) {
       const w = weekOf(dayOf(s.time))
       top.set(w, Math.max(top.get(w) ?? 0, s.kg))
     }
@@ -293,8 +287,6 @@ export function droppedExercises(sets: SetLog[], now: number): string[] {
     return !!t && t[1] < t[0] && t[2] < t[0]
   })
 }
-/** Sygnał 1 z PDF: spadek w 2 ćwiczeniach głównych → dodaj 200–300 kcal. */
-export const strengthSignal = (sets: SetLog[], now: number) => droppedExercises(sets, now).length >= 2
 
 /** Średnie tygodniowe; tydzień liczy się od 3 pomiarów. */
 export function weeklyAverages(weighings: Weighing[]): Map<number, number> {

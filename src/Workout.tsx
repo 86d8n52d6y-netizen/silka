@@ -45,7 +45,7 @@ export default function Workout({ workout, data, run, visible }: Props) {
     }, timing ? 250 : 10_000) // między seriami zmieniają się tylko minuty treningu
     return () => clearInterval(id)
   }, [workout, run, setFlash])
-  useWakeLock(true)
+  useWakeLock()
 
   const undo = () => {
     const last = mine.at(-1)!
@@ -140,7 +140,8 @@ function Step({ workout, data, run, now, step, exercise, name, isLast, header, c
   const e = exercises[exercise]
   const sets = withoutDeload(data.sets, data.workouts, workout.id)
   const prior = sets.filter((s) => s.workout !== workout.id)
-  const targetOf = (n: number) => nextTarget(sets, workout.id, item, exercise, n, workout.deload)
+  const own = sets.filter((s) => s.exercise === exercise) // zegar tyka 4 razy na sekundę, więc nie z całej historii
+  const targetOf = (n: number) => nextTarget(own, workout.id, item, exercise, n, workout.deload)
   const keyOf = (n: number) => `${item.code}.${n}.${exercise}`
   // liczby trzymamy też tutaj, bo zapis w telefonie trwa dłużej niż wpisanie następnej cyfry
   const [typed, setTyped] = useState<Record<string, Draft>>({})
@@ -170,9 +171,10 @@ function Step({ workout, data, run, now, step, exercise, name, isLast, header, c
   const elapsed = working ? Math.max(0, Math.floor((now - workout.workStart!) / 1000)) : 0
   const open = (what: number | Logged) => setEditing(editing === what || (typeof editing === 'object' && typeof what === 'object' && editing.id === what.id) ? undefined : what)
   const lastTime = history(prior, exercise).at(-1)
-  const today = data.sets.filter((s) => s.workout === workout.id && s.item === item.code && !s.warmup).sort((a, b) => a.number - b.number)
-  const saved = data.sets.filter((s) => s.workout === workout.id && !s.warmup).sort((a, b) => a.time - b.time).at(-1)
-  const warming = resting && !data.sets.some((s) => s.workout === workout.id) // przerwa przed pierwszą serią
+  const mine = data.sets.filter((s) => s.workout === workout.id)
+  const today = mine.filter((s) => s.item === item.code && !s.warmup)
+  const saved = mine.filter((s) => !s.warmup).sort((a, b) => a.time - b.time).at(-1)
+  const warming = resting && !mine.length // przerwa przed pierwszą serią
   const savedBefore = saved && history(prior, saved.exercise).at(-1)?.[saved.number - 1]
   const hint = today.length === 0 && !workout.deload ? advice(prior, item, exercise) : undefined
   const options = [...new Set([item.exercise, ...(exercises[item.exercise].alternatives ?? [])])]
@@ -200,8 +202,8 @@ function Step({ workout, data, run, now, step, exercise, name, isLast, header, c
       { workout: workout.id, item: item.code, number, exercise, kg: kgValue, reps, rir, time, ...(warmup && { warmup }) },
       // po rozgrzewce ta sama seria czeka dalej, więc ciężar zostaje
       (w) => {
-        const { [keyOf(number)]: mine, ...drafts } = w.drafts ?? {}
-        return { workStart: undefined, restUntil: rest ? time + rest * 1000 : undefined, restTotal: rest, drafts: warmup ? { ...drafts, [keyOf(number)]: { ...mine, warmup: false } } : drafts }
+        const { [keyOf(number)]: draft, ...drafts } = w.drafts ?? {}
+        return { workStart: undefined, restUntil: rest ? time + rest * 1000 : undefined, restTotal: rest, drafts: warmup ? { ...drafts, [keyOf(number)]: { ...draft, warmup: false } } : drafts }
       },
     ))
     if (warmup) setTyped((all) => ({ ...all, [keyOf(number)]: { kg, reps, rir, warmup: false } }))

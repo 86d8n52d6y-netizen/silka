@@ -1,7 +1,9 @@
 // Wartości oczekiwane policzone ręcznie. Numery to wiersze MAPA_POWIAZAN.md. Ciężary zmyślone.
 import { describe, expect, test } from 'vitest'
+import type { Logged } from './db'
 import * as L from './logic'
 import { plans } from './plan'
+import { warnings } from './warnings'
 
 const [A, B] = plans
 const item = (code: string) => [...A.items, ...B.items].find((i) => i.code === code)!
@@ -108,18 +110,19 @@ describe('3. i 12. spadek ciężaru w ćwiczeniach głównych', () => {
     ...sets(8, 'suwnica', 95, 8), ...sets(11, 'rdl', 75, 8),
     ...sets(15, 'suwnica', 95, 8), ...sets(18, 'rdl', 75, 8),
   ]
+  const signal = (sets: L.SetLog[], now: number) => warnings({ workouts: [], sets: sets as Logged[], weighings: [], activities: [], settings: { phase: 'redukcja' } }, now).length > 0
   test('sygnał pojawia się dokładnie w 2. tygodniu spadku', () => {
-    expect(L.strengthSignal(log.slice(0, 4), at(12))).toBe(false)
-    expect(L.strengthSignal(log, at(19))).toBe(true)
-    expect(L.strengthSignal(log, at(22))).toBe(true) // poniedziałek przed treningiem: sygnał nie znika
-    expect(L.strengthSignal(log, at(30))).toBe(false) // dane przestarzałe
+    expect(signal(log.slice(0, 4), at(12))).toBe(false)
+    expect(signal(log, at(19))).toBe(true)
+    expect(signal(log, at(22))).toBe(true) // poniedziałek przed treningiem: sygnał nie znika
+    expect(signal(log, at(30))).toBe(false) // dane przestarzałe
   })
   test('jedno ćwiczenie to za mało', () => {
-    expect(L.strengthSignal(log.filter((s) => s.exercise === 'suwnica'), at(19))).toBe(false)
+    expect(signal(log.filter((s) => s.exercise === 'suwnica'), at(19))).toBe(false)
   })
   test('edycja serii sprzed 2 tygodni zmienia sygnał', () => {
     const edited = log.map((s) => (s.exercise === 'rdl' && s.workout === 't11' ? { ...s, kg: 80 } : s))
-    expect(L.strengthSignal(edited, at(19))).toBe(false)
+    expect(signal(edited, at(19))).toBe(false)
   })
 })
 
@@ -178,12 +181,9 @@ describe('6. i 7. przebieg treningu', () => {
     expect(pair(3, 2)).toEqual(['A5.1 0', 'A6.1 90', 'A5.2 0', 'A6.2 90', 'A5.3 90'])
     expect(pair(1, 3)).toEqual(['A5.1 0', 'A6.1 90', 'A6.2 90', 'A6.3 90'])
   })
-  test('zmiana przerwy w planie zmienia timer; 8. ćwiczenie lub 4. seria = ostrzeżenie', () => {
+  test('zmiana przerwy w planie zmienia timer', () => {
     const changed = { ...A, items: [{ ...A.items[0], rest: [120, 120] as [number, number] }] }
     expect(L.workoutSteps(changed)[0].rest).toBe(120)
-    expect(L.overLimit(A.items)).toBe(false)
-    expect(L.overLimit([...A.items, B.items[0]])).toBe(true)
-    expect(L.overLimit([{ ...A.items[0], rir: ['1', '1', '1', '1'] }])).toBe(true)
   })
 })
 

@@ -1,12 +1,14 @@
 import { useRef, useState } from 'react'
-import { updateSettings, type Data } from './db'
+import { updateSettings, type Data, type Settings } from './db'
 import { kgText } from './format'
 import { Pic } from './Pic'
 import { exercises, firstName, LIMIT, link, move, MUSCLES, nameTaken, newItem, pdfPlans, plans, renumber, resize, unlink, without, type Exercise, type Muscle, type Plan, type PlanItem } from './plan'
-import { ConfirmButton, Screen } from './ui'
+import { ConfirmButton } from './ui'
 
 type Props = { data: Data; run: (write: () => Promise<void>) => void }
 type Save = (next: (items: PlanItem[]) => PlanItem[]) => void
+/** Pozycje treningu zapisane w telefonie, a bez własnych zmian te z PDF. */
+const itemsOf = (s: Settings, id: Plan['id']) => s.plans?.[id] ?? pdfPlans.find((p) => p.id === id)!.items
 
 const REST = [45, 60, 75, 90, 105, 120, 150, 180, 210, 240, 300]
 const restText = (s: number) => (s < 60 ? `${s} s` : `${Math.floor(s / 60)} min${s % 60 ? ` ${s % 60} s` : ''}`)
@@ -32,15 +34,13 @@ export default function PlanEditor({ data, run }: Props) {
   const changed = data.settings.plans?.[id] !== undefined
   // zmiany liczone od tego, co jest w bazie, nie od tego, co akurat widać na ekranie
   const save: Save = (next) =>
-    run(() => updateSettings((s) => {
-      const current = s.plans?.[id] ?? structuredClone(pdfPlans.find((p) => p.id === id)!.items)
-      return { plans: { ...s.plans, [id]: renumber(id, next(current)) } }
-    }))
+    run(() => updateSettings((s) => ({ plans: { ...s.plans, [id]: renumber(id, next(itemsOf(s, id))) } })))
   const free = Object.values(exercises).filter((e) => !items.some((i) => i.exercise === e.id))
   const full = items.length >= LIMIT.exercises
 
   return (
-    <Screen title="Plan">
+    <>
+      <h1>Plan</h1>
       <section className="tile" aria-label="Wybór treningu">
         <div className="segments" role="group" aria-label="Który trening">
           {plans.map((p) => <button key={p.id} aria-pressed={p.id === id} onClick={() => setId(p.id)}>{p.id === 'awaryjny' ? 'Awaryjny' : p.name}</button>)}
@@ -86,7 +86,7 @@ export default function PlanEditor({ data, run }: Props) {
           </>
         )}
       </section>
-    </Screen>
+    </>
   )
 }
 
@@ -197,7 +197,7 @@ function OwnExercise({ planId, data, run }: { planId: Plan['id']; data: Data; ru
       own: { reps, rir: Array<string>(Number(form.sets)).fill(form.rir), rest: [Number(form.rest), Number(form.rest)] },
     }
     run(() => updateSettings((s) => {
-      const current = s.plans?.[planId] ?? structuredClone(pdfPlans.find((p) => p.id === planId)!.items)
+      const current = itemsOf(s, planId)
       if (current.length >= LIMIT.exercises) return {}
       // pozycja dostaje tymczasowy kod, renumber nada właściwy
       const item: PlanItem = { code: 'nowe', exercise: exercise.id, ...structuredClone(exercise.own!) }

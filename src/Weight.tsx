@@ -4,7 +4,7 @@ import { deleteWeighing, saveWeighing, type Data } from './db'
 import { dayText, isoDate, kgText, parseKg } from './format'
 import Guard from './Guard'
 import { weeklyAverages, weekOf, weightRate, type Weighing } from './logic'
-import { ConfirmButton, Screen } from './ui'
+import { ConfirmButton } from './ui'
 import { useNow } from './useNow'
 
 type Props = { data: Data; run: (write: () => Promise<void>) => void }
@@ -50,7 +50,8 @@ export default function Weight({ data, run }: Props) {
   const thisWeek = data.weighings.filter((w) => weekOf(Date.parse(w.date) / DAY) === weekOf(Date.parse(isoDate(now)) / DAY)).length
 
   return (
-    <Screen title="Waga">
+    <>
+      <h1>Waga</h1>
       <WeightForm data={data} now={now} pickDay onSave={(w) => run(() => saveWeighing(w))}>
         <p className="muted">Rano, 3–4 razy w tygodniu. W tym tygodniu: {thisWeek}.</p>
       </WeightForm>
@@ -79,6 +80,6 @@ export default function Weight({ data, run }: Props) {
           </li>
         ))}
       </ul>
-    </Screen>
+    </>
   )
 }
