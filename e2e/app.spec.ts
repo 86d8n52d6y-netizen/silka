@@ -1194,6 +1194,7 @@ test('podwójne tapnięcia: jeden trening, bez przypadkowej serii, bez zamknięc
   test.setTimeout(60_000)
   // poprzedni trening B, więc następny jest A, a suwnica ma już ciężar
   await seed(page, [{ id: 'w0', plan: 'B', start: at(1), end: at(1) + 1, swaps: {} }], [{ workout: 'w0', item: 'B1', number: 1, exercise: 'suwnica', kg: 100, reps: 8, time: at(1) }])
+  await page.clock.pauseAt(new Date('2027-03-01T18:05:00')) // na wolnym komputerze drugie tapnięcie przestawało być szybkie
   const active = async () => (await stored<{ end?: number }>(page, 'workouts')).filter((w) => !w.end).length
   await button(page, 'Zacznij Trening A').evaluate((el: HTMLElement) => { el.click(); el.click() })
   await expect(main(page)).toHaveText('Przejdź do ćwiczeń')
