@@ -10,13 +10,13 @@ Dwa tryby. **Krótki** (domyślny): to, co się zmieniło, i miejsca z tym powi�
 
 Test szuka błędów, nie potwierdza, że jest dobrze. W aplikacji niczego nie zmienia: błędy zgłasza, a naprawia dopiero po zgodzie użytkownika (chyba że test jest częścią zleconej zmiany).
 
-Zasady testowania z `CLAUDE.md` i `TESTING.md` projektu mają pierwszeństwo i są częścią kroku 2. Listę ryzyk każdej aplikacji zawiera `aplikacje.md` z folderu tej komendy; gdy go nie ma (chmura), ułóż ją z `CLAUDE.md` i `MAPA_POWIAZAN.md`.
+Zasady testowania z `CLAUDE.md` i `TESTING.md` projektu mają pierwszeństwo i są częścią kroku 2. Listę ryzyk każdej aplikacji zawiera `aplikacje.md` z folderu tej komendy; gdy go nie ma (chmura) albo nie ma w nim tej aplikacji, ułóż ją z `CLAUDE.md` i `MAPA_POWIAZAN.md`.
 
 ## Kroki
 
-1. **Bezpieczny start.** Ustal zakres: w krótkim trybie niezapisane zmiany i commity spoza `main`, a gdy ich brak, ostatnie scalenie. Pracuj na kopii (`git worktree` lub osobny folder poza projektem), z osobną bazą i fikcyjnymi danymi. Potwierdź, że testowany serwer działa z tej kopii: konfiguracja testów może po cichu użyć innego, już uruchomionego pod tym samym adresem. Nie zatrzymuj cudzych procesów, wybierz inny port.
-2. **Istniejące testy.** Krótki: szybkie i te dla zmienionych miejsc. Pełny: wszystkie. Zapisz liczby: przeszło, nie przeszło, pominięte. Niezależne części uruchamiaj równolegle, bez przeciążania Maca.
-3. **Przeklikanie.** Użyj skilla `supermatt:qa`, jeśli jest. Krótki: zmienione ekrany. Pełny: najpierw spis wszystkich ekranów i przycisków, potem każdy z nich: dodaj, popraw, usuń, anuluj. Gdy zmiana powstała w tej rozmowie, oraz zawsze w trybie pełnym, zleć to osobnemu agentowi, który dostaje tylko zakres, opis oczekiwanego działania i polecenie znalezienia błędów.
+1. **Bezpieczny start.** Ustal zakres: w krótkim trybie niezapisane zmiany i commity spoza `main`, a gdy ich brak, ostatnie scalenie. Pracuj na kopii w osobnym folderze poza projektem (`git archive` albo `git worktree`), z osobną bazą i fikcyjnymi danymi. Potwierdź, że testowany serwer działa z tej kopii: konfiguracja testów może po cichu użyć innego, już uruchomionego pod tym samym adresem. Nie zatrzymuj cudzych procesów, wybierz inny port.
+2. **Istniejące testy.** Krótki: szybkie i te dla zmienionych miejsc. Pełny: wszystkie. Zapisz liczby: przeszło, nie przeszło, pominięte. Obejrzyj też zmiany w samych testach: jeśli któryś osłabiono, uruchom jego poprzednią wersję na nowym kodzie. Niezależne części uruchamiaj równolegle, bez przeciążania Maca.
+3. **Przeklikanie.** Użyj skilla `supermatt:qa`, jeśli jest; raport i tak według wzoru niżej. Funkcji, której nie ma na żadnym ekranie, nie da się przeklikać: sprawdź ją w kodzie i napisz użytkownikowi, że jeszcze jej nie zobaczy. Krótki: zmienione ekrany. Pełny: najpierw spis wszystkich ekranów i przycisków, potem każdy z nich: dodaj, popraw, usuń, anuluj. Gdy zmiana powstała w tej rozmowie, oraz zawsze w trybie pełnym, zleć to osobnemu agentowi, który dostaje tylko zakres, opis oczekiwanego działania i polecenie znalezienia błędów.
 4. **Czy dane naprawdę są.** Po każdym zapisie zamknij i otwórz aplikację, a potem sprawdź wartość. Napis „Zapisano” nie jest dowodem.
 5. **Liczby.** Policz kwoty i sumy osobno z danych wejściowych, nie kodem aplikacji, i porównaj z ekranem, raportem i plikiem.
 6. **Reguły na losowych danych.** Wypisz 3–6 reguł, które zawsze muszą być prawdą (suma części równa całości, dodanie i usunięcie wraca do tej samej kwoty, zapis i odczyt kopii dają to samo). Sprawdź każdą na co najmniej 1000 przypadków ze stałym ziarnem, zwykłą pętlą, bez nowej biblioteki. Dobieraj też granice: 0, 1 grosz, maksimum, przełom miesiąca i roku.
@@ -29,7 +29,7 @@ Krótki tryb pomija punkty, których zmiana nie dotyczy, i wymienia je w raporci
 
 ## Zanim zgłosisz błąd
 
-Powtórz go na czysto najkrótszą drogą i zrób zrzut. Sprawdź, czy to nie wina testu, czy błąd był już wcześniej (ta sama próba na poprzedniej wersji) i gdzie jeszcze występuje. Przy niejasnej przyczynie użyj `supermatt:diagnosing-bugs`. Niepotwierdzone wpisz osobno jako podejrzenie. Nieudanego testu nie poprawiaj tylko po to, żeby przeszedł.
+Powtórz go na czysto najkrótszą drogą i, jeśli widać go na ekranie, zrób zrzut. Sprawdź, czy to nie wina testu, czy błąd był już wcześniej (ta sama próba na poprzedniej wersji) i gdzie jeszcze występuje. Przy niejasnej przyczynie użyj `supermatt:diagnosing-bugs`. Niepotwierdzone wpisz osobno jako podejrzenie. Nieudanego testu nie poprawiaj tylko po to, żeby przeszedł.
 
 ## Raport
 
@@ -37,6 +37,6 @@ Powtórz go na czysto najkrótszą drogą i zrób zrzut. Sprawdź, czy to nie wi
 2. **Błędy** od najważniejszego: co widzi użytkownik, jak to powtórzyć, czym to grozi, czy był wcześniej. Najpierw utrata danych i złe kwoty, na końcu wygląd.
 3. **Tabela kroków:** ile sprawdzono i z jakim wynikiem.
 4. **Czego nie sprawdzono** i dlaczego, oraz co użytkownik ma sprawdzić na prawdziwym urządzeniu.
-5. **Propozycje:** testy warte dodania na stałe (wykryły błąd lub zamykają lukę).
+5. **Propozycje:** testy warte dodania na stałe (wykryły błąd lub zamykają lukę), a przy błędach pytanie z opcjami, co naprawić.
 
-Bez punktów i procentów „zdrowia”. Raport pełnego testu zapisz tam, gdzie projekt trzyma raporty (np. `docs/raporty-testow/`), bez commita. Posprzątaj po sobie: kopie, serwery, bazy testowe.
+Bez punktów i procentów „zdrowia”. Podgląd postępu i status dodaj tylko, gdy test był częścią większego zadania. Raport pełnego testu zapisz tam, gdzie projekt trzyma raporty (np. `docs/raporty-testow/`), bez commita. Posprzątaj po sobie: kopie, serwery, bazy testowe.
