@@ -35,6 +35,7 @@
 
 ## Testy
 
+- Na prośbę o przetestowanie lub sprawdzenie użyj komendy `testuj` (pełny test tylko na wyraźną prośbę).
 - Szybkie testy po każdej zmianie, komplet przed scaleniem lub wdrożeniem. Te, które działają w tle, uruchamiaj bez pytania.
 - Błąd naprawiaj w aplikacji, nie w teście. Testów nie pomijaj i nie osłabiaj, także po to, żeby nie zajmować myszy.
 - Tylko fikcyjne dane, nigdy prawdziwe dane użytkownika.
